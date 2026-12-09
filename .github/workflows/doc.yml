@@ -1,0 +1,55 @@
+name: Report
+
+on:
+  push:
+    paths:
+      - "doc/**"
+      - "mise.toml"
+      - ".github/workflows/doc.yml"
+  pull_request:
+    paths:
+      - "doc/**"
+      - "mise.toml"
+      - ".github/workflows/doc.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: report-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Only typst and pandoc are needed: do not install the infra tools
+      MISE_TASK_RUN_AUTO_INSTALL: "false"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: jdx/mise-action@v3
+        with:
+          install_args: typst pandoc
+
+      - name: Cache the Typst packages (cetz)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/typst/packages
+          key: typst-packages-${{ hashFiles('doc/**/*.typ') }}
+          restore-keys: typst-packages-
+
+      - name: Build the PDF
+        run: mise run doc:pdf
+
+      - name: Export Markdown
+        run: mise run doc:md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rapport
+          path: |
+            doc/build/rapport.pdf
+            doc/build/rapport.md
+          if-no-files-found: error

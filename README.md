@@ -90,6 +90,8 @@ Le rapport est écrit en [Typst](https://typst.app), dans `doc/` : c'est le docu
 
 Typst n'exporte pas en Markdown : `doc:md` passe par son export HTML, encore expérimental (`--features html`), puis par pandoc. Les tableaux et le texte sortent bien ; les titres, la table des matières et les schémas (cetz) moins, parce que leur mise en page est faite pour le PDF.
 
+La CI GitHub Actions (`.github/workflows/doc.yml`) compile le PDF et le Markdown à chaque push qui touche `doc/` ou `mise.toml`, et les publie en artefact `rapport` sur la page de l'exécution (onglet Actions). On peut aussi la lancer à la main (« Run workflow »).
+
 Les captures d'écran se rangent dans `doc/captures/` ; leur nom s'ajoute à la liste `captures-presentes` de `macros.typ` (Typst ne sait pas tester si un fichier existe).
 
 ## Premier lancement
