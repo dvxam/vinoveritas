@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/dvxam/vinoveritas/compare/v1.4.0...v1.5.0) (2026-12-09)
+
+### Features
+
+* **report:** add ADMIN01 capture, verification proof and step 4 lockfile ([#12](https://github.com/dvxam/vinoveritas/issues/12)) ([14c5d43](https://github.com/dvxam/vinoveritas/commit/14c5d4312673ffa6dce5c2626c693c706446f173))
+
 ## [1.4.0](https://github.com/dvxam/vinoveritas/compare/v1.3.0...v1.4.0) (2026-12-09)
 
 ### Features
