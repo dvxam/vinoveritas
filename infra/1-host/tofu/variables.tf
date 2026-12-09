@@ -35,9 +35,9 @@ variable "host_name" {
 }
 
 variable "machine_type" {
-  description = "Machine type. Nested virtualization needs an Intel series (N1, N2, C2, C3...). The lab VMs add up to about 26 GiB of RAM: n2-standard-8 (8 vCPU, 32 GiB) fits"
+  description = "Machine type. Nested virtualization needs an Intel series (N1, N2, C2, C3...). The lab VMs add up to about 26 GiB of RAM: n2-highmem-8 (8 vCPU, 64 GiB) leaves room for the host and later VMs"
   type        = string
-  default     = "n2-standard-8"
+  default     = "n2-highmem-8"
 
   validation {
     condition     = can(regex("^(n1|n2|c2|c3|c4)-", var.machine_type))
@@ -46,7 +46,7 @@ variable "machine_type" {
 }
 
 variable "boot_image" {
-  description = "Boot image of the host VM"
+  description = "Boot image of the host VM, as project/family: always the latest image of the family (= --image-project=debian-cloud --image-family=debian-13)"
   type        = string
   default     = "debian-cloud/debian-13"
 }

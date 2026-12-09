@@ -28,7 +28,7 @@ flowchart LR
 
     subgraph gcp["GCP · projet vinoveritas-1312 · europe-west9"]
         subgraph vpc["VPC lab · sous-réseau host 10.10.0.0/24"]
-            host["lab-host<br/>Debian 13, n2-standard-8<br/>virtualisation imbriquée"]
+            host["lab-host<br/>Debian 13, n2-highmem-8<br/>virtualisation imbriquée"]
         end
         iap["IAP<br/>35.235.240.0/20"]
         ip["adresse publique fixe<br/>lab-host-ip"]
@@ -44,7 +44,7 @@ flowchart LR
 - **Adresse publique fixe** : elle sera le point d'entrée WireGuard (étape suivante) et survit à une recréation de la VM.
 - **Compte `debian`**, comme sur le serveur OVH, avec la clé SSH du Mac (métadonnées de la VM, OS Login désactivé).
 - **Compte de service dédié** pour la VM, limité à l'écriture des journaux et des métriques.
-- **Dimensionnement** : les VM du labo totalisent environ 26 Gio de RAM (SIEM01 8, DC01, FS01 et CLIENT01 4 chacune, pfSense et ADMIN01 2…). `n2-standard-8` donne 8 vCPU et 32 Gio. La virtualisation imbriquée impose une série Intel (N1, N2, C2, C3, C4) : `variables.tf` le vérifie.
+- **Dimensionnement** : les VM du labo totalisent environ 26 Gio de RAM (SIEM01 8, DC01, FS01 et CLIENT01 4 chacune, pfSense et ADMIN01 2…). `n2-highmem-8` donne 8 vCPU et 64 Gio : de la marge pour l'hôte et les VM à venir (BACKUP01). La virtualisation imbriquée impose une série Intel (N1, N2, C2, C3, C4) : `variables.tf` le vérifie.
 - **Disque de 250 Go** (`pd-balanced`) : il porte aussi le pool libvirt (images, ISO Windows, disques des VM). Recréer la VM efface tout le labo.
 
 ## Prérequis (Mac)
