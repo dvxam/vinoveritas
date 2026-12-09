@@ -110,8 +110,10 @@
 // ------------------------------------------------------------------
 == Hypothèses de départ
 // ------------------------------------------------------------------
-#todo[architecture 2 couches]
-
+- *Architecture réseau à 2 couches* (*cœur / routage L3* assuré par pfSense
+  + *accès L2* assuré par Open vSwitch) : adaptée à une PME de 30 personnes
+  sur site unique ; une architecture à 3 couches (cœur / distribution /
+  accès) ne se justifie que sur un campus multi-bâtiments.
 - *Adressage et domaine* : `10.50.0.0/16` et `vinoveritas.local`.
 - *Périmètre machines* : cinq machines imposées (pfSense, OVS, DC01, FS01,
   CLIENT01) complétées par ADMIN01, BACKUP01 et SIEM01 pour traiter les
@@ -351,125 +353,31 @@ visent la zone POSTES dans son ensemble.
 // ------------------------------------------------------------------
 == Matrice des flux minimaux <m2-flux>
 // ------------------------------------------------------------------
-Seuls ces flux sont autorisés ; *tout le reste est refusé et journalisé*.
-Les *règles temporaires* (F21, F22, GitHub dans F18) sont désactivées par
-défaut et activées uniquement le temps d'une intervention.
+Seuls les 26 flux autorisés (`F1`–`F26`) traversent pfSense ; *tout le reste
+est refusé et journalisé* (dont les 8 interdictions majeures `X1`–`X8`). Les
+*règles temporaires* (`F21`, `F22`, GitHub dans `F18`) restent désactivées
+hors intervention.
 
-=== Flux autorisés
+- *Postes → Services internes (`F1`–`F7`, `F16`)* : AD, DNS, Kerberos, GPO,
+  NTP vers DC01, SMB vers FS01 et DHCP sur pfSense ; aucun accès direct aux
+  ports d'administration (`X3`), à la zone ADMIN (`X4`) ni aux sauvegardes
+  (`X7`).
+- *Sorties Internet encadrées (`F8`, `F9`, `F10`, `F17`–`F20`)* : web
+  (80/443) pour les postes sans DNS externe (`X5`), HTTPS 443 uniquement
+  pour les mises à jour des serveurs (`X6`), miroirs Debian pour BACKUP01,
+  liste blanche `SORTIE_ADMIN` pour ADMIN. Aucune entrée depuis le WAN
+  (`X1`, `X2`).
+- *Administration, sauvegarde et SIEM (`F11`–`F15`, `F21`–`F26`)* :
+  administration RDP/WinRM/HTTPS/SSH exclusivement depuis ADMIN (`F11`–`F14`),
+  sauvegarde initiée en mode « pull » par BACKUP01 (`F15`), remontée des
+  agents Wazuh et syslog vers SIEM01 (`F23`–`F26`), aucun flux initié des
+  serveurs vers les postes (`X8`).
 
-// Colonnes : # | Source | Destination | Service (port) | Justification | Risque
-#tableau(
-  (auto, 2cm, 2.3cm, 3.6cm, 1fr, 1.6cm),
-  ([\#], [Source], [Destination], [Service (port)], [Justification],
-   [Risque lié]),
-  taille: petit,
-  marge: 4pt,
-
-  [F1],  [POSTES],   [DC01],     [DNS (53 TCP/UDP)],
-  [Résolution de noms, localisation du DC],                    [—],
-  [F2],  [POSTES],   [DC01],     [Kerberos (88 TCP/UDP), kpasswd (464 TCP/UDP)],
-  [Authentification, changement de mot de passe],              [R3],
-  [F3],  [POSTES],   [DC01],     [LDAP (389 TCP/UDP), catalogue global (3268 TCP)],
-  [Lecture de l'annuaire],                                     [—],
-  [F4],  [POSTES],   [DC01],     [SMB (445 TCP)],
-  [Téléchargement des GPO et scripts (SYSVOL, NETLOGON)],      [—],
-  [F5],  [POSTES],   [DC01],     [RPC (135 TCP + plage dynamique 49152–65535 TCP)],
-  [Jonction au domaine, certaines opérations AD],
-  [R2 (plage large, à restreindre)],
-  [F6],  [POSTES],   [DC01],     [NTP (123 UDP)],
-  [Heure, nécessaire à Kerberos],                              [—],
-  [F7],  [POSTES],   [FS01],     [SMB (445 TCP)],
-  [Accès aux partages],                                        [R1, R4],
-  [F8],  [POSTES],   [Internet], [HTTP/HTTPS (80, 443 TCP)],
-  [Navigation, mises à jour Windows],                          [R7],
-  [F9],  [DC01],     [pfSense],  [DNS (53), NTP (123)],
-  [Redirection DNS et heure vers l'extérieur],                 [—],
-  [F10], [SERVEURS], [Internet], [HTTPS (443 TCP)],
-  [Mises à jour Windows et Debian (SIEM01) uniquement, y compris la base
-   de vulnérabilités de Wazuh],                                [R7, R15],
-  [F11], [ADMIN],    [SERVEURS], [RDP (3389 TCP), WinRM sur HTTPS (5986 TCP)],
-  [Administration à distance depuis Debian : RDP (Remmina) pour les
-   consoles graphiques, PowerShell à distance (pwsh) pour les scripts],
-                                                               [R5],
-  [F12], [ADMIN],    [DC01],     [DNS (53 TCP/UDP)],
-  [Résolution des noms internes ; ADMIN01 étant hors domaine, aucun autre
-   flux AD n'est nécessaire],                                  [—],
-  [F13], [ADMIN],    [pfSense],  [HTTPS (443), SSH (22)],
-  [Administration du pare-feu],                                [—],
-  [F14], [ADMIN],    [OVS],      [SSH (22)],
-  [Administration du commutateur],                             [—],
-  [F15], [BACKUP01], [FS01, DC01], [SMB (445 TCP)],
-  [Sauvegarde en mode « pull » : BACKUP01 vient chercher les données. DC01
-   produit chaque nuit une sauvegarde de son état système dans un dossier
-   local, que BACKUP01 récupère],                              [R6],
-  [F16], [POSTES],   [pfSense],  [DHCP (67/68 UDP)],
-  [Attribution d'adresse aux postes],                          [—],
-  [F17], [BACKUP01], [Internet], [HTTPS (443 TCP)],
-  [Mises à jour Debian uniquement (miroirs officiels)],        [—],
-  [F18], [ADMIN],    [Internet], [HTTPS (443 TCP)],
-  [Mises à jour Debian d'ADMIN01 et de la VM OVS, et de leur agent Wazuh
-   (`packages.wazuh.com`) ; récupération des scripts de configuration sur
-   GitHub],                                                    [—],
-  [F19], [BACKUP01, OVS], [pfSense], [DNS (53 TCP/UDP)],
-  [Résolution des noms (miroirs Debian) sans dépendre du domaine], [R6],
-  [F20], [pfSense],  [Internet], [HTTPS (443), DNS (53), NTP (123)],
-  [Mises à jour de pfSense ; résolution DNS et heure pour le réseau
-   interne (suite de F9 et F19)],                              [R15],
-  [F21], [ADMIN],    [POSTES],   [WinRM sur HTTPS (5986 TCP)],
-  [*Règle temporaire* : configuration des postes par scripts depuis
-   ADMIN01 (jonction au domaine, retrait des droits admin) ; le sens
-   inverse reste refusé (X4)],                                 [R2, R5],
-  [F22], [ADMIN01],  [BACKUP01], [SSH (22 TCP)],
-  [*Règle temporaire* : configuration de BACKUP01 par scripts depuis
-   ADMIN01. Seule exception à X7, limitée à ADMIN01 et à la durée de
-   l'intervention],                                            [R6],
-  [F23], [POSTES],   [SIEM01],   [Agent Wazuh (1514 TCP, 1515 TCP)],
-  [Envoi des journaux des postes (connexions, accès aux fichiers) ; 1515
-   sert seulement à l'enregistrement de l'agent. DC01 et FS01 sont dans le
-   même VLAN que SIEM01 : leurs journaux ne passent pas par pfSense],
-                                                               [R7, R12],
-  [F24], [BACKUP01], [SIEM01],   [Agent Wazuh (1514 TCP, 1515 TCP)],
-  [Envoi des journaux de BACKUP01 ; c'est BACKUP01 qui initie la
-   connexion, X7 reste respecté],                              [R6],
-  [F25], [ADMIN],    [SIEM01],
-  [HTTPS (443 TCP), SSH (22 TCP), agent Wazuh (1514, 1515 TCP)],
-  [Console Wazuh et administration de SIEM01 depuis ADMIN01 ; envoi des
-   journaux d'ADMIN01 et de la VM OVS],                        [R5, R7, R12],
-  [F26], [pfSense],  [SIEM01],   [Syslog (514 UDP)],
-  [Envoi des journaux du pare-feu (flux refusés, changements de
-   configuration)],                                            [R7],
-)
-
-=== Flux explicitement refusés
-
-#tableau(
-  (auto, auto, auto, auto, 1fr),
-  ([\#], [Source], [Destination], [Service], [Pourquoi c'est interdit]),
-  taille: petit,
-
-  [X1], [WAN],        [Toute zone interne], [Tout],
-  [Aucune machine interne exposée (contrainte du sujet)],
-  [X2], [WAN],        [pfSense],            [HTTPS, SSH],
-  [Administration du pare-feu uniquement depuis ADMIN],
-  [X3], [POSTES],     [SERVEURS],           [RDP, WinRM],
-  [Empêche l'administration et le rebond depuis un poste (R2)],
-  [X4], [POSTES],     [ADMIN],              [Tout],
-  [La zone de faible confiance ne joint pas la zone d'administration],
-  [X5], [POSTES],     [Internet],           [DNS (53)],
-  [DNS uniquement via DC01 (anti-contournement, anti-exfiltration)],
-  [X6], [SERVEURS],   [Internet],           [Tout sauf 443],
-  [Un serveur ne navigue pas (R7)],
-  [X7], [Toute zone], [SAUVEGARDE],         [Tout],
-  [Seul BACKUP01 initie les connexions ; un ransomware ne peut pas
-   l'atteindre (R6). Exception : F22, règle temporaire depuis ADMIN01],
-  [X8], [SERVEURS],   [POSTES],             [Tout],
-  [Un serveur n'a pas à initier de connexion vers un poste],
-)
-
-=== Cartographie des flux
-
-En vert : flux permanents ; en orange pointillé : règles temporaires
-(F21, F22) ; en rouge : flux refusés.
+Voir la #link(<tab-flux-ouverts>)[matrice des 26 flux autorisés (`F1`–`F26`)]
+et le #link(<tab-flux-refuses>)[tableau des 8 flux refusés (`X1`–`X8`)] en
+#section(<annexe-flux>). Les deux schémas ci-dessous en donnent la vue
+d'ensemble (vert : permanents ; orange pointillé : temporaires ; rouge :
+refusés).
 
 #figure(
   {

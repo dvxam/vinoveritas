@@ -129,6 +129,86 @@
 
 
 // ------------------------------------------------------------------
+// Synthèses visuelles (carte des risques et barre d'avancement)
+// ------------------------------------------------------------------
+#let carte-risques() = {
+  let fond-case(v, i) = {
+    let s = v * i
+    if s >= 9 { risque-critique } else if s >= 6 { risque-eleve } else if s >= 3 { risque-moyen } else { risque-faible }
+  }
+  let nb(pred) = risques.filter(pred).len()
+  let critiques = nb(r => r.v * r.i >= 9)
+  let eleves    = nb(r => r.v * r.i >= 6 and r.v * r.i < 9)
+  let moyens    = nb(r => r.v * r.i >= 3 and r.v * r.i < 6)
+  let faibles   = nb(r => r.v * r.i < 3)
+  let libelles-v = ("4": [4 — Quasi certain], "3": [3 — Probable], "2": [2 — Possible], "1": [1 — Rare])
+
+  let lignes = ()
+  for v in (4, 3, 2, 1) {
+    lignes.push(table.cell(align: left + horizon)[*#libelles-v.at(str(v))*])
+    for i in (1, 2, 3, 4) {
+      let ids = risques.filter(r => r.v == v and r.i == i).map(r => r.id)
+      lignes.push(table.cell(
+        fill: fond-case(v, i),
+        align: center + horizon,
+        if ids.len() == 0 [—] else [*#ids.join(", ")*],
+      ))
+    }
+  }
+
+  block(breakable: false, {
+    set text(size: petit)
+    table(
+      columns: (3.2cm, 1fr, 1fr, 1fr, 1fr),
+      inset: 6pt,
+      stroke: 0.4pt + charte.gris,
+      align: center + horizon,
+      table.header(
+        [*Vraisemblance \\ Impact*],
+        [*1 — Mineur*], [*2 — Modéré*], [*3 — Grave*], [*4 — Critique*],
+      ),
+      ..lignes,
+    )
+    v(0.3em)
+    align(center, text(size: tres-petit)[
+      #box(fill: risque-critique, inset: (x: 5pt, y: 2pt), radius: 2pt)[*#critiques critiques*] #h(0.6em)
+      #box(fill: risque-eleve, inset: (x: 5pt, y: 2pt), radius: 2pt)[*#eleves élevés*] #h(0.6em)
+      #box(fill: risque-moyen, inset: (x: 5pt, y: 2pt), radius: 2pt)[*#moyens moyens*] #h(0.6em)
+      #box(fill: risque-faible, inset: (x: 5pt, y: 2pt), radius: 2pt)[*#faibles faible*]
+    ])
+  })
+}
+
+#let barre-avancement(mission: none) = {
+  let selection = if mission == none { tests } else { tests.filter(t => t.mission == mission) }
+  let total     = selection.len()
+  let ok        = selection.filter(t => t.statut == "ok").len()
+  let a-prouver = selection.filter(t => t.statut == "a-prouver").len()
+  let a-faire   = selection.filter(t => t.statut == "a-faire").len()
+  let ko        = selection.filter(t => t.statut == "ko").len()
+
+  let segments = (
+    (ok,        rgb("#2E7D32")),
+    (a-prouver, rgb("#E08A00")),
+    (ko,        rgb("#B3261E")),
+    (a-faire,   rgb("#CFD8DC")),
+  ).filter(((n, _)) => n > 0)
+
+  block(breakable: false, {
+    if total > 0 {
+      grid(
+        columns: segments.map(((n, _)) => (n * 1fr)),
+        ..segments.map(((_, couleur)) => rect(width: 100%, height: 7pt, fill: couleur, stroke: none)),
+      )
+      v(0.25em)
+    }
+    text(size: tres-petit, fill: charte.gris)[
+      *#ok / #total* réussis · #a-prouver à prouver · #a-faire à faire · #ko en échec
+    ]
+  })
+}
+
+// ------------------------------------------------------------------
 // Tableaux
 // ------------------------------------------------------------------
 #let matrice-risques() = tableau(

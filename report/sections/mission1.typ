@@ -40,188 +40,78 @@
   [Bloqués en cas de panne, surtout en novembre-décembre],
 )
 
-Exigences générales retenues :
-- *Cloisonnement* : chaque service n'accède qu'à ses propres données
-  (moindre privilège). Corrige le NAS ouvert à tous.
-- *Comptes nominatifs* : un compte par personne, fin des comptes partagés.
-  Condition de la traçabilité.
-- *Disponibilité renforcée en novembre-décembre* : l'AD et le serveur de
-  fichiers sont indispensables aux commandes et aux livraisons ; en cas de
-  panne, ils doivent pouvoir être remis en service rapidement.
-- *Traçabilité* : savoir qui a accédé à quoi ou l'a modifié (RH,
-  Comptabilité, actions d'administration).
-- *Conformité RGPD* pour les données RH.
+Cinq exigences découlent de ces besoins : *cloisonnement* par service
+(moindre privilège), *comptes nominatifs* (fin des comptes partagés),
+*disponibilité* en novembre-décembre, *traçabilité* des accès sensibles et
+*conformité RGPD* pour les dossiers RH.
 
 
 // ------------------------------------------------------------------
-== Inventaire des actifs <m1-actifs>
+== Synthèse des actifs, données et menaces <m1-actifs>
 // ------------------------------------------------------------------
-C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
+Plutôt que d'alourdir cette section, les trois inventaires complets
+(`A1`–`A9`, `D1`–`D10`, `M1`–`M10`) figurent en #section(<annexe-inventaires>).
+À retenir :
 
-#tableau(
-  (auto, 1fr, auto, auto, auto, auto, auto),
-  ([ID], [Actif], [Type], [Service], [C], [I], [D]),
-  centre: (0, 4, 5, 6),
-
-  [A1], [Contrôleur de domaine (AD + DNS)],      [Serveur Windows],    [Informatique], [4], [4], [4],
-  [A2], [Serveur de fichiers (remplace le NAS)], [Serveur Windows],    [Tous],         [4], [4], [4],
-  [A3], [Postes de travail Windows 11],          [Poste de travail],   [Tous],         [2], [3], [2],
-  [A4], [pfSense],                               [Pare-feu / routeur], [Informatique], [3], [4], [4],
-  [A5], [Open vSwitch (VM Debian 13)],           [Commutateur réseau], [Informatique], [2], [4], [4],
-  [A6], [Comptes à privilèges (admins du domaine, admins locaux)],
-                                                 [Identité],           [Informatique], [4], [4], [3],
-  [A7], [Comptes utilisateurs],                  [Identité],           [Tous],         [3], [3], [2],
-  [A8], [Sauvegardes],                           [Données / stockage], [Informatique], [4], [4], [4],
-  [A9], [Journaux de sécurité],                  [Données],            [Informatique], [3], [4], [2],
-)
-
-
-// ------------------------------------------------------------------
-== Inventaire des données <m1-donnees>
-// ------------------------------------------------------------------
-#tableau(
-  (auto, 1fr, 1fr, 2.8cm, auto),
-  ([ID], [Donnée], [Localisation], [Sensibilité], [Service]),
-  centre: (0,),
-  taille: petit,
-
-  [D1],  [Dossiers du personnel, salaires, arrêts maladie],
-         [Serveur de fichiers],
-         [Très haute (RGPD, santé)],         [RH],
-  [D2],  [Factures, paie, RIB fournisseurs],
-         [Serveur de fichiers],
-         [Haute (intégrité critique)],       [Comptabilité],
-  [D3],  [Stratégie, contrats, marges],
-         [Serveur de fichiers],
-         [Haute],                            [Direction],
-  [D4],  [Fichier clients, tarifs négociés],
-         [Serveur de fichiers],
-         [Haute (stratégique)],              [Commercial],
-  [D5],  [Commandes, stocks, planning des livraisons],
-         [Serveur de fichiers],
-         [Moyenne (disponibilité critique)], [Logistique],
-  [D6],  [Base AD],
-         [Contrôleur de domaine],
-         [Critique],                         [Informatique],
-  [D7],  [Documents communs],
-         [Serveur de fichiers],
-         [Moyenne],                          [Tous],
-  [D8],  [Configurations (pfSense, GPO, scripts)],
-         [pfSense, SYSVOL ; dépôt de scripts (GitHub, copie sur ADMIN01)],
-         [Haute (sert à reconstruire l'infrastructure)], [Informatique],
-  [D9],  [Journaux d'événements],
-         [DC, serveur de fichiers, postes, pfSense ; copie centralisée sur
-          SIEM01],
-         [Moyenne (intégrité critique)],     [Informatique],
-  [D10], [Sauvegarde],
-         [Serveur de sauvegarde],
-         [Critique (agrège tout)],           [Informatique],
-)
+- *Actifs critiques (`A1`–`A9`)* (#link(<tab-actifs>)[voir le tableau complet]) : quatre actifs cumulent une cotation
+  maximale (4/4) sur les critères clés — le contrôleur de domaine (`A1`), le
+  serveur de fichiers qui remplace le NAS (`A2`), les comptes à privilèges
+  (`A6`) et les sauvegardes (`A8`). pfSense (`A4`), OVS (`A5`), les postes
+  (`A3`), les comptes utilisateurs (`A7`) et les journaux (`A9`) complètent
+  le périmètre.
+- *Données les plus sensibles (`D1`–`D10`)* (#link(<tab-donnees>)[voir le tableau complet]) : dossiers RH / santé soumis au
+  RGPD (`D1`), factures et RIB fournisseurs (`D2`), fichier clients et
+  tarifs négociés (`D4`), ainsi que la base AD (`D6`) et les sauvegardes qui
+  agrègent l'ensemble (`D10`).
+- *Menaces retenues (`M1`–`M10`)* (#link(<tab-menaces>)[voir le tableau complet]) : dix scénarios regroupés en trois familles
+  — *compromission poste/AD* (ransomware `M1`, vol d'identifiants `M2`,
+  mouvements latéraux `M3`, supports USB `M8`), *fuite et fraude*
+  (exfiltration `M4`, fraude au RIB `M7`), et *continuité / hygiène* (erreur
+  humaine `M5`, indisponibilité `M6`, sinistre physique `M9`, failles non
+  corrigées `M10`).
 
 
 // ------------------------------------------------------------------
-== Échelles d'évaluation
+== Cartographie des risques <m1-matrice>
 // ------------------------------------------------------------------
-#tableau(
-  (auto, auto, 1fr),
-  (table.cell(colspan: 3, align: left)[Vraisemblance (V)],),
-  centre: (0,),
+Chaque risque est évalué sur une échelle de 1 à 4 en *vraisemblance (V)*
+(1 Rare à 4 Quasi certain) et en *impact (I)* (1 Mineur à 4 Critique,
+#link(<tab-echelles>)[échelles détaillées]), *avant traitement* (situation
+constatée par l'audit). Le niveau découle du produit $V times I$ : faible
+(1–2), moyen (3–4), élevé (6–8), critique (9 et plus).
 
-  [1], [Rare],          [Nécessite un attaquant très compétent ou un concours
-                         de circonstances ; non observé dans des PME
-                         comparables],
-  [2], [Possible],      [Scénario connu, mais qui demande un accès ou une
-                         compétence particulière],
-  [3], [Probable],      [Scénario courant dans les PME, outils disponibles
-                         publiquement],
-  [4], [Quasi certain], [Se produira à court terme si rien n'est fait, ou
-                         faiblesse déjà constatée par l'audit],
-)
+#carte-risques()
 
-#v(0.5em)
+Six risques ressortent en zone *critique* : le ransomware (`R1`), le rebond
+latéral depuis un poste admin (`R2`), le vol d'identifiants partagés (`R3`),
+le NAS ouvert à tous (`R4`), la perte simultanée des sauvegardes USB (`R6`)
+et les failles non corrigées (`R15`). Voir la
+#link(<tab-matrice-risques>)[matrice détaillée des 15 risques (`R1`–`R15`)]
+en #section(<annexe-risques>).
 
-#tableau(
-  (auto, auto, 1fr),
-  (table.cell(colspan: 3, align: left)[Impact (I)],),
-  centre: (0,),
-
-  [1], [Mineur],   [Gêne ponctuelle, sans perte de données, résolue en moins
-                    d'une heure],
-  [2], [Modéré],   [Un service gêné pendant moins d'une journée ; perte de
-                    données limitée et récupérable],
-  [3], [Grave],    [Plusieurs services arrêtés pendant plus d'une journée, ou
-                    fuite de données internes],
-  [4], [Critique], [Arrêt de toute l'entreprise (en particulier en
-                    novembre-décembre), perte définitive de données, fuite
-                    de données personnelles (notification CNIL) ou de
-                    données commerciales, perte financière directe],
-)
-
-Le niveau d'un risque découle du produit V × I : faible de 1 à 2, moyen de
-3 à 4, élevé de 6 à 8, critique à partir de 9.
-
-
-// ------------------------------------------------------------------
-== Identification des menaces
-// ------------------------------------------------------------------
-#tableau(
-  (auto, 2.6cm, 2.2cm, 1fr),
-  ([ID], [Menace], [Actifs visés], [Scénario]),
-  centre: (0,),
-  taille: petit,
-
-  [M1],  [Ransomware],                     [A1, A2, A8],
-         [Pièce jointe piégée (fausse commande, fausse facture) ouverte sur
-          un poste. L'utilisateur étant administrateur de son poste],
-  [M2],  [Vol d'identifiants],             [A6, A7],
-         [Phishing, mot de passe faible ou partagé (compte commun de la
-          Comptabilité)],
-  [M3],  [Mouvements latéraux],            [A1, A2, A3],
-         [Depuis un poste compromis : mêmes droits admin partout (tous les
-          utilisateurs sont admins)],
-  [M4],  [Exfiltration],                   [D1, D2, D3, D4, D10],
-         [Copie du fichier clients et des tarifs par un attaquant ou un
-          commercial sur le départ vers un concurrent ; fuite des dossiers
-          RH],
-  [M5],  [Erreur humaine],                 [A1, A2, A4],
-         [Suppression ou écrasement de fichiers, droits trop larges, clic
-          sur un lien de phishing],
-  [M6],  [Indisponibilité],                [A1, A2, A4, A5],
-         [Panne du DC, saturation disque, panne de pfSense ou d'OVS (plus
-          de réseau)],
-  [M7],  [Fraude par ingénierie sociale],  [D2, A7],
-         [Faux courriel d'un fournisseur annonçant un « changement de RIB »,
-          ou faux ordre de virement urgent de la direction],
-  [M8],  [Clés USB et supports amovibles], [A3, D4],
-         [Clé USB infectée reçue d'un client],
-  [M9],  [Sinistre physique],              [A1, A2, A8],
-         [Dégât des eaux, coupure électrique qui met hors service la pièce
-          des serveurs],
-  [M10], [Failles non corrigées],          [A1, A2, A3, A4, A5],
-         [Faille connue mais non corrigée sur Windows, Debian ou pfSense,
-          exploitée par un logiciel malveillant],
-)
-
-
-// ------------------------------------------------------------------
-== Matrice de risques <m1-matrice>
-// ------------------------------------------------------------------
-// Données : data/risques.yaml ; niveau calculé d'après V × I (tracabilite.typ)
-#matrice-risques()
 
 // ------------------------------------------------------------------
 == Plan de traitement priorisé <m1-plan>
 // ------------------------------------------------------------------
 *Principe retenu pour la disponibilité : pouvoir reconstruire vite.*
-Plutôt que de chercher à rendre chaque serveur indestructible,
-l'entreprise s'organise pour le remettre en service rapidement :
-- la *configuration* des machines est décrite dans des scripts Ansible,
-  rangés dans un dépôt et lancés depuis ADMIN01 : ils réinstallent un
-  serveur neuf à l'identique ;
-- les *données* (fichiers, base AD) sont restaurées depuis BACKUP01.
+La configuration est décrite dans des scripts (OpenTofu / Ansible) et les
+données sont restaurées depuis BACKUP01. Le
+#link(<tab-plan-traitement>)[tableau complet des 15 mesures priorisées] est
+en #section(<annexe-risques>) ; il s'organise en trois vagues :
 
-// Données : data/mesures.yaml (une mesure par ligne, numérotée par priorité)
-#plan-traitement()
+- *Vague 1 — Urgences d'audit (#link(<tab-plan-traitement>)[mesures P1 à P5])* : segmentation réseau + retrait des
+  droits admin locaux (`R1`, `R2`), LAPS, sauvegarde isolée en « pull »
+  BACKUP01 (`R6`), comptes nominatifs et politique de mots de passe (`R3`),
+  migration du NAS vers FS01 avec groupes AGDLP (`R4`).
+- *Vague 2 — Défense en profondeur (#link(<tab-plan-traitement>)[mesures P6 à P10])* : mises à jour encadrées
+  (`R15`), comptes d'administration dédiés `adm-` depuis ADMIN01 (`R5`),
+  audit des fichiers sensibles et fraude au RIB (`R12`), restauration AD
+  testée (`R8`), journalisation centralisée SIEM01 et filtrage sortant
+  (`R7`).
+- *Vague 3 — Continuité et acceptation (#link(<tab-plan-traitement>)[mesures P11 à P15])* : chiffrement au repos
+  BitLocker (`R11`), sauvegardes hors site (`R14`), clichés instantanés
+  (`R9`), export des configs réseau (`R10`), et acceptation encadrée du
+  risque USB (`R13`).
 
 *Correspondance avec l'audit :*
 
@@ -245,71 +135,17 @@ l'entreprise s'organise pour le remettre en service rapidement :
 // ------------------------------------------------------------------
 == Risques résiduels et justification <m1-residuels>
 // ------------------------------------------------------------------
-// Colonnes : Statut | Risque | Pourquoi il reste | Compensation ou piste
-#tableau(
-  (2.2cm, 2.6cm, 1fr, 1fr),
-  ([Statut], [Risque], [Pourquoi il reste], [Compensation ou piste]),
-  taille: petit,
-  marge: 4pt,
+Dix points résiduels ou hors périmètre sont assumés et compensés
+(#link(<tab-residuels>)[tableau complet des risques résiduels] en
+#section(<annexe-risques>)) :
 
-  [Accepté], [DC unique (R8)],
-  [Un seul contrôleur de domaine faute de ressources],
-  [Reconstruction par scripts et restauration de l'état système, testées ;
-   en production, un deuxième DC avant novembre-décembre],
-
-  [Accepté], [pfSense et OVS sans redondance (R10)],
-  [Point de défaillance unique],
-  [Configuration exportée (pfSense) ou décrite dans les scripts (OVS) :
-   remise en service rapide sur une machine neuve],
-
-  [Accepté], [Clés USB (R13)],
-  [Usage ponctuel],
-  [Impact limité par l'antivirus et par l'absence de droits admin sur les
-   postes],
-
-  [Accepté], [Sinistre physique (R14)],
-  [Peu probable. La direction accepte une interruption, mais pas la perte
-   des données],
-  [Copie des sauvegardes et des scripts hors site : l'infrastructure peut
-   être reconstruite ailleurs],
-
-  [Réduit, non éliminé], [Ransomware (R1) et phishing (R3)],
-  [Aucune mesure technique n'empêche à 100~% un utilisateur de cliquer,
-   surtout les commerciaux qui reçoivent beaucoup de courriels externes],
-  [Défense en profondeur (droits limités, segmentation, sauvegardes) : elle
-   limite l'impact plutôt que d'empêcher l'entrée ; serveurs touchés
-   réinstallés par scripts],
-
-  [Réduit, non éliminé], [Dépôt de scripts],
-  [La reconstruction rapide dépend du dépôt et du mot de passe du coffre
-   qui protège les secrets des scripts (Ansible Vault). Perdus, tout est à
-   refaire à la main ; modifiés par un attaquant, ils réinstalleraient sa
-   porte dérobée sur chaque serveur reconstruit],
-  [Dépôt en plusieurs exemplaires (GitHub, ADMIN01) ; toute modification
-   laisse une trace dans l'historique du dépôt. Piste : copie de secours du
-   mot de passe du coffre hors d'ADMIN01],
-
-  [Réduit, non éliminé], [MFA],
-  [Elle ne s'applique pas à la connexion Windows classique sur le réseau
-   interne],
-  [Limitée à l'administration ; pour les utilisateurs, politique de mots de
-   passe et comptes nominatifs],
-
-  [Réduit, non éliminé], [Exfiltration (R7)],
-  [Le trafic web est chiffré (HTTPS), donc pfSense ne voit pas ce qui est
-   envoyé : un utilisateur qui a légitimement accès au fichier clients peut
-   le copier vers un site externe],
-  [Pistes : alertes sur les volumes sortants anormaux (SIEM01), clause de
-   confidentialité dans les contrats des commerciaux],
-
-  [Réduit, non éliminé], [Fraude au RIB (R12)],
-  [La protection repose en partie sur une procédure humaine],
-  [Droits limités sur le fichier fournisseurs et traçage de ses
-   modifications],
-
-  [Hors périmètre], [Commerciaux itinérants],
-  [Accès à distance (VPN) et sécurité des ordinateurs portables hors des
-   locaux],
-  [Traités en phase 2 ; en attendant, aucun accès depuis l'extérieur n'est
-   ouvert],
-)
+- *Acceptés (contraintes de maquette/PME)* : DC unique (`R8`), pfSense et
+  OVS sans redondance (`R10`), usage ponctuel de clés USB (`R13`) et
+  sinistre physique (`R14`) — compensés par la reconstruction rapide via
+  scripts et les sauvegardes hors site.
+- *Réduits mais non éliminés* : phishing/ransomware (`R1`, `R3`), sécurité
+  du dépôt de scripts et du coffre Vault, MFA limitée à l'administration,
+  exfiltration par un utilisateur légitime en HTTPS (`R7`, compensée par
+  alertes SIEM01) et fraude au RIB (`R12`, partiellement organisationnelle).
+- *Hors périmètre* : accès VPN des commerciaux itinérants (phase~2, aucune
+  entrée WAN ouverte).
