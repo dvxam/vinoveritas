@@ -1,0 +1,16 @@
+- name: Read the sockets listening on the Cockpit port
+  ansible.builtin.command: ss --listening --tcp --numeric --no-header sport = :{{ cockpit_port }}
+  register: cockpit_sockets
+  changed_when: false
+
+- name: Cockpit listens on 127.0.0.1 only
+  ansible.builtin.assert:
+    that:
+      - cockpit_sockets.stdout_lines | length == 1
+      - "'127.0.0.1:' ~ cockpit_port in cockpit_sockets.stdout"
+    quiet: true
+
+- name: Cockpit answers
+  ansible.builtin.uri:
+    url: https://127.0.0.1:{{ cockpit_port }}/
+    validate_certs: false

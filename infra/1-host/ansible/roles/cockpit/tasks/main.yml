@@ -1,0 +1,76 @@
+- name: Look for a backports source
+  ansible.builtin.command: >-
+    grep -rlE --include=*.list --include=*.sources
+    '{{ ansible_distribution_release }}-backports' /etc/apt
+  register: cockpit_backports_source
+  changed_when: false
+  failed_when: cockpit_backports_source.rc > 1
+
+- name: Add the backports source
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/backports.sources
+    mode: "0644"
+    content: |
+      Types: deb
+      URIs: http://deb.debian.org/debian
+      Suites: {{ ansible_distribution_release }}-backports
+      Components: main
+      Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+  when: cockpit_backports_source.rc == 1
+
+# From backports, as Cockpit advises for Debian. No recommends: the cockpit
+# metapackage would pull NetworkManager. pcp keeps the metrics history.
+- name: Install Cockpit and its VM page
+  ansible.builtin.apt:
+    name:
+      - cockpit-ws
+      - cockpit-bridge
+      - cockpit-system
+      - cockpit-machines
+      - pcp
+      - python3-pcp
+    default_release: "{{ ansible_distribution_release }}-backports"
+    install_recommends: false
+    update_cache: true
+
+- name: Record the metrics history
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: [pmcd, pmlogger]
+
+# A user manager started before dbus-user-session was installed has no bus socket
+# until it restarts; without it, the Machines page drops the session.
+- name: Start the user D-Bus in the running user managers
+  ansible.builtin.shell: |
+    set -o pipefail
+    loginctl list-users --no-legend | while read -r uid user _; do
+      runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" systemctl --user start dbus.socket || true
+    done
+  args:
+    executable: /bin/bash
+  changed_when: false
+
+- name: Create the cockpit.socket drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/cockpit.socket.d
+    state: directory
+    mode: "0755"
+
+# Reached through an SSH tunnel only (README.md)
+- name: Listen on 127.0.0.1 only
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/cockpit.socket.d/listen.conf
+    mode: "0644"
+    content: |
+      [Socket]
+      ListenStream=
+      ListenStream=127.0.0.1:{{ cockpit_port }}
+  notify: Restart cockpit.socket
+
+- name: Start Cockpit on demand
+  ansible.builtin.systemd_service:
+    name: cockpit.socket
+    enabled: true
+    state: started

@@ -1,0 +1,33 @@
+- name: Install KVM, QEMU and libvirt
+  ansible.builtin.apt:
+    name:
+      - qemu-system-x86
+      - qemu-utils
+      - libvirt-daemon-system
+      - libvirt-daemon-driver-qemu
+      - libvirt-clients
+      - dnsmasq-base # DHCP and DNS of libvirt NAT networks
+      - ovmf # UEFI
+      - swtpm-tools # TPM 2.0 for Windows 11
+      - xorriso # cloud-init and unattended install ISOs
+      - netcat-openbsd # qemu+ssh:// connections
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Start libvirt at boot
+  ansible.builtin.systemd_service:
+    name: libvirtd
+    enabled: true
+    state: started
+
+- name: Let the admin account drive libvirt without sudo
+  ansible.builtin.user:
+    name: "{{ libvirt_user }}"
+    groups: [libvirt, kvm]
+    append: true
+  register: libvirt_groups
+
+- name: Reconnect so that the new groups apply
+  ansible.builtin.meta: reset_connection # noqa: no-handler (needed before the next task)
+  when: libvirt_groups is changed

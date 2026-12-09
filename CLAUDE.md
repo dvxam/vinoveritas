@@ -11,6 +11,8 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS) : l
 - **Dossiers numérotés** dans l'ordre de lancement (`infra/1-host`, puis les suivants). Dans chaque étape, `tofu/` pour les ressources créées par OpenTofu et `ansible/` pour la configuration à l'intérieur des machines.
 - **Rien de sensible versionné** : `*.tfvars`, état, secrets Ansible restent hors Git.
 - **Accès** : pas d'adresse publique ni de port ouvert sur Internet. SSH par IAP seulement ; le reste (libvirt, Ansible, consoles) passe par ce SSH.
+- **Code peu commenté** : un commentaire seulement quand le code ne dit pas le pourquoi.
+- **Contrôles** : chaque rôle Ansible a un `tasks/verify.yml` en lecture seule, lancé par un play marqué `verify` à la fin du playbook.
 - Ne rien inventer sur l'environnement réel : poser la question.
 
 ## Contexte fictif et identifiants

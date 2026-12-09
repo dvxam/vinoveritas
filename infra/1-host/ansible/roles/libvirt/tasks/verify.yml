@@ -1,0 +1,14 @@
+- name: Read /dev/kvm
+  ansible.builtin.stat:
+    path: /dev/kvm
+  register: libvirt_kvm
+
+- name: KVM is available (nested virtualization)
+  ansible.builtin.assert:
+    that: libvirt_kvm.stat.exists and libvirt_kvm.stat.ischr
+    quiet: true
+
+- name: Connect to libvirt without sudo
+  ansible.builtin.command: virsh --connect qemu:///system version
+  become: false
+  changed_when: false

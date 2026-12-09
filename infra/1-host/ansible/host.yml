@@ -1,0 +1,20 @@
+- name: Configure the lab host
+  hosts: lab-vm-host
+  become: true
+  roles:
+    - libvirt
+    - cockpit
+
+- name: Check the lab host
+  hosts: lab-vm-host
+  tags: [verify]
+  tasks:
+    - name: Check libvirt
+      ansible.builtin.include_role:
+        name: libvirt
+        tasks_from: verify
+
+    - name: Check Cockpit
+      ansible.builtin.include_role:
+        name: cockpit
+        tasks_from: verify
