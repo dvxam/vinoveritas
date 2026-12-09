@@ -102,7 +102,7 @@ description = "Report: compile one PDF per style (doc/build/rapport-<style>.pdf)
 depends = ["doc:index"]
 dir = "doc"
 run = '''
-for style in classique moderne editorial; do
+for style in classique bordeaux marine bouteille; do
   typst compile --font-path fonts --input style=$style rapport_tp_windows.typ build/rapport-$style.pdf
 done
 '''

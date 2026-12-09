@@ -16,29 +16,31 @@
 // ------------------------------------------------------------------
 // Outils de dessin des schémas
 // ------------------------------------------------------------------
-// Teintes reprises des figures TikZ
-#let gris15       = luma(236)            // gray!15
-#let orange20     = rgb(255, 230, 204)   // orange!20
-#let bleu10       = rgb(230, 230, 255)   // blue!10
-#let fond-admin   = rgb(255, 240, 240)   // red!6
-#let fond-serveur = rgb(240, 240, 255)   // blue!6
-#let fond-poste   = rgb(235, 255, 235)   // green!8
-#let fond-sauve   = rgb(247, 240, 247)   // violet!6
-#let vert         = rgb(0, 128, 0)       // green!50!black
-#let orange-fonce = rgb(230, 115, 0)     // orange!90!black
-#let rouge        = rgb(191, 0, 0)       // red!75!black
+// Couleurs et traits des schémas : propres à chaque charte (charte.typ)
+#let sch = charte.jetons.schema
+#let fond-externe     = sch.externe
+#let fond-parefeu     = sch.parefeu
+#let fond-commutateur = sch.commutateur
+#let zone-admin       = sch.zones.admin
+#let zone-serveur     = sch.zones.serveurs
+#let zone-poste       = sch.zones.postes
+#let zone-sauve       = sch.zones.sauvegarde
+#let vert             = sch.ouvert
+#let orange-fonce     = sch.temporaire
+#let rouge            = sch.interdit
 
 // Boîte à coins arrondis centrée en (x, y), de largeur l et de hauteur h
-#let boite(x, y, l, h, corps, fond: white) = {
+#let boite(x, y, l, h, corps, fond: sch.fond-boite) = {
   cetz.draw.rect((x - l / 2, y - h / 2), (x + l / 2, y + h / 2),
-    radius: 0.07, fill: fond, stroke: 0.4pt)
+    radius: sch.rayon-boite, fill: fond, stroke: sch.trait-boite)
   cetz.draw.content((x, y), align(center, corps))
 }
 
-// Cadre en pointillés d'une zone, de (x1, y1) à (x2, y2)
-#let cadre-zone(x1, y1, x2, y2, fond) = cetz.draw.rect(
+// Cadre d'une zone, de (x1, y1) à (x2, y2) ; zone : (fond, bord)
+#let cadre-zone(x1, y1, x2, y2, zone) = cetz.draw.rect(
   (x1, y1), (x2, y2),
-  radius: 0.14, fill: fond, stroke: (thickness: 0.4pt, dash: "dashed"),
+  radius: sch.rayon-zone, fill: zone.fond,
+  stroke: (thickness: sch.epaisseur-zone, dash: sch.tirets-zone, paint: zone.bord),
 )
 
 // Étiquette d'un trait, sur fond blanc, accrochée par son ancre
@@ -78,16 +80,16 @@
 //   - flux entre zones voisines : flèches horizontales entre les cadres ;
 //   - flux entre zones éloignées : chemins sous les cadres.
 #let decor-flux(avec-ovs: true) = {
-  boite(0, 4.6, 4.2, 0.8, fond: gris15)[Internet / réseau école]
-  boite(0, 2.8, 4.2, 0.8, fond: orange20)[*pfSense*]
+  boite(0, 4.6, 4.2, 0.8, fond: fond-externe)[Internet / réseau école]
+  boite(0, 2.8, 4.2, 0.8, fond: fond-parefeu)[*pfSense*]
 
-  for (x, fond, titre) in (
-    (-6.3, fond-admin,   [VLAN 10 \ ADMIN]),
-    (-2.1, fond-serveur, [VLAN 20 \ SERVEURS]),
-    ( 2.1, fond-poste,   [VLAN 30 \ POSTES]),
-    ( 6.3, fond-sauve,   [VLAN 40 \ SAUVEGARDE]),
+  for (x, zone, titre) in (
+    (-6.3, zone-admin,     [VLAN 10 \ ADMIN]),
+    (-2.1, zone-serveur, [VLAN 20 \ SERVEURS]),
+    ( 2.1, zone-poste,     [VLAN 30 \ POSTES]),
+    ( 6.3, zone-sauve,     [VLAN 40 \ SAUVEGARDE]),
   ) {
-    cadre-zone(x - 1.4, 0, x + 1.4, -4.4, fond)
+    cadre-zone(x - 1.4, 0, x + 1.4, -4.4, zone)
     cetz.draw.content((x, -0.1), anchor: "north",
       text(size: minuscule, weight: "bold", align(center, titre)))
   }
@@ -187,11 +189,11 @@ matrice (#section(<m2-flux>)) sont ouverts.
       import cetz.draw: *
 
       // --- Réseau externe, pare-feu et commutateur ----------------
-      boite(0,  0, 5, 1, fond: gris15)[
+      boite(0,  0, 5, 1, fond: fond-externe)[
         Réseau scolaire / Internet \ #text(size: tres-petit)[(non fiable)]]
-      boite(0, -2, 5, 1, fond: orange20)[
+      boite(0, -2, 5, 1, fond: fond-parefeu)[
         *pfSense* \ #text(size: tres-petit)[pare-feu / routeur]]
-      boite(0, -4, 5, 1, fond: bleu10)[
+      boite(0, -4, 5, 1, fond: fond-commutateur)[
         *Open vSwitch* \ #text(size: tres-petit)[(VM Debian 13)]]
 
       line((0, -0.5), (0, -1.5), stroke: 0.8pt)
@@ -206,13 +208,13 @@ matrice (#section(<m2-flux>)) sont ouverts.
         passerelle .1 dans chaque VLAN])
 
       // --- Cadres et titres des zones -----------------------------
-      for (x, fond, titre) in (
-        (-6, fond-admin,   [*VLAN 10* \ *ADMIN* \ `10.50.10.0/24`]),
-        (-2, fond-serveur, [*VLAN 20* \ *SERVEURS* \ `10.50.20.0/24`]),
-        ( 2, fond-poste,   [*VLAN 30* \ *POSTES* \ `10.50.30.0/24`]),
-        ( 6, fond-sauve,   [*VLAN 40* \ *SAUVEGARDE* \ `10.50.40.0/24`]),
+      for (x, zone, titre) in (
+        (-6, zone-admin,     [*VLAN 10* \ *ADMIN* \ `10.50.10.0/24`]),
+        (-2, zone-serveur, [*VLAN 20* \ *SERVEURS* \ `10.50.20.0/24`]),
+        ( 2, zone-poste,     [*VLAN 30* \ *POSTES* \ `10.50.30.0/24`]),
+        ( 6, zone-sauve,     [*VLAN 40* \ *SAUVEGARDE* \ `10.50.40.0/24`]),
       ) {
-        cadre-zone(x - 1.85, -6, x + 1.85, -11.8, fond)
+        cadre-zone(x - 1.85, -6, x + 1.85, -11.8, zone)
         content((x, -6.1), anchor: "north",
           text(size: tres-petit, align(center, titre)))
       }

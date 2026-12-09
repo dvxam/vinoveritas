@@ -1,0 +1,124 @@
+// ==================================================================
+// Charte « marine » : la typographie de la classique, titres bleu marine
+// à barre verticale, tableaux sans fond à lignes alternées
+// ==================================================================
+#import "commun.typ": schema, numero-titre
+
+#let marine = rgb("#1B2A41")
+#let accent = rgb("#2F5D8A")
+#let gris   = rgb("#5F6B7A")
+
+#let jetons = (
+  tailles: (normal: 11pt, petit: 10pt, tres-petit: 9pt, minuscule: 8pt),
+  niveaux: (
+    faible: rgb("#D3E8C8"), moyen: rgb("#F8E9A6"),
+    eleve: rgb("#F6CB98"), critique: rgb("#EBA3A3"),
+  ),
+  tableau: (
+    entete-fond: none,
+    entete-texte: marine,
+    zebre: rgb("#F3F5F8"),
+    trait-fort: 1pt + marine,
+    trait-entete: 0.6pt + marine,
+    trait-ligne: none,
+  ),
+  schema: schema + (
+    externe: rgb("#EEF0F3"),
+    parefeu: rgb("#DCE6F2"),
+    commutateur: rgb("#DCE6F2"),
+    zones: (
+      admin:      (fond: rgb("#F5F7FA"), bord: accent),
+      serveurs:   (fond: rgb("#F5F7FA"), bord: accent),
+      postes:     (fond: rgb("#F5F7FA"), bord: accent),
+      sauvegarde: (fond: rgb("#F5F7FA"), bord: accent),
+    ),
+    trait-boite: 0.5pt + marine,
+    rayon-boite: 0.05,
+    rayon-zone: 0.08,
+    epaisseur-zone: 0.5pt,
+    ouvert: rgb("#2E7D32"),
+    temporaire: rgb("#E08A00"),
+    interdit: rgb("#B3261E"),
+  ),
+)
+
+#let mise-en-page(infos, corps) = {
+  set page(
+    paper: "a4",
+    margin: (x: 2.5cm, top: 2.7cm, bottom: 2.5cm),
+    header: {
+      set text(size: 9pt, fill: gris)
+      [#smallcaps(infos.etablissement-court) -- #infos.module #h(1fr) #emph(infos.titre)]
+    },
+    footer: context align(center, text(size: 9pt, fill: gris, counter(page).display())),
+  )
+  set text(font: "New Computer Modern", size: 11pt)
+  set par(justify: true, leading: 0.58em, spacing: 1.15em, first-line-indent: 0pt)
+  show strong: set text(fill: marine)
+
+  set raw(theme: none)
+  show raw.where(block: true): set text(size: 8pt)
+  show raw.where(block: true): set par(justify: false)
+  show raw.where(block: true): block.with(
+    width: 100%, inset: (left: 8pt, y: 4pt), stroke: (left: 1.5pt + accent),
+  )
+
+  set figure(supplement: [Fig.])
+  set figure.caption(separator: [. ])
+  show figure.caption: it => text(size: 10pt, [#text(weight: "bold", fill: marine)[#it.supplement #context it.counter.display(it.numbering)]#it.separator#it.body])
+
+  show heading: set par(justify: false)
+  show heading: set text(fill: marine)
+  show heading.where(level: 1): it => block(above: 2.2em, below: 1.1em, sticky: true,
+    grid(
+      columns: (auto, 1fr),
+      column-gutter: 0.7em,
+      rect(width: 3pt, height: 1.3em, fill: accent, stroke: none),
+      align(horizon, text(size: 15pt, weight: "bold", {
+        text(fill: accent, numero-titre(it))
+        if it.numbering != none { h(0.6em) }
+        it.body
+      })),
+    ))
+  show heading.where(level: 2): it => block(above: 1.6em, below: 0.9em, sticky: true, {
+    set text(size: 12pt, weight: "bold")
+    text(fill: accent, numero-titre(it))
+    if it.numbering != none { h(0.7em) }
+    it.body
+  })
+  show heading.where(level: 3): it => block(above: 1.2em, below: 0.8em, sticky: true,
+    text(size: 11pt, weight: "bold", it.body))
+
+  show outline.entry.where(level: 1): it => block(above: 1.1em, text(weight: "bold", fill: marine,
+    link(it.element.location(), it.indented(text(fill: accent, it.prefix()), {
+      it.body()
+      h(1fr)
+      it.page()
+    })),
+  ))
+
+  corps
+}
+
+#let page-titre(infos) = page(header: none, footer: none, margin: (left: 3.2cm, right: 2.5cm, y: 3cm), {
+  set par(justify: false)
+  place(left + top, dx: -1.2cm, dy: -3cm, rect(width: 4pt, height: 297mm, fill: marine, stroke: none))
+  set text(fill: marine)
+  text(size: 12pt, weight: "bold", smallcaps(infos.etablissement))
+  linebreak()
+  text(size: 11pt, fill: gris, [Module : #infos.module])
+  v(1fr)
+  text(size: 10pt, tracking: 0.12em, fill: accent, smallcaps[Rapport de TP])
+  v(0.2em)
+  text(size: 28pt, weight: "bold", infos.titre)
+  v(0.5em)
+  text(size: 14pt, style: "italic", fill: gris, infos.sous-titre)
+  v(1fr)
+  line(length: 100%, stroke: 0.5pt + gris)
+  v(0.5em)
+  grid(
+    columns: (1fr, 1fr, 1fr),
+    ..(([Étudiant], infos.etudiant), ([Formateur], infos.formateur), ([Date], infos.date))
+      .map(((l, v)) => [#text(size: 9pt, fill: gris, smallcaps(l)) \ #v]),
+  )
+})

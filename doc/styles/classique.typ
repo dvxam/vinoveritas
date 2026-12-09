@@ -1,6 +1,8 @@
 // ==================================================================
 // Charte « classique » : l'allure d'un document LaTeX (article)
 // ==================================================================
+#import "commun.typ"
+
 #let jetons = (
   tailles: (normal: 11pt, petit: 10pt, tres-petit: 9pt, minuscule: 8pt),
   niveaux: (
@@ -15,6 +17,7 @@
     trait-entete: 0.05em + black,
     trait-ligne: 0.3pt + luma(198),
   ),
+  schema: commun.schema,
 )
 
 #let mise-en-page(infos, corps) = {
