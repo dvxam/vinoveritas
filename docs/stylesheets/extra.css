@@ -1,0 +1,77 @@
+/* Palette aligned with report/charte.typ (#1B2A41 marine, #2F5D8A accent, #5F6B7A grey) */
+
+:root {
+  --vv-marine: #1b2a41;
+  --vv-accent: #2f5d8a;
+  --vv-grey: #5f6b7a;
+  --vv-zebra: #f3f5f8;
+}
+
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #1b2a41;
+  --md-primary-fg-color--light: #2f5d8a;
+  --md-primary-fg-color--dark: #131e2f;
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: rgba(255, 255, 255, 0.78);
+  --md-accent-fg-color: #2f5d8a;
+  --md-accent-fg-color--transparent: rgba(47, 93, 138, 0.12);
+  --md-typeset-a-color: #2f5d8a;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #1b2a41;
+  --md-primary-fg-color--light: #3b72a8;
+  --md-primary-fg-color--dark: #101928;
+  --md-accent-fg-color: #6ea4d6;
+  --md-accent-fg-color--transparent: rgba(110, 164, 214, 0.14);
+  --md-typeset-a-color: #7eb2e0;
+}
+
+/* Echo report/charte.typ: marine H1 with left accent bar */
+.md-typeset h1 {
+  border-left: 4px solid var(--vv-accent);
+  padding-left: 0.7rem;
+  font-weight: 700;
+}
+
+[data-md-color-scheme="default"] .md-typeset h1,
+[data-md-color-scheme="default"] .md-typeset h2,
+[data-md-color-scheme="default"] .md-typeset h3 {
+  color: var(--vv-marine);
+}
+
+/* Crisp tables echoing report/charte.typ */
+[data-md-color-scheme="default"] .md-typeset table:not([class]) th {
+  background-color: var(--vv-zebra);
+  color: var(--vv-marine);
+  border-bottom: 2px solid var(--vv-marine);
+}
+
+[data-md-color-scheme="default"] .md-typeset table:not([class]) tr:nth-child(even) {
+  background-color: #f9fafc;
+}
+
+/* Prominent report banner on the home page */
+.vv-report-banner {
+  border-left: 4px solid var(--vv-accent);
+  background-color: var(--vv-zebra);
+  border-radius: 0.35rem;
+  padding: 1.25rem 1.5rem;
+  margin: 1.25rem 0 1.75rem;
+}
+
+[data-md-color-scheme="slate"] .vv-report-banner {
+  background-color: rgba(47, 93, 138, 0.16);
+  border-left-color: #6ea4d6;
+}
+
+.vv-report-banner p:last-child {
+  margin-bottom: 0;
+}
+
+.vv-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.9rem;
+}

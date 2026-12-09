@@ -1,0 +1,80 @@
+site_name: Vino Veritas — Infrastructure Windows sécurisée
+site_description: Documentation technique du labo et rapport du TP « Sécurisation d'une infrastructure Windows » (IRIS).
+site_url: https://dvxam.github.io/vinoveritas/
+repo_name: dvxam/vinoveritas
+repo_url: https://github.com/dvxam/vinoveritas
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  language: fr
+  font:
+    text: Source Sans 3
+    code: Source Code Pro
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Passer en mode sombre
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Passer en mode clair
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+
+extra_css:
+  - stylesheets/extra.css
+
+plugins:
+  - search:
+      lang: fr
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Accueil: index.md
+  - Architecture: architecture.md
+  - Labo:
+      - Étape 1 — Hôte GCP: labo/etape-1-host.md
+      - Étape 2 — Réseaux et OVS: labo/etape-2-network.md
+      - Étape 3 — pfSense: labo/etape-3-pfsense.md
+  - Commandes: commandes.md
+  - Rapport & CI: rapport-et-ci.md

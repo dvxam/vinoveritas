@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "docs/**"
+      - "mkdocs.yml"
       - "report/**"
       - "mise.toml"
       - ".github/workflows/pages.yml"
@@ -28,7 +30,7 @@ jobs:
 
       - uses: jdx/mise-action@v3
         with:
-          install_args: typst
+          install_args: typst uv
 
       - name: Cache the Typst packages (cetz)
         uses: actions/cache@v4
@@ -37,17 +39,26 @@ jobs:
           key: typst-packages-${{ hashFiles('report/**/*.typ') }}
           restore-keys: typst-packages-
 
-      - name: Build PDF and HTML
+      - name: Cache uv packages (mkdocs-material)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/uv
+          key: uv-mkdocs-${{ runner.os }}-${{ hashFiles('mise.toml', 'mkdocs.yml') }}
+          restore-keys: uv-mkdocs-${{ runner.os }}-
+
+      - name: Build report PDF and HTML
         run: |
           mise run report:pdf
           cd report
           typst compile --font-path fonts --features html rapport_tp_windows.typ build/rapport.html
 
-      - name: Assemble GitHub Pages site
+      - name: Build MkDocs Material site
+        run: mise run docs:build
+
+      - name: Add report PDF and styled HTML to site/
         run: |
-          mkdir -p _site
-          cp report/build/rapport.pdf _site/rapport.pdf
-          cp -r report/captures _site/captures
+          cp report/build/rapport.pdf site/rapport.pdf
+          cp -r report/captures site/captures
           python3 - <<'PY'
           import pathlib, re
 
@@ -55,9 +66,10 @@ jobs:
           style = """
           <style>
             :root { --marine: #1B2A41; --accent: #2F5D8A; --gris: #5F6B7A; }
-            body { max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem 4rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; color: #1f2937; }
+            body { max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem 4rem; font-family: "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; color: #1f2937; }
             .topbar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; padding: 0.9rem 1.2rem; margin-bottom: 2rem; background: #F3F5F8; border-left: 4px solid var(--accent); border-radius: 4px; }
             .topbar strong { color: var(--marine); }
+            .topbar .actions { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; }
             .topbar a.btn { background: var(--accent); color: #fff; text-decoration: none; padding: 0.45rem 0.9rem; border-radius: 4px; font-weight: 600; }
             .topbar a.btn:hover { background: var(--marine); }
             h1, h2, h3 { color: var(--marine); }
@@ -72,23 +84,23 @@ jobs:
           topbar = """
           <div class="topbar">
             <div><strong>Vino Veritas</strong> — Sécurisation d'une infrastructure Windows</div>
-            <div>
+            <div class="actions">
               <a class="btn" href="rapport.pdf">Télécharger le PDF</a>
-              &nbsp;
+              <a href="./">Documentation</a>
               <a href="https://github.com/dvxam/vinoveritas">Dépôt GitHub</a>
             </div>
           </div>
           """
           html = re.sub(r"</head>", style + "\n</head>", html, count=1, flags=re.I)
           html = re.sub(r"(<body[^>]*>)", r"\1\n" + topbar, html, count=1, flags=re.I)
-          pathlib.Path("_site/index.html").write_text(html, encoding="utf-8")
+          pathlib.Path("site/rapport.html").write_text(html, encoding="utf-8")
           PY
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: site
 
   deploy:
     needs: build
