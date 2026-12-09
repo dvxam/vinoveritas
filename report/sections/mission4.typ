@@ -108,33 +108,13 @@ lier de GPO.
 // ------------------------------------------------------------------
 == Comptes
 // ------------------------------------------------------------------
-Un compte nominatif par personne (R3 : fin du compte partagé). Identifiant
-`prenom.nom`, sans accent, 20~caractères au plus (limite de l'identifiant
-Windows, vérifiée par le playbook, `adm-` compris). Chaque compte est rangé
-dans l'OU de son service et membre du groupe global de son service
-(`GG_<service>`), qui lui donne ses droits sur les partages (mission~5).
-
-#tableau(
-  (auto, auto, auto, 1fr),
-  ([Identifiant], [Nom], [Service], [Fonction]),
-  taille: petit,
-
-  [`helene.garnier`],  [Hélène Garnier],  [Direction],    [Directrice générale],
-  [`paul.lefevre`],    [Paul Lefèvre],    [Direction],    [Directeur administratif et financier],
-  [`sophie.morel`],    [Sophie Morel],    [RH],           [Responsable RH],
-  [`julien.fabre`],    [Julien Fabre],    [RH],           [Gestionnaire paie],
-  [`claire.martin`],   [Claire Martin],   [Comptabilité], [Responsable comptable],
-  [`nicolas.roux`],    [Nicolas Roux],    [Comptabilité], [Comptable fournisseurs],
-  [`emilie.faure`],    [Émilie Faure],    [Comptabilité], [Comptable clients],
-  [`thomas.bernard`],  [Thomas Bernard],  [Informatique], [Responsable informatique],
-  [`lea.girard`],      [Léa Girard],      [Informatique], [Technicienne systèmes et réseaux],
-  [`antoine.durand`],  [Antoine Durand],  [Commercial],   [Directeur commercial],
-  [`camille.petit`],   [Camille Petit],   [Commercial],   [Commerciale grands comptes],
-  [`hugo.lambert`],    [Hugo Lambert],    [Commercial],   [Commercial export],
-  [`marc.blanc`],      [Marc Blanc],      [Logistique],   [Responsable logistique],
-  [`ines.robin`],      [Inès Robin],      [Logistique],   [Préparatrice de commandes],
-  [`lucas.chevalier`], [Lucas Chevalier], [Logistique],   [Chef de chai],
-)
+Un compte nominatif par personne (R3 : fin du compte partagé), au format
+`prenom.nom` sans accent (20~caractères max, `adm-` compris). Quinze comptes
+représentatifs couvrent les six services : Direction (2), RH (2),
+Comptabilité (3), Informatique (2 + 2 comptes `adm-`), Commercial (3) et
+Logistique (3) — voir #link(<annexe-comptes>)[l'annuaire complet des 15 comptes]
+en #section(<annexe-comptes>). Chaque compte est rangé dans l'OU de son service et membre du groupe global
+`GG_<service>` (mission~5).
 
 Le rôle `ad_users` déduit le compte, son OU et son groupe à partir de cette
 liste (extraits Ansible AD et postes en #section(<annexe-ad>)). *Mot de passe initial* : aléatoire (24~caractères), différent pour

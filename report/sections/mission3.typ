@@ -223,13 +223,14 @@ compromise de la zone SERVEURS d'ouvrir RDP ou WinRM sur ses voisines
 Commandes utilisées : `Test-NetConnection <ip> -Port <port>` (Windows),
 `nc -zv <ip> <port>` (Debian) et `Resolve-DnsName` (DNS).
 
-// Données : data/tests.yaml (mission 3)
-#tests-flux(3)
+#barre-avancement(mission: 3)
 
-Les tests SIEM01 (F23 à F26) sont réalisés en mission~7. Le script
-`ansible/scripts/trigger-events.sh` génère également des flux refusés (SMB,
-LDAP, MS-SQL depuis ADMIN01 et balayage de ports) pour vérifier leur
-remontée dans Wazuh.
+Voir le #link(<annexe-tests-m3>)[tableau détaillé des tests de flux (`T1`–`T24`)]
+en #section(<annexe-tests-m3>) ainsi que le cahier de recette global
+(#section(<m8-recette>)). Les tests SIEM01 (F23 à F26)
+sont réalisés en mission~7, et `ansible/scripts/trigger-events.sh` génère
+des flux refusés (SMB, LDAP, MS-SQL depuis ADMIN01 et scan de ports) pour
+vérifier leur remontée dans Wazuh.
 
 #capture("m3-16-test-autorise.png", [Exemple de test autorisé])
 #capture("m3-17-test-refuse.png", [Exemple de test refusé])

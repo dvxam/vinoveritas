@@ -35,9 +35,10 @@ clients, des tarifs et des données RH, intégrité des RIB fournisseurs.
 *Avancement des tests.* #avancement.reussis tests réussis sur
 #avancement.tests ; #avancement.a-prouver faits dont la preuve reste à
 joindre ; #avancement.echecs en échec. #avancement.mesures-validees mesures
-sur #avancement.mesures sont vérifiées par au moins un test réussi. Le
-détail, risque par risque, est dans la matrice de traçabilité
+sur #avancement.mesures sont vérifiées par au moins un test réussi
 (#section(<m8-tracabilite>)).
+
+#barre-avancement()
 
 *Risques résiduels majeurs* (#section(<m1-residuels>)) : contrôleur de
 domaine unique, pfSense et OVS sans redondance, ransomware et phishing
@@ -55,7 +56,7 @@ légitime, fraude au RIB qui repose en partie sur une procédure humaine.
   [Schéma (#ref(<m2-schema>)), plan IP (#section(<m2-ip>)), zones
    (#section(<m2-zones>)) et justification de la segmentation
    (#section(<m2-justification>)), inventaire des actifs et des données
-   (#section(<m1-actifs>), #section(<m1-donnees>))],
+   (#section(<m1-actifs>), détail en #section(<annexe-inventaires>))],
 
   [Analyse de risques et plan de traitement],
   [Matrice de risques (#section(<m1-matrice>)), plan de traitement
