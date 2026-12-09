@@ -95,6 +95,10 @@ Typst n'exporte pas en Markdown : `doc:md` passe par son export HTML, encore exp
 
 La CI GitHub Actions (`.github/workflows/doc.yml`) compile le PDF et le Markdown à chaque push qui touche `doc/` ou `mise.toml`, et les publie en artefact `rapport` sur la page de l'exécution (onglet Actions). On peut aussi la lancer à la main (« Run workflow »).
 
+### Charte graphique
+
+La mise en page (polices, couleurs, titres, tableaux, schémas, page de titre) est dans `doc/charte.typ` ; `macros.typ` y lit les couleurs et les tailles. Le texte est en Source Sans 3 et le code en Source Code Pro (Adobe, licence SIL OFL), fournies dans `doc/fonts/` pour un rendu identique partout : les tâches `doc:*` passent `--font-path fonts` à Typst.
+
 ### Risques, mesures et tests
 
 Les risques, les mesures et les tests ne sont pas écrits dans les sections, mais dans `doc/data/` :
