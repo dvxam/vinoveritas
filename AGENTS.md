@@ -1,0 +1,85 @@
+# Instructions pour les agents — vinoveritas
+
+Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, module Administration serveur Windows), rédigé seul, en français : le rapport (`report/`) et le labo qui le met en œuvre (`infra/`). Il reprend, **étape par étape**, les anciens dépôts `vinoveritas-book` (rapport : brouillons, LaTeX, Typst) et `vinoveritas-lab` (labo sur serveur OVH), qui ne sont plus la source.
+
+## Organisation
+
+| Emplacement | Contenu |
+|---|---|
+| `report/` | Rapport en Typst, document de référence |
+| `report/rapport_tp_windows.typ` | Mise en page, page de titre, inclusion des sections |
+| `report/charte.typ`, `report/macros.typ` | Charte graphique (polices, couleurs, tableaux, schémas) et fonctions partagées |
+| `report/sections/*.typ` | Une section par fichier : `contexte`, `mission1` à `mission8`, `synthese`, `annexes` |
+| `report/data/*.yaml` | Risques, mesures et tests (`risques.yaml`, `mesures.yaml`, `tests.yaml`) |
+| `report/tracabilite.typ` | Tableaux tirés des données, contrôles de cohérence |
+| `report/captures/`, `report/preuves/` | Captures d'écran et sorties des contrôles du labo |
+| `report/fonts/` | Source Sans 3 et Source Code Pro, passées à Typst par `--font-path fonts` |
+| `infra/1-host/` | Étape 1 : VM hôte du labo sur GCP (`tofu/`, `ansible/`) |
+| `mise.toml` | Versions des outils et tâches de chaque étape |
+| `.github/workflows/` | `report.yml` (compile le rapport), `pr-title.yml` (titre de PR), `release.yml` (semantic-release) |
+
+## Règles
+
+- **Jamais de commit au nom d'un agent** : ne jamais committer en tant que Claude, Copilot ou autre assistant. L'auteur et le committer sont l'utilisateur ; pas de ligne `Co-Authored-By`, `Claude-Session` ni aucune autre attribution à un agent dans les messages de commit et les descriptions de pull request.
+- **Migration progressive** : ne reprendre des anciens dépôts que l'étape demandée. Ne pas copier en bloc ; réécrire proprement ce qui est repris.
+- **Langues** : documentation (README, rapport) en français ; code, noms de ressources, variables, commentaires et messages de commit en anglais. Exception : le rapport Typst, commentaires compris, est en français.
+- **Ne rien inventer** sur l'environnement réel (plage IP de l'école, réglages GCP…) : poser la question, ou laisser le point visible comme « à compléter ».
+- **Rien de sensible versionné** : `*.tfvars`, état OpenTofu, secrets Ansible (`ansible/secrets/`) restent hors Git (voir `.gitignore`).
+- **Code peu commenté** : un commentaire seulement quand le code ne dit pas le pourquoi.
+
+## Git, versions et pull requests
+
+- **Commits et titres de pull request en Conventional Commits**, avec une portée : `feat(report): …`, `fix(host): …`, `ci: …`, `docs: …`. `feat` donne une version mineure, `fix`/`perf` un correctif, `!` ou `BREAKING CHANGE:` une majeure ; `docs`, `ci`, `chore`, `refactor` ne changent pas la version.
+- Les pull requests visent `main` et sont fusionnées par **squash** : leur titre devient le commit lu par semantic-release, et `pr-title.yml` le vérifie.
+- À chaque fusion sur `main`, semantic-release calcule la version semver, crée le tag `vX.Y.Z`, met à jour `CHANGELOG.md` et publie la release avec le rapport (PDF et Markdown). **Ne jamais modifier `CHANGELOG.md` ni les tags à la main.**
+
+## Labo
+
+- **Google Cloud**, projet `vinoveritas-1312`, région `europe-west9` (zone `europe-west9-a`). L'ancien serveur OVH n'est plus utilisé.
+- **OpenTofu** (pas Terraform), état dans le bucket GCS `vinoveritas-1312-tofu-state`, un préfixe par dossier. Committer les `.terraform.lock.hcl`.
+- **Dossiers numérotés** dans l'ordre de lancement (`infra/1-host`, puis les suivants). Dans chaque étape, `tofu/` pour les ressources créées par OpenTofu et `ansible/` pour la configuration à l'intérieur des machines.
+- **mise** : versions des outils (`[tools]`) et commandes (`[tasks]`, nommées `<étape>:<action>`, par exemple `host:apply`, `host:verify`, `report:pdf`) dans `mise.toml`. Toute nouvelle commande y est ajoutée, et le README la cite par sa tâche. La connexion SSH (`[vars] ssh_args`) n'est décrite qu'à cet endroit.
+- **Accès** : pas d'adresse publique ni de port ouvert sur Internet ; sortie par Cloud NAT. SSH par IAP seulement ; le reste (libvirt, Ansible, Cockpit, consoles des VM) passe par ce SSH.
+- **Contrôles** : chaque rôle Ansible a un `tasks/verify.yml` en lecture seule, lancé par un play marqué `verify` à la fin du playbook (`<étape>:verify`). Une tâche `<étape>:proof` enregistre leur sortie dans `report/preuves/`, à committer.
+- Cockpit sert à regarder et à démarrer ou arrêter les VM ; créer ou modifier une VM reste le travail du code.
+
+## Rapport
+
+- **Typst** (`report/`), document de référence : le contenu s'y travaille directement. Compiler avec `mise run report:pdf` (sortie dans `report/build/`, ignoré par Git) ; `report:check` avant le rendu.
+- **Risques, mesures et tests** dans `report/data/*.yaml`, jamais en tableau dans les sections : `report/tracabilite.typ` génère les tableaux et échoue si les données se contredisent. `report:check` ajoute la règle du sujet : chaque mesure a au moins un test réussi.
+- **Captures et preuves** : `#capture("fichier.png", [légende])` pour `report/captures/`, `#preuve("fichier.txt", [légende])` pour `report/preuves/`. Une capture absente s'affiche « à compléter » (liste tenue par `report:index`).
+- Consigne du sujet : chaque mesure est justifiée par un risque et **doit être testée** ; une mesure non réalisable est expliquée avec une compensation.
+- Les notes de risque décrivent la **situation constatée par l'audit**, avant traitement.
+
+## Contexte fictif retenu
+
+- **Vino Veritas**, négociant en vins à Bordeaux, 30 collaborateurs, site unique (bureaux + chai). Services : Direction, RH, Comptabilité, Informatique, Commercial, Logistique.
+- Enjeux : disponibilité en **novembre-décembre**, confidentialité du **fichier clients / tarifs** et des **données RH**, intégrité face à la **fraude au RIB**.
+- Point de départ : un **audit défavorable** (comptes partagés, utilisateurs admins, NAS ouvert à tous, sauvegarde USB jamais testée).
+- Hors périmètre : VPN des commerciaux itinérants (phase 2).
+- Domaine AD `vinoveritas.local` ; adressage `10.50.0.0/16` ; VLAN 10 ADMIN, 20 SERVEURS, 30 POSTES, 40 SAUVEGARDE.
+- Machines : pfSense ; DC01, FS01 (Windows Server 2022) et CLIENT01 (Windows 11), imposés par le sujet ; ADMIN01, BACKUP01, SIEM01 (Wazuh) et la VM Open vSwitch sous **Debian 13**, hors domaine.
+
+### Identifiants (stables, ne pas renuméroter sans tout mettre à jour)
+
+| Préfixe | Signification | Défini dans |
+|---|---|---|
+| `A1`… | Actifs | Mission 1 |
+| `D1`… | Données | Mission 1 |
+| `M1`… | Menaces (M1–M6 imposées par le sujet, M7 à M10 ajoutées) | Mission 1 |
+| `R1`… | Risques (matrice vraisemblance × impact) | Mission 1, `report/data/risques.yaml` |
+| `F1`… / `X1`… | Flux autorisés / refusés | Mission 2 |
+| `T1`… | Tests, numérotés par mission | `report/data/tests.yaml` |
+
+Quand un identifiant change dans une mission, vérifier les autres sections et les données, et signaler les incohérences.
+
+### Plages réservées, à ne pas chevaucher
+
+`10.50.0.0/16` (labo), `192.168.206.0/24` (réseau `nat` libvirt), `10.10.0.0/24` (sous-réseau GCP de l'hôte).
+
+## Points de vigilance
+
+- **Debian partout où le sujet n'impose pas Windows** (le sujet impose Windows seulement pour l'AD, le serveur de fichiers et le poste client). Les consoles AD et GPO s'utilisent en RDP sur DC01 depuis ADMIN01.
+- **Noms de machines explicites** (ADMIN01, BACKUP01), pas d'abréviations comme ADM ou BKP.
+- **Le labo tourne sur KVM/libvirt dans une VM Google Cloud (virtualisation imbriquée), pas sous VMware** : le sujet parle de VMware, la mission 2 explique l'équivalence (réseaux libvirt isolés à la place des LAN Segments).
+- **L'hôte KVM est la maquette du TP, pas un actif** de l'entreprise : ne pas l'inventorier ni raisonner sur des risques propres à la VM. Open vSwitch, lui, représente un vrai commutateur et reste un actif.
