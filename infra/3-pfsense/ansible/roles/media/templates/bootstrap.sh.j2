@@ -1,0 +1,25 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Run once, from the shell offered at the end of pfSense's installer:
+#   mkdir /tmp/b; mount_cd9660 /dev/iso9660/BOOTSTRAP /tmp/b; sh /tmp/b/bootstrap.sh
+# Installs bootstrap.php, which the new system runs once at its first boot.
+set -e
+here=$(dirname "$0")
+
+# The installer's shell runs either inside the new system or next to it, with the new system in /mnt
+root=
+if [ -d /mnt/cf/conf ]; then
+	root=/mnt
+fi
+
+cp "$here/bootstrap.php" "$root/root/bootstrap.php"
+chmod 0755 "$root/root/bootstrap.php"
+
+# Run by pfSense's boot script, before it reads config.xml. Removed once the bootstrap has worked.
+cat > "$root/etc/rc.custom_boot_early" <<'HOOK'
+#!/bin/sh
+/root/bootstrap.php && rm -f /root/bootstrap.php /etc/rc.custom_boot_early
+HOOK
+chmod 0755 "$root/etc/rc.custom_boot_early"
+
+echo "Bootstrap installed in ${root:-/}: it runs at the next boot. Type exit, then choose Reboot."

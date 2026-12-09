@@ -1,0 +1,6 @@
+# Before tofu apply: the VM boots on these ISOs
+- name: Prepare the installation media of pfSense
+  hosts: lab-vm-host
+  become: true
+  roles:
+    - media

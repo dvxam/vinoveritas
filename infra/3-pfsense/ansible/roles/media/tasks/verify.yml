@@ -1,0 +1,29 @@
+- name: Read the installation media
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    get_checksum: false
+  loop:
+    - "{{ media_dir }}/{{ media_pfsense_iso }}"
+    - "{{ media_bootstrap_iso }}"
+  register: media_files
+
+- name: The pfSense and bootstrap ISOs are present
+  ansible.builtin.assert:
+    that: item.stat.exists and item.stat.size > 0
+    fail_msg: "{{ item.item }} missing"
+    quiet: true
+  loop: "{{ media_files.results }}"
+  loop_control:
+    label: "{{ item.item | basename }}"
+
+- name: Read the volume label of the bootstrap ISO
+  ansible.builtin.command: xorriso -indev {{ media_bootstrap_iso }} -pvd_info
+  register: media_bootstrap_info
+  changed_when: false
+
+# pfSense mounts it by this label (/dev/iso9660/BOOTSTRAP)
+- name: The bootstrap ISO has the label the README mounts
+  ansible.builtin.assert:
+    that: media_bootstrap_info.stdout is regex('^Volume Id\s*:\s*BOOTSTRAP$', multiline=True)
+    fail_msg: "{{ media_bootstrap_info.stdout }}"
+    quiet: true

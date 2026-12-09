@@ -1,0 +1,64 @@
+#!/usr/local/bin/php-cgi -q
+<?php
+/*
+ * {{ ansible_managed }}
+ * First boot of pfSense: run by /etc/rc.custom_boot_early, after the external config loader and
+ * before the init system reads config.xml. Starts from the factory configuration and sets only
+ * what Ansible needs to take over (infra/3-pfsense/ansible): the WAN, the ADMIN zone and SSH by key.
+ */
+
+// Fresh install: the configuration is still the factory one, not yet copied
+if (!file_exists('/cf/conf/config.xml')) {
+	copy('/conf.default/config.xml', '/cf/conf/config.xml');
+}
+
+require_once('config.inc');
+require_once('functions.inc');
+global $config;
+
+// WAN: em0 on the nat network (the school network), by DHCP, with the MTU of that network
+$config['interfaces']['wan']['enable'] = true;
+$config['interfaces']['wan']['if'] = '{{ pfsense_wan.if }}';
+$config['interfaces']['wan']['ipaddr'] = 'dhcp';
+$config['interfaces']['wan']['mtu'] = '{{ pfsense_wan.mtu }}';
+
+// LAN: VLAN {{ zones.admin.vlan }} of the trunk, the ADMIN zone, with pfSense's address. No DHCP, no IPv6.
+$config['vlans'] = ['vlan' => [[
+	'if' => '{{ pfsense_trunk }}',
+	'tag' => '{{ zones.admin.vlan }}',
+	'pcp' => '',
+	'descr' => 'ADMIN',
+	'vlanif' => '{{ pfsense_trunk }}.{{ zones.admin.vlan }}',
+]]];
+$config['interfaces']['lan'] = [
+	'enable' => true,
+	'if' => '{{ pfsense_trunk }}.{{ zones.admin.vlan }}',
+	'descr' => 'ADMIN',
+	'ipaddr' => '{{ ips.pfsense }}',
+	'subnet' => '{{ zones.admin.network.split("/")[1] }}',
+];
+foreach (['dhcpd', 'dhcpdv6'] as $service) {
+	if (isset($config[$service]) && is_array($config[$service])) {
+		unset($config[$service]['lan']);
+	}
+}
+
+// SSH by key only, with the key of the machine that runs Ansible
+if (!isset($config['system']['ssh']) || !is_array($config['system']['ssh'])) {
+	$config['system']['ssh'] = [];
+}
+$config['system']['ssh']['enable'] = 'enabled';
+$config['system']['ssh']['sshdkeyonly'] = 'enabled';
+foreach ($config['system']['user'] as &$user) {
+	if ($user['name'] == 'admin') {
+		$user['authorizedkeys'] = '{{ pfsense_admin_keys | join("\n") | b64encode }}';
+	}
+}
+unset($user);
+
+// The web interface's setup wizard would undo part of this
+@unlink('/cf/conf/trigger_initial_wizard');
+
+// Only the file: the boot goes on, and starts the services from it
+write_config('Lab bootstrap (infra/3-pfsense): WAN, ADMIN zone, SSH by key', true, true);
+echo "Lab bootstrap applied\n";

@@ -1,0 +1,4 @@
+# Installed into ./collections by mise (pfsense:ansible, pfsense:verify)
+collections:
+  - name: pfsensible.core
+    version: ">=0.7.1,<0.8.0"

@@ -212,15 +212,26 @@ en NAT, aucune adresse de l'hôte sur les segments.
 // ------------------------------------------------------------------
 == Déploiement de pfSense
 // ------------------------------------------------------------------
-pfSense CE 2.7.2 (dernière version CE publiée en ISO). La console n'a
-servi qu'au minimum : WAN, VLAN~10 sur `em1`, adresse `10.50.10.1`, SSH.
-Tout le reste est fait par le rôle Ansible `pfsense` (collection
-`pfsensible.core`), à partir des données de `ansible/host_vars/pfsense.yml`,
-reprises de la mission~2. Les adresses n'y sont pas écrites : elles
-viennent de `ansible/group_vars/all/network.yml`, qui reprend le plan
-d'adressage de la mission~2 et sert à toutes les machines (inventaire,
-pfSense, OVS, DNS de DC01, agents Wazuh). Une adresse ne s'écrit donc
-qu'à un seul endroit.
+pfSense CE 2.7.2 (dernière version CE publiée en ISO) tourne dans une VM
+créée par OpenTofu : 2 vCPU, 2 Go de mémoire, deux cartes e1000 (`em0` sur
+le réseau `nat`, `em1` sur le trunk). Le provider libvirt n'active ni ACPI
+ni APIC : Linux s'en passe, FreeBSD non, et pfSense ne voyait alors aucune
+carte réseau. Les deux sont activés dans la définition de la VM.
+
+L'installation se fait à la console. À la fin, une seule commande copie un
+script d'amorçage, fourni par un petit ISO, dans le système installé. Au
+premier démarrage, ce script part de la configuration d'usine et n'y pose
+que le minimum : WAN en DHCP, VLAN~10 sur `em1`, adresse `10.50.10.1`, SSH
+par clé seule. Puis il s'efface. Tout le reste est fait par le rôle
+Ansible `pfsense` (collection `pfsensible.core`), à partir des données de
+`host_vars/pfsense.yml`, reprises de la mission~2. Les adresses n'y sont
+pas écrites : elles viennent de `group_vars/all.yml`, qui reprend le plan
+d'adressage de la mission~2. Une adresse ne s'écrit donc qu'à un seul
+endroit.
+
+Ansible joint pfSense par son interface ADMIN, comme le prévoit le flux
+F13 : l'hôte n'ayant aucune adresse dans le labo, la connexion passe par le
+port de gestion d'OVS, qui est dans le VLAN~10.
 
 #tableau(
   (auto, auto, auto, auto, 1fr),
@@ -241,7 +252,7 @@ qu'à un seul endroit.
 )
 
 ```yaml
-# group_vars/all/network.yml
+# group_vars/all.yml
 zones:
   admin: { vlan: 10, network: 10.50.10.0/24, gateway: 10.50.10.1 }
   serveurs: { vlan: 20, network: 10.50.20.0/24, gateway: 10.50.20.1 }
@@ -469,17 +480,23 @@ pas testées.
 
 Le rôle `pfsense` vérifie lui-même ce qu'il a posé (`verify.yml`, en
 lecture seule) :
-- chaque zone a son adresse de passerelle ;
-- le serveur DHCP et le résolveur DNS tournent ;
+- le WAN a une adresse du réseau `nat`, et la route par défaut passe par
+  lui ;
+- chaque zone a son adresse de passerelle, sur son VLAN ;
+- le serveur DHCP (plage de POSTES, DNS = DC01) et le résolveur DNS
+  tournent ;
 - chaque règle active de la matrice est chargée, et ni F21, ni F22, ni les
-  règles « allow all » de la console ne le sont ;
+  règles « allow all » d'usine ne le sont ;
 - les quatre zones sortent par le NAT du WAN ;
-- les journaux partent vers SIEM01.
+- SSH n'accepte que les clés, et les journaux partent vers SIEM01 ;
+- le script d'amorçage s'est effacé après son passage.
 
-Un second contrôle (`verify_from_admin.yml`) se fait depuis ADMIN01, donc
-à travers les règles : l'administration de pfSense (22, 443) est ouverte,
-son DNS est fermé à ADMIN01 (seul OVS y a droit). Second lancement du
-playbook : aucun changement.
+#preuve("pfsense-verify.txt", [Contrôles de pfSense : interfaces, services,
+  règles, NAT sortant])
+
+Un second contrôle se fera depuis ADMIN01, donc à travers les règles :
+l'administration de pfSense (22, 443) doit être ouverte, son DNS fermé à
+ADMIN01 (seul OVS y a droit).
 
 
 // ------------------------------------------------------------------
@@ -495,9 +512,9 @@ playbook : aucun changement.
   [F13, X2],
 
   [SSH de pfSense],
-  [Activé, depuis ADMIN uniquement ; clés SSH des seuls postes qui lancent
-   Ansible. Le mot de passe est encore accepté (« Public Key Only » pas
-   coché)],
+  [Activé, depuis ADMIN uniquement ; connexion par clé seulement (« Public
+   Key Only »), avec la clé du seul poste qui lance Ansible ; vérifié par le
+   contrôle du rôle (`PasswordAuthentication no`)],
   [F13],
 
   [Comptes pfSense],
