@@ -48,19 +48,10 @@ jobs:
       - name: Export Markdown
         run: mise run doc:md
 
-      - name: Build one PDF per style
-        run: mise run doc:styles
-
       - uses: actions/upload-artifact@v4
         with:
           name: rapport
           path: |
             doc/build/rapport.pdf
             doc/build/rapport.md
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rapport-styles
-          path: doc/build/rapport-*.pdf
           if-no-files-found: error

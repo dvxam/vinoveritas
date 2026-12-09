@@ -7,12 +7,12 @@
 // ==================================================================
 
 
-#import "charte.typ": charte
+#import "charte.typ" as charte
 
 // ------------------------------------------------------------------
 // Couleurs
 // ------------------------------------------------------------------
-// Niveaux de risque (matrice de risques) : propres à chaque charte
+// Niveaux de risque (matrice de risques) : teintes de la charte
 #let risque-faible   = charte.jetons.niveaux.faible
 #let risque-moyen    = charte.jetons.niveaux.moyen
 #let risque-eleve    = charte.jetons.niveaux.eleve
@@ -26,7 +26,7 @@
 
 // ------------------------------------------------------------------
 // Tailles de texte (équivalents LaTeX, d'après la taille du texte de
-// la charte : 11 pt en classique)
+// la charte)
 // ------------------------------------------------------------------
 #let petit      = charte.jetons.tailles.petit       // \small
 #let tres-petit = charte.jetons.tailles.tres-petit  // \footnotesize
@@ -85,7 +85,6 @@
   set text(size: taille) if taille != auto
   // En-tête en gras (fonctionne aussi pour une cellule fusionnée)
   show table.cell.where(y: 0): set text(weight: "bold", fill: t.entete-texte)
-  show table.cell.where(y: 0): set text(font: t.entete-police) if "entete-police" in t
   table(
     columns: colonnes,
     align: (x, y) => (if x in centre { center } else { left }) + top,

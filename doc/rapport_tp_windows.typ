@@ -6,12 +6,12 @@
 //
 // Compilation : mise run doc:pdf (ou doc:watch, doc:md), voir README.md
 // Fonctions partagées (tableaux, niveaux de risque, captures…) : macros.typ
-// Charte graphique (--input style=classique|moderne|editorial) : charte.typ
+// Charte graphique (polices, couleurs, titres, page de titre) : charte.typ
 // ==================================================================
 #import "macros.typ": *
 
 
-#import "charte.typ": charte
+#import "charte.typ" as charte
 
 #let infos = (
   etablissement: [IRIS -- École supérieure d'informatique],
@@ -26,7 +26,7 @@
 
 
 // ------------------------------------------------------------------
-// Réglages communs à toutes les chartes
+// Réglages généraux
 // ------------------------------------------------------------------
 #set document(
   title: "Sécurisation d'une infrastructure Windows",
@@ -44,7 +44,7 @@
   numbering("1.1", ..n)
 })
 
-// Polices, page, titres, sommaire : selon la charte (charte.typ)
+// Polices, page, titres, sommaire : charte.typ
 #show: charte.mise-en-page.with(infos)
 
 #charte.page-titre(infos)

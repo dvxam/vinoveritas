@@ -16,7 +16,7 @@
 // ------------------------------------------------------------------
 // Outils de dessin des schémas
 // ------------------------------------------------------------------
-// Couleurs et traits des schémas : propres à chaque charte (charte.typ)
+// Couleurs et traits des schémas : charte.typ
 #let sch = charte.jetons.schema
 #let fond-externe     = sch.externe
 #let fond-parefeu     = sch.parefeu

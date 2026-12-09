@@ -82,7 +82,6 @@ mise tasks
 | `mise run doc:pdf` | Rapport : compile `doc/build/rapport.pdf` |
 | `mise run doc:watch` | Rapport : recompile le PDF à chaque modification |
 | `mise run doc:md` | Rapport : exporte `doc/build/rapport.md` |
-| `mise run doc:styles` | Rapport : un PDF par charte graphique (`doc/build/rapport-<style>.pdf`) |
 | `mise run doc:check` | Rapport : échoue si une mesure n'a aucun test réussi |
 | `mise run doc:index` | Rapport : liste les captures et les preuves présentes (lancée par les tâches `doc:*`) |
 
@@ -98,7 +97,7 @@ La CI GitHub Actions (`.github/workflows/doc.yml`) compile le PDF et le Markdown
 
 ### Charte graphique
 
-La mise en page est choisie à la compilation (`--input style=…`) parmi les chartes de `doc/styles/` : `marine` (par défaut), `classique` (allure LaTeX), `bordeaux` (même typographie, accent bordeaux) et `bouteille` (police Caladea, vert bouteille). `doc/charte.typ` fait le choix ; chaque charte fournit ses couleurs et tailles (`jetons`, y compris celles des schémas), ses règles de page et de titres, et sa page de titre. Les polices qui ne sont pas fournies avec Typst (JetBrains Mono, Caladea, sous licence libre) sont dans `doc/fonts/`.
+La mise en page (polices, couleurs, titres, tableaux, schémas, page de titre) est dans `doc/charte.typ` ; `macros.typ` y lit les couleurs et les tailles. Le texte est en Source Sans 3 et le code en Source Code Pro (Adobe, licence SIL OFL), fournies dans `doc/fonts/` pour un rendu identique partout : les tâches `doc:*` passent `--font-path fonts` à Typst.
 
 ### Risques, mesures et tests
 
