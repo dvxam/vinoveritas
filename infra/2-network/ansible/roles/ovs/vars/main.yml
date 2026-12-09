@@ -1,0 +1,2 @@
+# The cards, and the management port: an internal port of the bridge
+ovs_all_ports: "{{ ovs_cards + [{'link': 'mgmt', 'vlan': ovs_mgmt.vlan, 'type': 'internal'}] }}"

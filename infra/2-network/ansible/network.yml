@@ -1,0 +1,34 @@
+- name: Configure Open vSwitch
+  hosts: ovs
+  become: true
+  gather_facts: false
+  pre_tasks:
+    # Right after tofu apply, cloud-init is still creating the SSH keys and the account
+    - name: Wait for the VM to accept SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Gather facts
+      ansible.builtin.setup:
+  roles:
+    - ovs
+
+# Second play: the handlers (reboot, networkd) have run
+- name: Check the lab networks
+  hosts: lab-vm-host
+  tags: [verify]
+  tasks:
+    - name: Check the libvirt networks
+      ansible.builtin.include_role:
+        name: networks
+        tasks_from: verify
+
+- name: Check Open vSwitch
+  hosts: ovs
+  become: true # the OVS database socket is root only
+  tags: [verify]
+  tasks:
+    - name: Check Open vSwitch
+      ansible.builtin.include_role:
+        name: ovs
+        tasks_from: verify

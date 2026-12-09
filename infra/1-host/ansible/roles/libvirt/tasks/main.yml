@@ -7,6 +7,7 @@
       - libvirt-daemon-driver-qemu
       - libvirt-clients
       - dnsmasq-base # DHCP and DNS of libvirt NAT networks
+      - nftables # firewall rules of libvirt NAT networks
       - ovmf # UEFI
       - swtpm-tools # TPM 2.0 for Windows 11
       - xorriso # cloud-init and unattended install ISOs

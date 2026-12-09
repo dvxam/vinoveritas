@@ -1,0 +1,14 @@
+all:
+  vars:
+    lab_ssh: "{{ (inventory_dir ~ '/../../bin/lab-ssh') | realpath }}"
+  hosts:
+    lab-vm-host:
+      # Set by mise.toml: run Ansible through mise, or in a shell where mise is active
+      ansible_ssh_common_args: "{{ lookup('ansible.builtin.env', 'LAB_SSH_ARGS') }}"
+    ovs:
+      ansible_host: 192.168.206.2 # temporary nat card, ../tofu/ovs.tf
+      ansible_user: debian
+      # Through the host VM. accept-new: a rebuilt VM has a new host key (mise run network:forget-key)
+      ansible_ssh_common_args: >-
+        -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand="'{{ lab_ssh }}' -W %h:%p lab-vm-host"

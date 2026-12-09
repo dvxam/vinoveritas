@@ -1,0 +1,6 @@
+#!/bin/sh
+# ssh through IAP with the options of mise.toml (LAB_SSH_ARGS), for tools that need an ssh command:
+# the libvirt provider (qemu+sshcmd://), and ProxyCommand towards the lab VMs.
+# eval: LAB_SSH_ARGS holds a quoted ProxyCommand.
+: "${LAB_SSH_ARGS:?run through mise, or in a shell where mise is active}"
+eval "exec ssh $LAB_SSH_ARGS \"\$@\""

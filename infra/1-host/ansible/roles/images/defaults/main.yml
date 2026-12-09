@@ -1,0 +1,5 @@
+images_dir: /var/lib/libvirt/images/base
+images_list:
+  - name: debian-13-genericcloud-amd64.qcow2
+    url: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
+    checksum: sha512:https://cloud.debian.org/images/cloud/trixie/latest/SHA512SUMS

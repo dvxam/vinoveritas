@@ -15,6 +15,9 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 | `report/captures/`, `report/preuves/` | Captures d'écran et sorties des contrôles du labo |
 | `report/fonts/` | Source Sans 3 et Source Code Pro, passées à Typst par `--font-path fonts` |
 | `infra/1-host/` | Étape 1 : VM hôte du labo sur GCP (`tofu/`, `ansible/`) |
+| `infra/2-network/` | Étape 2 : réseaux libvirt (`nat`, segments isolés) et VM Open vSwitch (`tofu/`, `ansible/`) |
+| `infra/modules/` | Modules OpenTofu communs aux étapes (`debian_vm`) |
+| `infra/bin/lab-ssh` | ssh par IAP avec les options de `mise.toml`, pour le provider libvirt et en `ProxyCommand` vers les VM |
 | `mise.toml` | Versions des outils et tâches de chaque étape |
 | `.github/workflows/` | `report.yml` (compile le rapport), `pr-title.yml` (titre de PR), `release.yml` (semantic-release) |
 

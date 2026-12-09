@@ -17,12 +17,17 @@ report/         rapport du TP en Typst : document de référence
   macros.typ               fonctions partagées (tableaux, niveaux de risque, captures)
   sections/                une section par fichier (contexte, mission1 à mission8, annexes)
 infra/
+  bin/lab-ssh   ssh par IAP, avec les options de mise.toml, pour les outils qui demandent une commande ssh
+  modules/      modules OpenTofu communs aux étapes (debian_vm : VM Debian 13 configurée par cloud-init)
   1-host/       VM hôte du labo sur GCP
     tofu/       ressources GCP : réseau, Cloud NAT, pare-feu, VM (OpenTofu, provider google)
-    ansible/    configuration de l'intérieur de la VM : libvirt, Cockpit (Ansible)
+    ansible/    configuration de l'intérieur de la VM : libvirt, image Debian de base, Cockpit (Ansible)
+  2-network/    réseaux du labo
+    tofu/       dans libvirt : réseau nat, segments isolés, pool de disques, VM OVS (provider libvirt)
+    ansible/    Open vSwitch dans la VM OVS ; contrôles des réseaux sur l'hôte
 ```
 
-Chaque étape de `infra/` sépare ce qu'OpenTofu crée (`tofu/`) de ce qu'Ansible configure (`ansible/`). À venir, au fil des étapes : les réseaux et VM du labo.
+Chaque étape de `infra/` sépare ce qu'OpenTofu crée (`tofu/`) de ce qu'Ansible configure (`ansible/`). À venir, au fil des étapes : les autres VM du labo.
 
 ## Architecture (étape 1)
 
@@ -49,9 +54,37 @@ flowchart LR
 - **Compte `debian`**, comme sur le serveur OVH, avec la clé SSH du Mac (métadonnées de la VM, OS Login désactivé).
 - **Compte de service dédié** pour la VM, limité à l'écriture des journaux et des métriques.
 - **Dimensionnement** : les VM du labo totalisent environ 26 Gio de RAM (SIEM01 8, DC01, FS01 et CLIENT01 4 chacune, pfSense et ADMIN01 2…). `n2-highmem-8` donne 8 vCPU et 64 Gio : de la marge pour l'hôte et les VM à venir (BACKUP01). La virtualisation imbriquée impose une série Intel (N1, N2, C2, C3, C4) : `variables.tf` le vérifie.
-- **KVM/libvirt** (rôle `libvirt`) : QEMU, libvirt, UEFI (`ovmf`), TPM 2.0 émulé (`swtpm-tools`, pour Windows 11), `xorriso` pour les ISO d'installation. Le compte `debian` pilote libvirt sans `sudo` (groupes `libvirt` et `kvm`).
+- **KVM/libvirt** (rôle `libvirt`) : QEMU, libvirt, UEFI (`ovmf`), TPM 2.0 émulé (`swtpm-tools`, pour Windows 11), `xorriso` pour les ISO d'installation, `nftables` pour le NAT du réseau `nat` (étape 2). Le compte `debian` pilote libvirt sans `sudo` (groupes `libvirt` et `kvm`).
+- **Image de base** (rôle `images`) : l'image cloud de Debian 13, téléchargée par l'hôte dans `/var/lib/libvirt/images/base/`, somme SHA-512 vérifiée. Elle ne passe donc pas par le tunnel IAP. Téléchargée une fois, jamais remplacée : les disques des VM Debian s'appuient dessus (fichier de base qcow2), et une image plus récente sous eux les corromprait.
 - **Cockpit** (rôle `cockpit`) pour voir les VM, ouvrir leur console dans le navigateur, les démarrer et les arrêter. Il n'écoute que sur `127.0.0.1` : on l'atteint par un tunnel SSH, donc par IAP. Paquets des backports, comme Cockpit le conseille pour Debian, sans les recommandations (le paquet `cockpit` complet installerait NetworkManager).
 - **Disque de 250 Go** (`pd-balanced`) : il porte aussi le pool libvirt (images, ISO Windows, disques des VM). Recréer la VM efface tout le labo.
+
+## Réseaux du labo (étape 2)
+
+```mermaid
+flowchart TB
+    mac["Mac<br/>tofu, ansible"]
+
+    subgraph host["lab-vm-host · KVM/libvirt"]
+        nat["réseau nat 192.168.206.0/24<br/>(le réseau de l'école : NAT vers Internet)"]
+        ovs["VM OVS (Debian 13)<br/>pont br0, mgmt 10.50.10.2 (VLAN 10)"]
+        trunk["seg-trunk<br/>(vers pfSense, étape suivante)"]
+        segs["seg-admin · seg-dc · seg-fs · seg-siem<br/>seg-cli · seg-backup"]
+    end
+
+    mac -- "IAP, puis SSH (ProxyCommand)" --> host
+    ovs -- "192.168.206.2 (temporaire)" --- nat
+    ovs == "trunk 802.1Q" === trunk
+    ovs -- "ports d'accès<br/>VLAN 10, 20, 30, 40" --- segs
+```
+
+- **Réseau `nat`** (`192.168.206.0/24`, hôte en `.1`, DHCP de `.100` à `.199`) : le réseau de l'école du sujet. libvirt le traduit derrière l'adresse de l'hôte (règles nftables), qui sort par Cloud NAT. MTU de 1460, celle du réseau GCP.
+- **Un segment isolé par machine** (`seg-admin`, `seg-dc`, `seg-fs`, `seg-siem`, `seg-cli`, `seg-backup`) et `seg-trunk` vers pfSense : des ponts sans adresse sur l'hôte, sans DHCP ni sortie, l'équivalent des LAN Segments de VMware. Le pont ne filtre pas les VLAN : `seg-trunk` transporte les trames étiquetées.
+- **Pool `lab`** (`/var/lib/libvirt/images/lab`) : les disques des VM.
+- **VM OVS** (module `infra/modules/debian_vm`, 1 vCPU, 1 Gio, 8 Gio de disque) : une carte par segment, aux adresses MAC fixes (`02:50:00:00:01:xx`), et une carte temporaire sur `nat` en `192.168.206.2`, par laquelle Ansible la configure et qui reçoit les paquets. Compte `debian`, avec la clé SSH du Mac.
+- **Open vSwitch** (rôle `ovs`) : chaque carte prend le nom de son segment (fichiers `.link`, par adresse MAC, appliqués au redémarrage) ; pont `br0` avec `seg-trunk` en trunk, un port d'accès par segment dans son VLAN, et un port interne `mgmt` en VLAN 10 (`10.50.10.2/24`, route vers `10.50.0.0/16` par pfSense). Les ports sont posés par `ovs-vsctl` : la collection `openvswitch.openvswitch` n'est plus maintenue.
+- **Accès** : OpenTofu pilote libvirt par SSH (`qemu+sshcmd://lab-vm-host/system`), en lançant `infra/bin/lab-ssh`, qui reprend les options IAP de `mise.toml`. Ansible joint la VM OVS par le même chemin, en rebond sur l'hôte (`ProxyCommand`).
+- Les segments et les adresses MAC d'OVS sont écrits deux fois : `tofu/network.tf` (réseaux, cartes) et `ansible/group_vars/all.yml` (ports, avec leur VLAN). Les modifier ensemble.
 
 ## Prérequis (Mac)
 
@@ -75,7 +108,18 @@ mise tasks
 | `mise run host:ansible` | Étape 1, Ansible : configure la VM hôte (libvirt, Cockpit) |
 | `mise run host:proof` | Étape 1 : contrôles, sortie enregistrée comme preuve du rapport |
 | `mise run host:verify` | Étape 1 : contrôles en lecture seule |
+| `mise run host:up` | Étape 1 : `host:apply`, `host:ansible` puis `host:proof`, dans l'ordre |
 | `mise run host:forget-key` | Étape 1 : oublie la clé d'hôte SSH de la VM, après l'avoir recréée |
+| `mise run network:plan` | Étape 2, OpenTofu : ce qui changerait dans libvirt |
+| `mise run network:apply` | Étape 2, OpenTofu : crée ou met à jour les réseaux, le pool et la VM OVS |
+| `mise run network:ansible` | Étape 2, Ansible : configure Open vSwitch dans la VM OVS |
+| `mise run network:proof` | Étape 2 : contrôles, sortie enregistrée comme preuve du rapport |
+| `mise run network:verify` | Étape 2 : contrôles en lecture seule |
+| `mise run network:up` | Étape 2 : `network:apply`, `network:ansible` puis `network:proof`, dans l'ordre |
+| `mise run network:ssh` | Étape 2 : SSH sur la VM OVS, en rebond sur l'hôte |
+| `mise run network:forget-key` | Étape 2 : oublie la clé d'hôte SSH de la VM OVS, après l'avoir recréée |
+| `mise run lab:up` | Toutes les étapes dans l'ordre (`host:up` puis `network:up`) |
+| `mise run lab:proof` | Contrôles de toutes les étapes, sorties enregistrées comme preuves (`host:proof` puis `network:proof`) |
 | `mise run ssh` | SSH sur la VM hôte (avec une commande en argument : la lance sur la VM) |
 | `mise run cockpit` | Tunnel vers Cockpit |
 | `mise run start`, `mise run stop` | Démarre ou arrête la VM hôte |
@@ -122,7 +166,7 @@ Typst ne sait pas tester si un fichier existe : `report:index` liste `report/cap
 mise run host:proof
 ```
 
-Elle lance les mêmes contrôles que `host:verify` et écrit leur sortie dans `report/preuves/host-verify.txt`, à committer.
+Elle lance les mêmes contrôles que `host:verify` et écrit leur sortie dans `report/preuves/host-verify.txt`, à committer. De même pour l'étape 2, `mise run network:proof` écrit `report/preuves/network-verify.txt`. `mise run lab:proof` les régénère toutes, étape par étape.
 
 ## Versions et changelog
 
@@ -135,7 +179,7 @@ Versions en [semver](https://semver.org/lang/fr/), tags, `CHANGELOG.md` et relea
 | `feat!:` ou `BREAKING CHANGE:` | majeure (1.1.0 → 2.0.0) |
 | `docs:`, `ci:`, `chore:`, `refactor:` | aucun |
 
-Une portée précise ce qui change : `feat(report): …` pour le rapport, `feat(host): …` pour l'étape 1.
+Une portée précise ce qui change : `feat(report): …` pour le rapport, `feat(host): …` pour l'étape 1, `feat(network): …` pour l'étape 2.
 
 Fonctionnement :
 
@@ -186,6 +230,26 @@ Puis l'intérieur de la VM :
 mise run host:ansible
 ```
 
+Puis les réseaux du labo et la VM OVS (l'hôte doit tourner) :
+
+```bash
+mise run network:apply
+```
+
+Committer le fichier `.terraform.lock.hcl` de `infra/2-network/tofu/`, puis configurer Open vSwitch (la VM redémarre une fois, pour renommer ses cartes) :
+
+```bash
+mise run network:ansible
+```
+
+Ensuite, pour tout relancer d'un coup :
+
+```bash
+mise run lab:up
+```
+
+Les étapes s'enchaînent dans l'ordre et s'arrêtent à la première erreur. Chaque `tofu apply` affiche son plan et attend `yes` : c'est le moment de le relire (toute autre réponse arrête la chaîne). Les contrôles de chaque étape tournent à la fin de celle-ci et réécrivent ses preuves dans `report/preuves/`. `mise run host:up` ou `mise run network:up` relancent une seule étape.
+
 ## Cockpit
 
 Une seule fois, un mot de passe pour le compte `debian` (Cockpit ne se connecte que par mot de passe ; SSH reste en clé seule) :
@@ -204,10 +268,16 @@ La commande ne rend pas la main : c'est normal, le tunnel reste ouvert tant qu'e
 
 ## Contrôles
 
-Contrôles en lecture seule de libvirt (KVM présent, `virsh` sans `sudo`) et de Cockpit (écoute sur `127.0.0.1` seulement, répond) :
+Contrôles en lecture seule de libvirt (KVM présent, `virsh` sans `sudo`), de l'image de base (présente) et de Cockpit (écoute sur `127.0.0.1` seulement, répond) :
 
 ```bash
 mise run host:verify
+```
+
+Étape 2 : sur l'hôte, chaque réseau est actif et démarre avec lui, `nat` fait du NAT, l'hôte n'a aucune adresse sur les segments ; dans OVS, chaque carte et `mgmt` sont des ports de `br0` dans leur VLAN (le trunk sans), les cartes sont actives, `mgmt` est un port interne avec son adresse :
+
+```bash
+mise run network:verify
 ```
 
 Connexion : `mise run ssh` (ou `tofu output -raw ssh_command` depuis `infra/1-host/tofu/`, qui passe par `gcloud compute ssh`).

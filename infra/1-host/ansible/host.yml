@@ -3,6 +3,7 @@
   become: true
   roles:
     - libvirt
+    - images
     - cockpit
 
 - name: Check the lab host
@@ -12,6 +13,11 @@
     - name: Check libvirt
       ansible.builtin.include_role:
         name: libvirt
+        tasks_from: verify
+
+    - name: Check the base images
+      ansible.builtin.include_role:
+        name: images
         tasks_from: verify
 
     - name: Check Cockpit
