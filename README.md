@@ -109,11 +109,7 @@ mise run host:apply
 
 Committer ensuite le fichier `.terraform.lock.hcl` créé par `tofu init`.
 
-La connexion SSH par IAP est décrite une seule fois, dans `infra/1-host/ssh_config` : les tâches mise (`ssh -F`) et l'inventaire Ansible s'en servent, sans rien demander à `~/.ssh/config`. Pour un `ssh lab-vm-host` ordinaire, l'inclure en tête de `~/.ssh/config` (chemin du dépôt à adapter) :
-
-```
-Include ~/Code/iris/vinoveritas/infra/1-host/ssh_config
-```
+La connexion SSH par IAP est décrite une seule fois, dans `mise.toml` (`[vars]`, avec le projet et la zone dans `[env]`) : les tâches mise et l'inventaire Ansible s'en servent, sans rien demander à `~/.ssh/config`. Ansible se lance donc par mise, ou dans un shell où mise est activé.
 
 SSH accepte d'office la clé d'hôte d'une VM qu'il ne connaît pas encore (`StrictHostKeyChecking accept-new`) : IAP a déjà authentifié l'instance. Il refuse en revanche une clé qui a changé : après avoir recréé la VM, lancer `mise run host:forget-key`.
 

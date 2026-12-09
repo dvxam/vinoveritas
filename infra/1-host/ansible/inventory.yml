@@ -1,4 +1,5 @@
 all:
   hosts:
     lab-vm-host:
-      ansible_ssh_common_args: -F {{ inventory_dir }}/../ssh_config
+      # Set by mise.toml: run Ansible through mise, or in a shell where mise is active
+      ansible_ssh_common_args: "{{ lookup('ansible.builtin.env', 'LAB_SSH_ARGS') }}"

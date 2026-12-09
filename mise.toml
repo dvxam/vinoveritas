@@ -4,6 +4,17 @@ opentofu = "1.11.1"
 uv = "0.13.13"
 ansible-core = "2.22.1"
 
+# Read by gcloud: no --project nor --zone in the commands below
+[env]
+CLOUDSDK_CORE_PROJECT = "vinoveritas-1312"
+CLOUDSDK_COMPUTE_ZONE = "europe-west9-a"
+# SSH options to the host VM through IAP, also read by the Ansible inventory
+LAB_SSH_ARGS = "{{vars.ssh_args}}"
+
+# accept-new: IAP already authenticates the instance, and a re-created VM has a new host key
+[vars]
+ssh_args = "-o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand='gcloud compute start-iap-tunnel %h 22 --listen-on-stdin --verbosity=warning'"
+
 [tasks."host:plan"]
 description = "Step 1: show what tofu would change on GCP"
 dir = "infra/1-host/tofu"
@@ -30,16 +41,16 @@ run = "ssh-keygen -R lab-vm-host"
 
 [tasks.ssh]
 description = "SSH to the host VM through IAP"
-run = "ssh -t -F {{config_root}}/infra/1-host/ssh_config lab-vm-host"
+run = "ssh -t {{vars.ssh_args}} lab-vm-host"
 
 [tasks.cockpit]
 description = "Tunnel to Cockpit, then open https://localhost:9090"
-run = "ssh -F {{config_root}}/infra/1-host/ssh_config -N -L 9090:127.0.0.1:9090 lab-vm-host"
+run = "ssh {{vars.ssh_args}} -N -L 9090:127.0.0.1:9090 lab-vm-host"
 
 [tasks.start]
 description = "Start the host VM"
-run = "gcloud compute instances start lab-vm-host --project vinoveritas-1312 --zone europe-west9-a"
+run = "gcloud compute instances start lab-vm-host"
 
 [tasks.stop]
 description = "Stop the host VM (the disk is still billed)"
-run = "gcloud compute instances stop lab-vm-host --project vinoveritas-1312 --zone europe-west9-a"
+run = "gcloud compute instances stop lab-vm-host"
