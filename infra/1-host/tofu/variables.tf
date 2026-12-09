@@ -31,7 +31,7 @@ variable "subnet_cidr" {
 variable "host_name" {
   description = "Name of the host VM (replaces the OVH server pve)"
   type        = string
-  default     = "lab-host"
+  default     = "lab-vm-host"
 }
 
 variable "machine_type" {

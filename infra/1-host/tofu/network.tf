@@ -49,7 +49,7 @@ resource "google_compute_firewall" "ssh_from_iap" {
   direction = "INGRESS"
 
   source_ranges = ["35.235.240.0/20"]
-  target_tags   = ["lab-host"]
+  target_tags   = ["lab-vm-host"]
 
   allow {
     protocol = "tcp"

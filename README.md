@@ -28,7 +28,7 @@ flowchart LR
 
     subgraph gcp["GCP · projet vinoveritas-1312 · europe-west9"]
         subgraph vpc["VPC lab · sous-réseau host 10.10.0.0/24"]
-            host["lab-host<br/>Debian 13, n2-highmem-8<br/>virtualisation imbriquée"]
+            host["lab-vm-host<br/>Debian 13, n2-highmem-8<br/>virtualisation imbriquée"]
         end
         iap["IAP<br/>35.235.240.0/20"]
         nat["Cloud NAT<br/>sortie Internet"]
@@ -85,7 +85,7 @@ cd infra/1-host/tofu && tofu init && tofu apply
 
 Committer ensuite le fichier `.terraform.lock.hcl` créé par `tofu init`.
 
-Enfin, pour un `ssh lab-host` ordinaire (dont se serviront libvirt et Ansible), ajouter à `~/.ssh/config` le bloc donné par :
+Enfin, pour un `ssh lab-vm-host` ordinaire (dont se serviront libvirt et Ansible), ajouter à `~/.ssh/config` le bloc donné par :
 
 ```bash
 tofu output -raw ssh_config
@@ -96,7 +96,7 @@ tofu output -raw ssh_config
 Depuis `infra/1-host/tofu/`. Connexion :
 
 ```bash
-ssh lab-host
+ssh lab-vm-host
 ```
 
 Sans le bloc dans `~/.ssh/config` : `tofu output -raw ssh_command`.
@@ -112,11 +112,11 @@ eval "$(tofu output -raw kvm_check_command)"
 La VM est facturée tant qu'elle tourne ; le disque, tout le temps ; Cloud NAT, à l'heure et au volume sortant (téléchargement des ISO Windows). L'arrêter quand on ne travaille pas :
 
 ```bash
-gcloud compute instances stop lab-host --zone europe-west9-a
+gcloud compute instances stop lab-vm-host --zone europe-west9-a
 ```
 
 ```bash
-gcloud compute instances start lab-host --zone europe-west9-a
+gcloud compute instances start lab-vm-host --zone europe-west9-a
 ```
 
 ## Secrets

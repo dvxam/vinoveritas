@@ -25,7 +25,7 @@ resource "google_compute_instance" "host" {
   machine_type = var.machine_type
   zone         = var.zone
   hostname     = "${var.host_name}.vinoveritas.lab"
-  tags         = ["lab-host"]
+  tags         = ["lab-vm-host"]
 
   # KVM inside the VM: exposes VT-x to the guest
   advanced_machine_features {
