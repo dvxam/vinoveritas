@@ -1,0 +1,43 @@
+# Read-only checks of the DC01 installation media on the host
+
+- name: Read the DC01 installation media
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    get_checksum: false
+  loop:
+    - "{{ media_dir }}/{{ media_windows_iso }}"
+    - "{{ media_unattend_iso }}"
+  register: media_files
+
+- name: The Windows Server 2022 and unattended ISOs are present
+  ansible.builtin.assert:
+    that: item.stat.exists and item.stat.size > 0
+    fail_msg: "{{ item.item }} missing"
+    quiet: true
+  loop: "{{ media_files.results }}"
+  loop_control:
+    label: "{{ item.item | basename }}"
+
+- name: Read the volume label of the unattended ISO
+  ansible.builtin.command: xorriso -indev {{ media_unattend_iso }} -pvd_info
+  register: media_unattend_info
+  changed_when: false
+
+- name: The unattended ISO has the UNATTEND volume label
+  ansible.builtin.assert:
+    that: media_unattend_info.stdout is regex('^Volume Id\s*:\s*UNATTEND$', multiline=True)
+    fail_msg: "{{ media_unattend_info.stdout }}"
+    quiet: true
+
+- name: List files at the root of the unattended ISO
+  ansible.builtin.command: xorriso -indev {{ media_unattend_iso }} -ls /
+  register: media_unattend_ls
+  changed_when: false
+
+- name: The unattended ISO contains autounattend.xml and setup-winrm.ps1
+  ansible.builtin.assert:
+    that:
+      - "'autounattend.xml' in media_unattend_ls.stdout"
+      - "'setup-winrm.ps1' in media_unattend_ls.stdout"
+    fail_msg: "{{ media_unattend_ls.stdout }}"
+    quiet: true

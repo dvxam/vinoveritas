@@ -1,0 +1,133 @@
+# Read-only checks of DC01 (Mission 4 T1)
+
+- name: Read domain controller, DNS, NTP, RDP and firewall state
+  ansible.windows.win_powershell:
+    script: |
+      param($Zone, $ExternalDomain)
+      $ErrorActionPreference = 'Stop'
+      Import-Module ActiveDirectory
+
+      $domain = Get-ADDomain
+      $dc = Get-ADDomainController
+      $services = @('NTDS', 'DNS', 'ADWS', 'W32Time', 'WinRM') | ForEach-Object {
+          $s = Get-Service -Name $_
+          @{ name = $s.Name; status = $s.Status.ToString() }
+      }
+
+      $fwd = Get-DnsServerForwarder
+      $internalDns = @(Resolve-DnsName -Name "dc01.$Zone" -Server 127.0.0.1 -Type A |
+          Where-Object { $_.Type -eq 'A' } | ForEach-Object { $_.IPAddress })
+      $externalDns = @(Resolve-DnsName -Name $ExternalDomain -Server 127.0.0.1 -Type A |
+          Where-Object { $_.Type -eq 'A' } | ForEach-Object { $_.IPAddress })
+
+      $records = @{}
+      foreach ($name in @('pfsense', 'ovs', 'admin01', 'siem01')) {
+          $r = @(Get-DnsServerResourceRecord -ZoneName $Zone -Name $name -RRType A -ErrorAction SilentlyContinue)
+          $records[$name] = if ($r.Count -gt 0) { $r[0].RecordData.IPv4Address.IPAddressToString } else { '' }
+      }
+
+      $w32 = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\Parameters'
+      $rdp = (Get-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server').fDenyTSConnections
+      $nla = (Get-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp').UserAuthentication
+
+      $fw = @{}
+      foreach ($ruleName in @('VinoVeritas-WinRM-HTTPS-ADMIN', 'VinoVeritas-RDP-ADMIN')) {
+          $rule = Get-NetFirewallRule -Name $ruleName -ErrorAction SilentlyContinue
+          if ($rule) {
+              $pf = Get-NetFirewallPortFilter -AssociatedNetFirewallRule $rule
+              $af = Get-NetFirewallAddressFilter -AssociatedNetFirewallRule $rule
+              $fw[$ruleName] = @{
+                  enabled = ($rule.Enabled -eq 'True')
+                  action = $rule.Action.ToString()
+                  port = $pf.LocalPort.ToString()
+                  remote = @($af.RemoteAddress)
+              }
+          }
+      }
+
+      $broadEnabled = @(
+          'WINRM-HTTP-In-TCP',
+          'WINRM-HTTP-In-TCP-PUBLIC',
+          'RemoteDesktop-UserMode-In-TCP',
+          'RemoteDesktop-UserMode-In-UDP',
+          'RemoteDesktop-Shadow-In-TCP'
+      ) | Where-Object {
+          $r = Get-NetFirewallRule -Name $_ -ErrorAction SilentlyContinue
+          $r -and $r.Enabled -eq 'True'
+      }
+
+      $Ansible.Result = @{
+          dns_root = $domain.DNSRoot
+          netbios = $domain.NetBIOSName
+          dc_name = $dc.Name
+          services = $services
+          forwarders = @($fwd.IPAddress | ForEach-Object { $_.IPAddressToString })
+          use_root_hint = [bool]$fwd.UseRootHint
+          internal_dns = $internalDns
+          external_dns = $externalDns
+          records = $records
+          ntp_type = $w32.Type
+          ntp_server = $w32.NtpServer
+          rdp_deny = [int]$rdp
+          rdp_nla = [int]$nla
+          firewall = $fw
+          broad_rules_enabled = @($broadEnabled)
+      }
+      $Ansible.Changed = $false
+    parameters:
+      Zone: "{{ lab_domain }}"
+      ExternalDomain: "{{ dc01_verify_external_domain }}"
+  register: dc01_state
+  changed_when: false
+
+- name: DC01 is Domain Controller for vinoveritas.local with core services running
+  ansible.builtin.assert:
+    that:
+      - dc01_state.result.dns_root == lab_domain
+      - dc01_state.result.netbios == lab_netbios
+      - dc01_state.result.dc_name | upper == 'DC01'
+      - dc01_state.result.services | selectattr('status', 'ne', 'Running') | list | length == 0
+    fail_msg: "{{ dc01_state.result }}"
+    quiet: true
+
+- name: DNS forwards external queries to pfSense only (F9) and resolves internal and Internet names
+  ansible.builtin.assert:
+    that:
+      - dc01_state.result.forwarders == [dc01_dns_forwarder]
+      - not dc01_state.result.use_root_hint
+      - ips.dc01 in dc01_state.result.internal_dns
+      - dc01_state.result.external_dns | length > 0
+    fail_msg: "{{ dc01_state.result }}"
+    quiet: true
+
+- name: Static DNS A records match the addressing plan
+  ansible.builtin.assert:
+    that: dc01_state.result.records[item.name] == item.ip
+    fail_msg: "{{ item.name }}.{{ lab_domain }} = '{{ dc01_state.result.records[item.name] | default('') }}' (expected {{ item.ip }})"
+    quiet: true
+  loop: "{{ dc01_dns_records }}"
+  loop_control:
+    label: "{{ item.name }}.{{ lab_domain }} -> {{ item.ip }}"
+
+- name: NTP synchronizes from pfSense (F9)
+  ansible.builtin.assert:
+    that:
+      - dc01_state.result.ntp_type == 'NTP'
+      - dc01_ntp_peer in dc01_state.result.ntp_server
+    fail_msg: "NTP Type={{ dc01_state.result.ntp_type }}, NtpServer={{ dc01_state.result.ntp_server }}"
+    quiet: true
+
+- name: RDP (with NLA) and WinRM HTTPS are allowed only from ADMIN in Windows Firewall
+  ansible.builtin.assert:
+    that:
+      - dc01_state.result.rdp_deny == 0
+      - dc01_state.result.rdp_nla == 1
+      - dc01_state.result.broad_rules_enabled | length == 0
+      - dc01_state.result.firewall['VinoVeritas-WinRM-HTTPS-ADMIN'].enabled
+      - dc01_state.result.firewall['VinoVeritas-WinRM-HTTPS-ADMIN'].port == '5986'
+      - dc01_state.result.firewall['VinoVeritas-WinRM-HTTPS-ADMIN'].remote == [dc01_admin_network]
+      - dc01_state.result.firewall['VinoVeritas-RDP-ADMIN'].enabled
+      - dc01_state.result.firewall['VinoVeritas-RDP-ADMIN'].port == '3389'
+      - dc01_state.result.firewall['VinoVeritas-RDP-ADMIN'].remote == [dc01_admin_network]
+    fail_msg: "{{ dc01_state.result.firewall }} / broad={{ dc01_state.result.broad_rules_enabled }}"
+    quiet: true

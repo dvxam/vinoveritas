@@ -1,0 +1,6 @@
+# Before tofu apply: DC01 boots on these ISOs for unattended installation
+- name: Prepare the installation media of DC01
+  hosts: lab-vm-host
+  become: true
+  roles:
+    - media

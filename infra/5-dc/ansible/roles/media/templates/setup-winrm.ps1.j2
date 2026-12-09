@@ -1,0 +1,41 @@
+# First-boot bootstrap of DC01: clear AutoLogon, set static IP, enable WinRM over HTTPS (5986) for ADMIN.
+# RDP, full firewall rules, AD DS, DNS and NTP are configured by Ansible (roles/dc01).
+
+$ErrorActionPreference = 'Stop'
+Start-Transcript -Path 'C:\Windows\Temp\setup-winrm.log' -Append
+
+try {
+    # Remove plaintext AutoLogon credentials written by autounattend.xml
+    $winlogon = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+    Set-ItemProperty -Path $winlogon -Name 'AutoAdminLogon' -Value '0'
+    Remove-ItemProperty -Path $winlogon -Name 'DefaultPassword' -ErrorAction SilentlyContinue
+
+    # Static IP on VLAN 20 (SERVEURS) and Private profile for WinRM
+    $nic = Get-NetAdapter | Where-Object Status -eq 'Up' | Select-Object -First 1
+    if (-not $nic) { $nic = Get-NetAdapter | Select-Object -First 1 }
+    Set-NetIPInterface -InterfaceIndex $nic.ifIndex -Dhcp Disabled -ErrorAction SilentlyContinue
+    Get-NetIPAddress -InterfaceIndex $nic.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | Remove-NetIPAddress -Confirm:$false -ErrorAction SilentlyContinue
+    Get-NetRoute -InterfaceIndex $nic.ifIndex -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Remove-NetRoute -Confirm:$false -ErrorAction SilentlyContinue
+    New-NetIPAddress -InterfaceIndex $nic.ifIndex -IPAddress '{{ ips.dc01 }}' -PrefixLength 24 -DefaultGateway '{{ zones.serveurs.gateway }}' | Out-Null
+    Set-DnsClientServerAddress -InterfaceIndex $nic.ifIndex -ServerAddresses @('127.0.0.1')
+    Get-NetConnectionProfile -InterfaceIndex $nic.ifIndex -ErrorAction SilentlyContinue | Set-NetConnectionProfile -NetworkCategory Private -ErrorAction SilentlyContinue
+
+    # WinRM over HTTPS (5986) only, Negotiate/Kerberos (no HTTP, no Basic)
+    Set-Service -Name WinRM -StartupType Automatic
+    Start-Service -Name WinRM
+    Get-ChildItem -Path 'WSMan:\LocalHost\Listener' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+
+    $cert = New-SelfSignedCertificate -DnsName '{{ media_dc01_hostname }}', '{{ media_dc01_hostname | lower }}.{{ lab_domain }}', '{{ ips.dc01 }}' -CertStoreLocation 'Cert:\LocalMachine\My' -NotAfter (Get-Date).AddYears(5)
+    New-Item -Path 'WSMan:\LocalHost\Listener' -Transport HTTPS -Address * -Port 5986 -CertificateThumbprint $cert.Thumbprint -Force | Out-Null
+    Set-Item -Path 'WSMan:\LocalHost\Service\AllowUnencrypted' -Value $false
+    Set-Item -Path 'WSMan:\LocalHost\Service\Auth\Basic' -Value $false
+    Set-Item -Path 'WSMan:\LocalHost\Service\Auth\Negotiate' -Value $true
+    Set-Item -Path 'WSMan:\LocalHost\Service\Auth\Kerberos' -Value $true
+    Restart-Service -Name WinRM
+
+    # Open WinRM HTTPS strictly to NET:ADMIN ({{ zones.admin.network }})
+    New-NetFirewallRule -Name 'VinoVeritas-WinRM-HTTPS-ADMIN' -DisplayName 'VinoVeritas WinRM HTTPS (ADMIN only)' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 5986 -RemoteAddress '{{ zones.admin.network }}' -Profile Any | Out-Null
+}
+finally {
+    Stop-Transcript
+}

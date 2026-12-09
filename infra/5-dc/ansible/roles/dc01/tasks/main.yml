@@ -1,0 +1,160 @@
+- name: Read DSRM password from the environment (falls back to DC01_ADMIN_PASSWORD)
+  ansible.builtin.set_fact:
+    dc01_dsrm_password: "{{ lookup('ansible.builtin.env', 'DC01_DSRM_PASSWORD') | default(ansible_password, true) }}"
+  no_log: true
+
+- name: Create the forest and promote DC01 with AD DS and DNS
+  microsoft.ad.domain:
+    dns_domain_name: "{{ lab_domain }}"
+    domain_netbios_name: "{{ lab_netbios }}"
+    safe_mode_password: "{{ dc01_dsrm_password }}"
+    install_dns: true
+    reboot: true
+  no_log: true
+
+# ADWS and DNS can still be starting right after the promotion reboot
+- name: Wait for AD Web Services and DNS zone to be ready
+  ansible.windows.win_powershell:
+    script: |
+      param($Zone)
+      $ErrorActionPreference = 'Stop'
+      Import-Module ActiveDirectory
+      $null = Get-ADDomain
+      $null = Get-DnsServerZone -Name $Zone
+      $Ansible.Changed = $false
+    parameters:
+      Zone: "{{ lab_domain }}"
+  register: dc01_ad_ready
+  retries: 18
+  delay: 10
+  until: dc01_ad_ready is succeeded
+
+# UseRootHint $false: DC01 is only allowed to query pfSense for external DNS (F9, X6)
+- name: Configure DNS forwarder to pfSense (F9)
+  ansible.windows.win_powershell:
+    script: |
+      param($Forwarder)
+      $ErrorActionPreference = 'Stop'
+      $current = Get-DnsServerForwarder
+      $ips = @($current.IPAddress | ForEach-Object { $_.IPAddressToString })
+      if ($ips.Count -eq 1 -and $ips[0] -eq $Forwarder -and -not $current.UseRootHint) {
+          $Ansible.Changed = $false
+      } else {
+          Set-DnsServerForwarder -IPAddress $Forwarder -UseRootHint $false
+          $Ansible.Changed = $true
+      }
+    parameters:
+      Forwarder: "{{ dc01_dns_forwarder }}"
+
+- name: Configure NTP synchronization from pfSense (F9)
+  ansible.windows.win_powershell:
+    script: |
+      param($Peer)
+      $ErrorActionPreference = 'Stop'
+      $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\Parameters'
+      $params = Get-ItemProperty -Path $regPath
+      $desired = "$Peer,0x8"
+      $svc = Get-Service -Name W32Time
+      if ($params.Type -eq 'NTP' -and $params.NtpServer -eq $desired -and $svc.Status -eq 'Running') {
+          $Ansible.Changed = $false
+      } else {
+          w32tm /config "/manualpeerlist:$desired" /syncfromflags:manual /reliable:YES /update | Out-Null
+          Set-Service -Name W32Time -StartupType Automatic
+          Restart-Service -Name W32Time
+          w32tm /resync /nowait | Out-Null
+          $Ansible.Changed = $true
+      }
+    parameters:
+      Peer: "{{ dc01_ntp_peer }}"
+
+- name: Manage static DNS A records for off-domain machines
+  ansible.windows.win_powershell:
+    script: |
+      param($Zone, $Name, $Ip)
+      $ErrorActionPreference = 'Stop'
+      $existing = @(Get-DnsServerResourceRecord -ZoneName $Zone -Name $Name -RRType A -ErrorAction SilentlyContinue)
+      if ($existing.Count -eq 1 -and $existing[0].RecordData.IPv4Address.IPAddressToString -eq $Ip) {
+          $Ansible.Changed = $false
+      } else {
+          foreach ($rec in $existing) {
+              Remove-DnsServerResourceRecord -ZoneName $Zone -InputObject $rec -Force
+          }
+          Add-DnsServerResourceRecordA -ZoneName $Zone -Name $Name -IPv4Address $Ip
+          $Ansible.Changed = $true
+      }
+    parameters:
+      Zone: "{{ lab_domain }}"
+      Name: "{{ item.name }}"
+      Ip: "{{ item.ip }}"
+  loop: "{{ dc01_dns_records }}"
+  loop_control:
+    label: "{{ item.name }}.{{ lab_domain }} -> {{ item.ip }}"
+
+- name: Enable Remote Desktop (RDP)
+  ansible.windows.win_regedit:
+    path: HKLM:\System\CurrentControlSet\Control\Terminal Server
+    name: fDenyTSConnections
+    data: 0
+    type: dword
+
+- name: Require Network Level Authentication (NLA) for RDP
+  ansible.windows.win_regedit:
+    path: HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp
+    name: UserAuthentication
+    data: 1
+    type: dword
+
+# Double barrier (pfSense F11 + Windows Firewall): blocks lateral RDP/WinRM from VLAN 20 peers
+- name: Restrict Windows Firewall rules for RDP and WinRM to ADMIN
+  ansible.windows.win_powershell:
+    script: |
+      param($AdminNet)
+      $ErrorActionPreference = 'Stop'
+      $changed = $false
+
+      $disableRules = @(
+          'WINRM-HTTP-In-TCP',
+          'WINRM-HTTP-In-TCP-PUBLIC',
+          'RemoteDesktop-UserMode-In-TCP',
+          'RemoteDesktop-UserMode-In-UDP',
+          'RemoteDesktop-Shadow-In-TCP'
+      )
+      foreach ($name in $disableRules) {
+          $r = Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue
+          if ($r -and $r.Enabled -eq 'True') {
+              Disable-NetFirewallRule -Name $name
+              $changed = $true
+          }
+      }
+
+      $desired = @(
+          @{ Name = 'VinoVeritas-WinRM-HTTPS-ADMIN'; DisplayName = 'VinoVeritas WinRM HTTPS (ADMIN only)'; Port = '5986' },
+          @{ Name = 'VinoVeritas-RDP-ADMIN';         DisplayName = 'VinoVeritas RDP (ADMIN only)';         Port = '3389' }
+      )
+      foreach ($item in $desired) {
+          $rule = Get-NetFirewallRule -Name $item.Name -ErrorAction SilentlyContinue
+          $ok = $false
+          if ($rule -and $rule.Enabled -eq 'True' -and $rule.Direction -eq 'Inbound' -and $rule.Action -eq 'Allow') {
+              $pf = Get-NetFirewallPortFilter -AssociatedNetFirewallRule $rule
+              $af = Get-NetFirewallAddressFilter -AssociatedNetFirewallRule $rule
+              if ($pf.Protocol -eq 'TCP' -and $pf.LocalPort -eq $item.Port -and @($af.RemoteAddress) -join ',' -eq $AdminNet) {
+                  $ok = $true
+              }
+          }
+          if (-not $ok) {
+              if ($rule) { Remove-NetFirewallRule -Name $item.Name }
+              New-NetFirewallRule `
+                  -Name $item.Name `
+                  -DisplayName $item.DisplayName `
+                  -Direction Inbound `
+                  -Action Allow `
+                  -Protocol TCP `
+                  -LocalPort $item.Port `
+                  -RemoteAddress $AdminNet `
+                  -Profile Any | Out-Null
+              $changed = $true
+          }
+      }
+      $Ansible.Changed = $changed
+    parameters:
+      AdminNet: "{{ dc01_admin_network }}"

@@ -1,0 +1,36 @@
+- name: Configure DC01 (AD DS, DNS and NTP)
+  hosts: dc01
+  gather_facts: false
+  pre_tasks:
+    - name: Verify that DC01_ADMIN_PASSWORD is set in the environment
+      ansible.builtin.assert:
+        that: (ansible_password | default('')) | length > 0
+        fail_msg: "Set DC01_ADMIN_PASSWORD in your environment before running dc:ansible."
+        quiet: true
+
+    # Launched right after tofu apply, it waits while Windows Server 2022 installs unattended
+    - name: Wait for DC01 to accept WinRM over HTTPS through ADMIN01 (F11)
+      ansible.builtin.wait_for_connection:
+        timeout: 3600
+        sleep: 15
+  roles:
+    - dc01
+
+- name: Check the installation media
+  hosts: lab-vm-host
+  tags: [verify]
+  tasks:
+    - name: Check the media
+      ansible.builtin.include_role:
+        name: media
+        tasks_from: verify
+
+- name: Check DC01
+  hosts: dc01
+  gather_facts: false
+  tags: [verify]
+  tasks:
+    - name: Check DC01
+      ansible.builtin.include_role:
+        name: dc01
+        tasks_from: verify

@@ -1,0 +1,18 @@
+all:
+  hosts:
+    lab-vm-host:
+      ansible_user: debian
+      # Set by mise.toml: run Ansible through mise, or in a shell where mise is active
+      ansible_ssh_common_args: "{{ lookup('ansible.builtin.env', 'LAB_SSH_ARGS') }}"
+    dc01:
+      # Reached via an SSH tunnel opened on ADMIN01 (mise.toml) so WinRM enters pfSense
+      # from NET:ADMIN and exercises rule F11 (5986/tcp).
+      ansible_host: "{{ lookup('ansible.builtin.env', 'DC01_WINRM_HOST') | default('127.0.0.1', true) }}"
+      ansible_port: "{{ lookup('ansible.builtin.env', 'DC01_WINRM_PORT') | default(15986, true) | int }}"
+      ansible_user: Administrator
+      ansible_password: "{{ lookup('ansible.builtin.env', 'DC01_ADMIN_PASSWORD') }}"
+      ansible_connection: winrm
+      ansible_winrm_transport: ntlm
+      ansible_winrm_scheme: https
+      # Self-signed certificate created on DC01 (known gap documented in Mission 3)
+      ansible_winrm_server_cert_validation: ignore

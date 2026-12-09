@@ -1,0 +1,14 @@
+# DNS forwarder and NTP peer: pfSense interface in VLAN 20 (F9)
+dc01_dns_forwarder: "{{ zones.serveurs.gateway }}"
+dc01_ntp_peer: "{{ zones.serveurs.gateway }}"
+dc01_admin_network: "{{ zones.admin.network }}"
+
+# Static A records in vinoveritas.local for off-domain machines (Mission 4)
+dc01_dns_records:
+  - { name: pfsense, ip: "{{ ips.pfsense }}" }
+  - { name: ovs, ip: "{{ ips.ovs }}" }
+  - { name: admin01, ip: "{{ ips.admin01 }}" }
+  - { name: siem01, ip: "{{ ips.siem01 }}" }
+
+# External domain used by verify.yml to test DNS forwarding through pfSense (F9)
+dc01_verify_external_domain: deb.debian.org
