@@ -20,3 +20,6 @@ crash.log
 
 # Report outputs (mise run report:pdf, report:md)
 report/build/
+
+# MkDocs build output (mise run docs:build)
+site/

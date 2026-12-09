@@ -1,0 +1,174 @@
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - ".github/workflows/wiki.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check if the GitHub Wiki is initialized
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          wiki_url="https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.wiki.git"
+          if git ls-remote "$wiki_url" >/dev/null 2>&1; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::GitHub Wiki is not initialized yet. Open the Wiki tab in GitHub and create an initial page once, then re-run this workflow."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Clone Wiki repository
+        if: steps.check.outputs.ready == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git clone "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.wiki.git" _wiki
+
+      - name: Sync docs/ to Wiki pages and sidebar
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import textwrap
+
+          docs_dir = pathlib.Path("docs")
+          wiki_dir = pathlib.Path("_wiki")
+
+          page_map = {
+              "index.md": "Home",
+              "architecture.md": "Architecture",
+              "labo/etape-1-host.md": "Etape-1-Hote-GCP",
+              "labo/etape-2-network.md": "Etape-2-Reseaux-OVS",
+              "labo/etape-3-pfsense.md": "Etape-3-pfSense",
+              "commandes.md": "Commandes",
+              "rapport-et-ci.md": "Rapport-et-CI",
+          }
+
+          admonition_map = {
+              "note": "NOTE",
+              "info": "NOTE",
+              "tip": "TIP",
+              "warning": "WARNING",
+              "danger": "CAUTION",
+              "caution": "CAUTION",
+              "important": "IMPORTANT",
+          }
+
+          def convert_admonitions(text: str) -> str:
+              lines = text.splitlines()
+              out = []
+              i = 0
+              while i < len(lines):
+                  m = re.match(r'^!!!\s+(\w+)(?:\s+"([^"]*)")?\s*$', lines[i])
+                  if not m:
+                      out.append(lines[i])
+                      i += 1
+                      continue
+                  kind = admonition_map.get(m.group(1).lower(), "NOTE")
+                  title = m.group(2)
+                  out.append(f"> [!{kind}]")
+                  if title:
+                      out.append(f"> **{title}**")
+                      out.append(">")
+                  i += 1
+                  while i < len(lines) and (lines[i].startswith("    ") or lines[i] == ""):
+                      body = lines[i][4:] if lines[i].startswith("    ") else ""
+                      out.append(f"> {body}".rstrip())
+                      i += 1
+              return "\n".join(out)
+
+          def rewrite_links(text: str, src_rel: pathlib.Path) -> str:
+              def repl(match: re.Match[str]) -> str:
+                  label, target = match.group(1), match.group(2)
+                  if target.startswith(("http://", "https://", "#", "mailto:")):
+                      return match.group(0)
+                  path_part, _, anchor = target.partition("#")
+                  resolved = (src_rel.parent / path_part).as_posix()
+                  # Normalize ../ segments
+                  parts = []
+                  for part in resolved.split("/"):
+                      if part in ("", "."):
+                          continue
+                      if part == "..":
+                          if parts:
+                              parts.pop()
+                      else:
+                          parts.append(part)
+                  norm = "/".join(parts)
+                  wiki_name = page_map.get(norm)
+                  if not wiki_name:
+                      return match.group(0)
+                  suffix = f"#{anchor}" if anchor else ""
+                  return f"[{label}]({wiki_name}{suffix})"
+
+              return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", repl, text)
+
+          def clean_material_markup(text: str) -> str:
+              # Drop Material attribute lists such as { .md-button .md-button--primary }
+              text = re.sub(r"\{\s*\.[^{}]+\}", "", text)
+              # Drop Material wrapper divs used for banners and card grids
+              text = re.sub(r'^<div class="[^"]*"[^>]*>\s*$', "", text, flags=re.M)
+              text = re.sub(r"^</div>\s*$", "", text, flags=re.M)
+              text = re.sub(r"\n{3,}", "\n\n", text)
+              return text.strip() + "\n"
+
+          for rel_str, wiki_name in page_map.items():
+              src = docs_dir / rel_str
+              content = src.read_text(encoding="utf-8")
+              content = convert_admonitions(content)
+              content = rewrite_links(content, pathlib.Path(rel_str))
+              content = clean_material_markup(content)
+              (wiki_dir / f"{wiki_name}.md").write_text(content, encoding="utf-8")
+
+          sidebar = textwrap.dedent("""\
+              ### Vino Veritas
+
+              - [Accueil](Home)
+              - [Architecture](Architecture)
+              - **Labo**
+                - [Étape 1 — Hôte GCP](Etape-1-Hote-GCP)
+                - [Étape 2 — Réseaux et OVS](Etape-2-Reseaux-OVS)
+                - [Étape 3 — pfSense](Etape-3-pfSense)
+              - [Commandes](Commandes)
+              - [Rapport & CI](Rapport-et-CI)
+
+              ---
+
+              - [Documentation en ligne](https://dvxam.github.io/vinoveritas/)
+              - [Rapport complet (PDF)](https://dvxam.github.io/vinoveritas/rapport.pdf)
+              - [Rapport (HTML)](https://dvxam.github.io/vinoveritas/rapport.html)
+          """)
+          (wiki_dir / "_Sidebar.md").write_text(sidebar, encoding="utf-8")
+          PY
+
+      - name: Commit and push Wiki changes
+        if: steps.check.outputs.ready == 'true'
+        working-directory: _wiki
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki is already up to date."
+          else
+            git commit -m "docs(wiki): sync documentation from docs/"
+            git push
+          fi
