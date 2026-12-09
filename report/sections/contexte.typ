@@ -104,3 +104,14 @@ Un audit de sécurité récent a rendu des conclusions défavorables :
 SIEM01 sert à vérifier que les RIB fournisseurs ne sont pas modifiés (R12)
 et à repérer une exfiltration depuis l'intérieur (R7). Il garde aussi une
 copie des journaux hors des machines surveillées.
+
+=== Méthode de déploiement (IaC) <ctx-iac>
+
+Toute la maquette est décrite sous forme de code dans le dépôt
+#link(depot-github)[`dvxam/vinoveritas`] (#gh-dossier("infra")) : *OpenTofu*
+crée la VM hôte sur Google Cloud, les réseaux libvirt et les machines
+virtuelles ; *Ansible* configure chaque système (extraits et liens en
+#section(<annexe-iac>)). Chaque rôle inclut un contrôle en lecture seule
+(`verify.yml`), dont la sortie complète figure en #section(<annexe-preuves>),
+et un second passage sans changement (`changed=0`) confirme que la
+configuration en place correspond bien à la cible.

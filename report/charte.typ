@@ -87,6 +87,8 @@
   set figure(supplement: [Fig.])
   set figure.caption(separator: [. ])
   show figure.caption: it => text(size: 10pt, [#text(weight: "bold", fill: marine)[#it.supplement #context it.counter.display(it.numbering)]#it.separator#it.body])
+  show figure.where(kind: "preuve"): set block(breakable: true)
+  show link: set text(fill: accent)
 
   show heading: set par(justify: false)
   show heading: set text(fill: marine)

@@ -112,21 +112,12 @@
 // ------------------------------------------------------------------
 #todo[architecture 2 couches]
 
-- *Adressage et nom de domaine* : `10.50.0.0/16` et `vinoveritas.local` ;
-- *Machines* :
-  - imposées par le sujet :
-    - pfSense : pare-feu et routeur ;
-    - Open vSwitch (VM Debian 13) : commutateur virtuel ;
-    - DC01 : contrôleur de domaine ;
-    - FS01 : serveur de fichiers ;
-    - CLIENT01 : poste client Windows ;
-  - ajoutées pour traiter les risques de la mission~1 :
-    - ADMIN01 : poste d'administration ;
-    - BACKUP01 : serveur de sauvegarde ;
-    - SIEM01 : collecte et analyse des journaux.
-- *Hors périmètre* : l'accès à distance des commerciaux itinérants (VPN).
-  Aucune entrée depuis l'extérieur n'est donc ouverte (évolution prévue en
-  #section(<m2-limites>)).
+- *Adressage et domaine* : `10.50.0.0/16` et `vinoveritas.local`.
+- *Périmètre machines* : cinq machines imposées (pfSense, OVS, DC01, FS01,
+  CLIENT01) complétées par ADMIN01, BACKUP01 et SIEM01 pour traiter les
+  risques de la mission~1 (voir le tableau du contexte).
+- *Hors périmètre* : VPN des commerciaux itinérants ; aucune entrée n'est
+  ouverte depuis l'extérieur (évolution en #section(<m2-limites>)).
 
 
 // ------------------------------------------------------------------
@@ -245,86 +236,45 @@ matrice (#section(<m2-flux>)) sont ouverts.
 // ------------------------------------------------------------------
 === Choix de l'hôte <m2-hote>
 
-Le sujet prévoit VMware Workstation. Mon ordinateur est un Mac à
-processeur ARM, et ni pfSense ni Windows Server n'existent en version ARM
-officielle : la maquette tourne donc sur une machine virtuelle de Google
-Cloud, qui sert d'hyperviseur grâce à la virtualisation imbriquée.
+Le sujet prévoit VMware Workstation. Mon poste étant un Mac ARM (ni pfSense
+ni Windows Server n'existent en version ARM officielle), la maquette tourne
+sur une VM Google Cloud en virtualisation imbriquée. Comme l'hyperviseur
+VMware du sujet, cet hôte porte la maquette mais n'est pas un actif de Vino
+Veritas.
 
 #tableau(
   (auto, 1fr),
   ([Élément], [Valeur]),
 
   [Fournisseur], [Google Cloud (Compute Engine), région `europe-west9` (Paris)],
-  [Machine],     [`n2-highmem-8` : 8 vCPU (Intel), 64 Go de mémoire],
-  [Disque],      [250 Go (`pd-balanced`)],
-  [Système],     [Debian 13, avec QEMU/KVM et libvirt ; virtualisation
-                  imbriquée activée],
-  [Accès],       [Aucune adresse publique ; SSH par IAP uniquement ; Cockpit
-                  par un tunnel SSH],
+  [Machine],     [`n2-highmem-8` : 8 vCPU (Intel), 64 Go de mémoire, disque 250 Go (`pd-balanced`)],
+  [Système],     [Debian 13, QEMU/KVM, libvirt et Cockpit ; virtualisation imbriquée activée],
+  [Accès],       [Aucune adresse publique ; sortie par Cloud NAT ; SSH par IAP uniquement ; Cockpit par tunnel SSH],
 )
 
-Toute la configuration est décrite sous forme de code :
-- *OpenTofu* crée la VM hôte dans Google Cloud, avec son réseau, sa
-  sortie Internet (Cloud NAT) et son pare-feu ;
-- *Ansible* y installe libvirt et Cockpit, une console web pour voir les
-  VM et ouvrir leur écran ;
-- puis OpenTofu crée les réseaux et les VM du labo dans libvirt.
+*Atouts* : 64~Go de RAM pour faire tourner les huit VM simultanément
+(~26~Go), rien d'exposé sur Internet, indépendance vis-à-vis du réseau de
+l'école, hébergement en UE et reconstruction à l'identique par IaC
+(#section(<ctx-iac>)). *Limites* : surcoût de la virtualisation imbriquée
+(surtout sous Windows), arrêt hors séances (collecte SIEM démontrée
+maquette allumée), latence du tunnel IAP sur RDP/consoles (sans effet sur
+les tests internes) et disque unique.
 
-*Pourquoi il convient au TP* :
-- *64 Go de RAM* : les huit VM tournent en même temps (environ 26 Go), ce
-  qu'exigent les tests de flux entre zones (mission~3).
-- *Rien d'exposé sur Internet* : l'hôte n'a pas d'adresse publique. Il
-  sort par Cloud NAT, et le seul accès entrant est SSH par IAP, le service
-  de Google qui authentifie le compte avant d'ouvrir le tunnel. Le pare-feu
-  du réseau refuse tout le reste.
-- *Indépendant du réseau de l'école* : la maquette ne demande aucune
-  modification du réseau de l'établissement, comme l'exige le sujet.
-- *Reconstructible* : tout étant décrit dans OpenTofu et Ansible, l'hôte,
-  une VM ou la maquette entière se recrée à l'identique.
-- *Dans l'Union européenne* : sans conséquence pour une maquette aux
-  données fictives, mais c'est aussi là que resteraient les données RH de
-  Vino Veritas, soumises au RGPD.
-
-*Défauts* :
-- *Virtualisation imbriquée* : les VM du labo tournent dans une VM. Elles
-  sont plus lentes que sur une machine physique, surtout les installations
-  et les mises à jour de Windows.
-- *Payant à l'heure* : l'hôte est arrêté entre les séances de travail.
-  Pendant ce temps, SIEM01 ne collecte rien : la détection (mission~7) se
-  démontre maquette allumée.
-- *Tunnel IAP* : son débit est limité. SSH et Ansible n'en souffrent pas,
-  mais les consoles des VM et le RDP réagissent avec un temps de retard.
-  Les tests n'en dépendent pas : les flux testés circulent entre les VM, à
-  l'intérieur de l'hôte.
-- *Un seul disque* : recréer l'hôte efface toute la maquette, qui doit
-  alors être reconstruite.
-
-#preuve("host-verify.txt", [Contrôles de l'hôte : KVM, libvirt et Cockpit])
+La conformité de l'hôte (KVM, libvirt, image de base et Cockpit) est
+vérifiée par `mise run host:proof` (#ref(<preuve-hote>),
+#section(<annexe-preuves>)).
 
 #capture("m2-01-cockpit-hote.png", [L'hôte dans Cockpit : machine Compute
   Engine, 8 vCPU, 63 Gio de mémoire])
 
-Comme l'hyperviseur VMware du sujet, cet hôte ne fait que porter la
-maquette : ce n'est pas un actif de Vino Veritas.
+=== Équivalence avec VMware <m2-cablage>
 
-=== Équivalence avec VMware
-
-Le sujet demande de valider comment OVS s'intègre à VMware. Sur
-l'hôte, le principe est le même, seuls les noms changent : un réseau
-libvirt isolé (un pont sans adresse, sans DHCP ni sortie) joue le rôle
-d'un « LAN Segment » de VMware, et le réseau `nat` de l'hôte celui du
-réseau de l'école.
-
-- OVS tourne dans une *VM Debian 13 dédiée* (`openvswitch-switch`) ;
-- *un réseau isolé par machine* : chaque VM est reliée à OVS par son
-  propre segment, comme un câble branché sur un port du commutateur. OVS
-  place ce port dans le bon VLAN, donc les VM n'ont rien à configurer ;
-- *dans la VM OVS, chaque carte porte le nom de son segment* (`seg-dc`
-  pour le réseau `seg-dc`) : on lit directement dans la configuration
-  d'OVS à quelle machine mène chaque port ;
-- *pfSense est relié à OVS par un seul lien en trunk*, qui porte les
-  quatre VLAN. pfSense crée une interface par VLAN et sert de passerelle à
-  chacun.
+Sur KVM/libvirt, le principe est identique à VMware : chaque réseau libvirt
+isolé (pont sans adresse, sans DHCP ni sortie) joue le rôle d'un « LAN
+Segment », et le réseau `nat` celui du réseau de l'école. OVS tourne dans
+une VM Debian~13 dédiée (`openvswitch-switch`), reliée à chaque VM par un
+segment portant le même nom que son port OVS, et à pfSense par un unique
+lien trunk (VLAN 10, 20, 30, 40). Les VM n'ont aucun réglage VLAN à faire.
 
 #tableau(
   (auto, auto, 1fr, auto, auto, auto),
@@ -392,27 +342,18 @@ réseau de l'école.
   [`10.50.40.10`],     [/24], [`10.50.40.1`],    [`10.50.40.1` (pfSense)],
 )
 
-Les machines d'infrastructure (pfSense, OVS, ADMIN01 et les serveurs) ont
-une adresse fixe : les règles de pfSense et les journaux les désignent par
-leur adresse, qui ne doit pas changer. ADMIN01 en fait partie, bien que ce
-soit un poste : la règle F22 (SSH vers BACKUP01) ne s'applique qu'à lui, le
-SIEM vérifie que les comptes à privilèges ne se connectent que depuis son
-adresse (mission~7), et c'est le poste de secours, qui doit fonctionner
-même si le DHCP tombe. Les postes des utilisateurs, eux, reçoivent une
-adresse quelconque de la plage DHCP : aucune règle ne vise un poste en
-particulier, toutes visent la zone POSTES.
+Les machines d'infrastructure et ADMIN01 ont une adresse fixe (règles
+pfSense ciblées comme F22, corrélation SIEM, fonctionnement même sans DHCP).
+Les postes utilisateurs prennent une adresse dans la plage DHCP : les règles
+visent la zone POSTES dans son ensemble.
 
 
 // ------------------------------------------------------------------
 == Matrice des flux minimaux <m2-flux>
 // ------------------------------------------------------------------
 Seuls ces flux sont autorisés ; *tout le reste est refusé et journalisé*.
-
-*Règles temporaires* : certains flux ne servent qu'à installer ou modifier
-la configuration (F21, F22, et la récupération des scripts sur GitHub dans
-F18). Leur règle pfSense est *désactivée par défaut*. L'administrateur
-l'active le temps de l'intervention, puis la désactive. Hors intervention,
-ces flux sont donc refusés comme les autres.
+Les *règles temporaires* (F21, F22, GitHub dans F18) sont désactivées par
+défaut et activées uniquement le temps d'une intervention.
 
 === Flux autorisés
 
@@ -525,50 +466,10 @@ ces flux sont donc refusés comme les autres.
   [Un serveur n'a pas à initier de connexion vers un poste],
 )
 
-=== Vue d'ensemble zone par zone
-
-Lecture : ligne = source, colonne = destination.
-
-// Matrice source (lignes) × destination (colonnes)
-#tableau(
-  (auto, 1fr, 1fr, 1fr, 1fr, 1fr),
-  ([Source \\ Destination], [WAN / Internet], [POSTES], [SERVEURS],
-   [ADMIN], [SAUVEGARDE]),
-  centre: (1, 2, 3, 4, 5),
-  taille: tres-petit,
-  marge: 4pt,
-
-  [*WAN*],        [—],
-  refuse, refuse, refuse, refuse,
-
-  [*POSTES*],     autorise[web (80/443)],
-  [(même VLAN)],
-  autorise[AD + SMB, agent SIEM],
-  refuse, refuse,
-
-  [*SERVEURS*],   autorise[443 (mises à jour)],
-  refuse,
-  [(même VLAN)],
-  refuse, refuse,
-
-  [*ADMIN*],      limite[443 (mises à jour, GitHub temporaire)],
-  limite[WinRM HTTPS (temporaire)],
-  autorise[DNS, RDP, WinRM HTTPS ; SSH, HTTPS, agent (SIEM01)],
-  [(même VLAN)],
-  limite[SSH (temporaire)],
-
-  [*SAUVEGARDE*], limite[443 (miroirs Debian)],
-  refuse,
-  autorise[SMB (pull), agent SIEM],
-  refuse,
-  [—],
-)
-
 === Cartographie des flux
 
-Les mêmes flux sous forme de schéma. En vert : flux ouverts en
-permanence ; en orange pointillé : règles temporaires (F21, F22) ; en
-rouge : flux refusés.
+En vert : flux permanents ; en orange pointillé : règles temporaires
+(F21, F22) ; en rouge : flux refusés.
 
 #figure(
   {
@@ -675,42 +576,38 @@ rouge : flux refusés.
   [Un poste compromis ne voit des serveurs que les ports AD et SMB],
 
   [Zone ADMIN dédiée], [R2, R5],
-  [Les outils d'administration ne sont accessibles que depuis une zone de
-   confiance ; un vol d'identifiants sur un poste ne suffit pas à
-   administrer ; ADMIN01 est un poste Debian hors domaine],
+  [Administration réservée à ADMIN01 (Debian hors domaine) : un vol
+   d'identifiants sur un poste ne suffit pas],
 
   [Zone SAUVEGARDE isolée, en « pull »], [R6],
-  [Remplace le disque USB branché en permanence. BACKUP01 est sous Debian
-   et hors domaine : un ransomware Windows ne s'y exécute pas et les
-   identifiants AD n'y donnent pas accès. Les sauvegardes sont invisibles
-   depuis la production ; même avec des droits admin du domaine, un
-   ransomware ne les atteint pas],
+  [BACKUP01 (Debian hors domaine) vient chercher les données : invisible
+   depuis la production, même avec un compte admin AD],
 
   [DNS imposé via DC01], [R7],
-  [Empêche l'exfiltration par requêtes DNS vers l'extérieur et force la
-   journalisation],
+  [Bloque l'exfiltration par DNS externe et centralise la journalisation],
 
   [Sorties Internet restreintes par zone], [R7],
-  [Les serveurs sortent uniquement pour les mises à jour],
+  [Les serveurs sortent uniquement sur 443 pour leurs mises à jour],
 
-  [Aucune redirection de port depuis le WAN], [Contrainte du sujet, R2,
-   R15],
+  [Aucune redirection depuis le WAN], [Sujet, R2, R15],
   [Rien n'est exposé au réseau externe],
 
   [Refus par défaut + journalisation], [R7],
-  [Tout flux non prévu est bloqué et visible dans les journaux],
+  [Tout flux imprévu est bloqué et journalisé],
 
-  [SIEM01 dans la zone SERVEURS, console réservée à ADMIN], [R7, R12],
-  [Toutes les zones peuvent lui envoyer leurs journaux, mais seulement sur
-   les ports de l'agent ; seul ADMIN01 accède à la console. Les journaux
-   sont copiés hors des machines surveillées, donc un attaquant qui efface
-   les journaux d'un serveur ne touche pas à la copie],
+  [SIEM01 en zone SERVEURS, console sur ADMIN], [R7, R12],
+  [Copie des journaux hors des machines surveillées ; console réservée à
+   ADMIN01],
 )
 
 
 // ------------------------------------------------------------------
 == Limites, risques résiduels et évolutions <m2-limites>
 // ------------------------------------------------------------------
+Les risques résiduels globaux (DC unique, pfSense sans redondance R10,
+exfiltration HTTPS R7) sont traités en #section(<m1-residuels>). Ce tableau
+liste les limites propres à l'architecture réseau :
+
 #tableau(
   (4.2cm, 4.8cm, 1fr),
   ([Limite], [Conséquence], [Compensation ou piste]),
@@ -720,53 +617,35 @@ rouge : flux refusés.
   [Trafic interne à un VLAN non filtré par pfSense (DC01 ↔ FS01, poste ↔
    poste)],
   [Une machine compromise joint ses voisines sans passer par le pare-feu],
-  [Pare-feu Windows piloté par GPO ; flux nécessaires entre DC01 et FS01
-   listés en mission~6. Piste : filtrage dans OVS, ou postes d'un même
-   VLAN isolés entre eux],
+  [Pare-feu Windows piloté par GPO (mission~6) ; piste : filtrage dans OVS
+   ou isolation entre postes],
 
   [SIEM01 dans le même VLAN que DC01 et FS01],
-  [Leurs échanges ne passent pas par pfSense],
-  [Pare-feu local de SIEM01 (nftables) : seulement les ports de l'agent, et
-   la console et SSH depuis ADMIN01],
+  [Échanges internes non filtrés par pfSense ; machine unique gourmande
+   (4 à 8~Go)],
+  [Pare-feu local nftables sur SIEM01 (ports agent, console/SSH depuis
+   ADMIN01) ; absence de redondance acceptée pour le TP],
 
-  [SIEM01 unique et gourmand en mémoire (4 à 8~Go)],
-  [S'il tombe, les journaux restent sur chaque machine mais ne sont plus
-   analysés],
-  [Accepté dans le cadre du TP],
-
-  [pfSense, point unique de défaillance (R10)],
-  [Coupure du réseau interne en cas de panne],
-  [Accepté dans le cadre du TP ; configuration exportée],
-
-  [Consoles d'administration AD indisponibles sous Debian],
-  [Comptes et GPO ne se gèrent pas directement depuis ADMIN01],
-  [RDP sur DC01 depuis ADMIN01 : les outils s'exécutent sur le serveur
-   administré lui-même],
+  [Consoles AD indisponibles sous Debian],
+  [Gestion AD et GPO impossible directement depuis ADMIN01],
+  [RDP sur DC01 depuis ADMIN01 (outils exécutés sur le serveur)],
 
   [Plage RPC dynamique large (F5)],
   [Ports 49152–65535 ouverts des postes vers DC01],
-  [Limiter les ports RPC utilisés par AD, à étudier en mission~4],
+  [Restriction des ports RPC AD à étudier en mission~4],
 
-  [Exfiltration via HTTPS autorisé (F8)],
-  [Reste possible sans proxy filtrant, notamment pour le fichier clients
-   (R7)],
-  [Alertes sur les volumes sortants anormaux (SIEM01), voir mission~1],
-
-  [Postes des bureaux et du chai dans la même zone],
-  [Un poste compromis au chai voit les autres postes],
-  [Piste : un VLAN distinct pour la logistique],
+  [Bureaux et chai dans le même VLAN POSTES],
+  [Un poste compromis au chai voit ceux des bureaux],
+  [Piste : VLAN dédié à la logistique],
 
   [Règles temporaires (F21, F22, GitHub)],
-  [Elles reposent sur la rigueur de l'administrateur, qui peut oublier de
-   les désactiver],
-  [Chaque activation et désactivation est enregistrée dans l'historique des
-   configurations de pfSense ; règles actives vérifiées lors des contrôles
-   réguliers],
+  [Risque d'oubli de désactivation après intervention],
+  [Historique des configurations pfSense et revue régulière des règles
+   actives],
 
   [Période critique (novembre-décembre)],
-  [Un changement raté bloquerait l'activité au pire moment],
-  [Aucune modification majeure des règles pfSense ni de l'adressage pendant
-   cette période],
+  [Une erreur de règle bloquerait l'activité au pire moment],
+  [Gel des changements majeurs pfSense et adressage sur cette période],
 )
 
 === Évolution prévue : accès des commerciaux itinérants (phase~2)

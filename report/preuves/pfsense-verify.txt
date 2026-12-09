@@ -1,0 +1,123 @@
+/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+
+PLAY [Configure pfSense] *******************************************************
+
+PLAY [Check the installation media] ********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [lab-vm-host]
+
+TASK [Check the media] *********************************************************
+included: media for lab-vm-host
+
+TASK [media : Read the installation media] *************************************
+ok: [lab-vm-host] => (item=/var/lib/libvirt/images/media/pfSense-CE-2.7.2-RELEASE-amd64.iso)
+ok: [lab-vm-host] => (item=/var/lib/libvirt/images/media/pfsense-bootstrap.iso)
+
+TASK [media : The pfSense and bootstrap ISOs are present] **********************
+ok: [lab-vm-host] => (item=pfSense-CE-2.7.2-RELEASE-amd64.iso)
+ok: [lab-vm-host] => (item=pfsense-bootstrap.iso)
+
+TASK [media : Read the volume label of the bootstrap ISO] **********************
+ok: [lab-vm-host]
+
+TASK [media : The bootstrap ISO has the label the README mounts] ***************
+ok: [lab-vm-host]
+
+PLAY [Check pfSense] ***********************************************************
+
+TASK [Check pfSense] ***********************************************************
+included: pfsense for pfsense
+
+TASK [pfsense : Read the WAN interface] ****************************************
+ok: [pfsense]
+
+TASK [pfsense : The WAN has an address of the nat network, and its MTU] ********
+ok: [pfsense]
+
+TASK [pfsense : Read the default route] ****************************************
+ok: [pfsense]
+
+TASK [pfsense : The default route goes through the nat network's gateway] ******
+ok: [pfsense]
+
+TASK [pfsense : Read the zone interfaces] **************************************
+ok: [pfsense] => (item=ADMIN)
+ok: [pfsense] => (item=SERVEURS)
+ok: [pfsense] => (item=POSTES)
+ok: [pfsense] => (item=SAUVEGARDE)
+
+TASK [pfsense : Each zone has its gateway address on its VLAN] *****************
+ok: [pfsense] => (item=ADMIN)
+ok: [pfsense] => (item=SERVEURS)
+ok: [pfsense] => (item=POSTES)
+ok: [pfsense] => (item=SAUVEGARDE)
+
+TASK [pfsense : Read the running services] *************************************
+ok: [pfsense]
+
+TASK [pfsense : The DHCP server and the DNS resolver are running] **************
+ok: [pfsense]
+
+TASK [pfsense : Read the DHCP server configuration] ****************************
+ok: [pfsense]
+
+TASK [pfsense : DHCP serves the pool of POSTES, with DC01 as DNS server] *******
+ok: [pfsense]
+
+TASK [pfsense : Read the loaded rules] *****************************************
+ok: [pfsense]
+
+TASK [pfsense : Every enabled rule of the matrix is loaded] ********************
+ok: [pfsense] => (item=F1-F5 AD TCP)
+ok: [pfsense] => (item=F1-F6 AD UDP)
+ok: [pfsense] => (item=F7 SMB FS01)
+ok: [pfsense] => (item=F8 Web)
+ok: [pfsense] => (item=F23 Wazuh agent)
+ok: [pfsense] => (item=F9 DNS DC01)
+ok: [pfsense] => (item=F9 NTP DC01)
+ok: [pfsense] => (item=F10 Updates)
+ok: [pfsense] => (item=F11 RDP WinRM)
+ok: [pfsense] => (item=F12 DNS DC01)
+ok: [pfsense] => (item=F13 Admin pfSense HTTPS)
+ok: [pfsense] => (item=F13 Admin pfSense SSH)
+ok: [pfsense] => (item=F18 Updates)
+ok: [pfsense] => (item=F19 DNS OVS)
+ok: [pfsense] => (item=F25 SIEM01)
+ok: [pfsense] => (item=F15 SMB pull)
+ok: [pfsense] => (item=F17 Updates)
+ok: [pfsense] => (item=F19 DNS BACKUP01)
+ok: [pfsense] => (item=F24 Wazuh agent)
+
+TASK [pfsense : The temporary rules and the factory allow-all rules are not loaded] ***
+ok: [pfsense] => (item=F21 WinRM POSTES (temporary))
+ok: [pfsense] => (item=F22 SSH BACKUP01 (temporary))
+ok: [pfsense] => (item=Default allow LAN to any rule)
+ok: [pfsense] => (item=Default allow LAN IPv6 to any rule)
+
+TASK [pfsense : Read the networks NATed on the WAN] ****************************
+ok: [pfsense]
+
+TASK [pfsense : Each zone goes out through the WAN with NAT] *******************
+ok: [pfsense] => (item=admin)
+ok: [pfsense] => (item=serveurs)
+ok: [pfsense] => (item=postes)
+ok: [pfsense] => (item=sauvegarde)
+
+TASK [pfsense : Read the SSH server configuration] *****************************
+ok: [pfsense]
+
+TASK [pfsense : SSH accepts keys only] *****************************************
+ok: [pfsense]
+
+TASK [pfsense : Read the syslog configuration] *********************************
+ok: [pfsense]
+
+TASK [pfsense : Logs are sent to SIEM01] ***************************************
+ok: [pfsense]
+
+PLAY RECAP *********************************************************************
+lab-vm-host                : ok=6    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+pfsense                    : ok=20   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
