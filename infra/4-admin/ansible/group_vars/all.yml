@@ -1,0 +1,21 @@
+# Addressing plan of the lab (Mission 2). Same values in ../../3-pfsense and in the report.
+lab_network: 10.50.0.0/16
+lab_domain: vinoveritas.local
+
+zones:
+  admin: { vlan: 10, network: 10.50.10.0/24, gateway: 10.50.10.1 }
+  serveurs: { vlan: 20, network: 10.50.20.0/24, gateway: 10.50.20.1 }
+  postes: { vlan: 30, network: 10.50.30.0/24, gateway: 10.50.30.1 }
+  sauvegarde: { vlan: 40, network: 10.50.40.0/24, gateway: 10.50.40.1 }
+
+ips:
+  pfsense: 10.50.10.1
+  ovs: 10.50.10.2
+  admin01: 10.50.10.10
+  dc01: 10.50.20.10
+  fs01: 10.50.20.20
+  siem01: 10.50.20.30
+  backup01: 10.50.40.10
+
+nat_network: 192.168.206.0/24
+ovs_nat_ip: 192.168.206.2 # temporary card of OVS, the way into the lab (../../2-network/tofu/ovs.tf)

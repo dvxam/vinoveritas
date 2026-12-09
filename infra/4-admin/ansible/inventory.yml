@@ -1,0 +1,24 @@
+all:
+  vars:
+    lab_ssh: "{{ (inventory_dir ~ '/../../bin/lab-ssh') | realpath }}"
+  hosts:
+    admin01:
+      # ADMIN zone (VLAN 10): the host has no address in the lab, so the last hop is OVS.
+      ansible_host: "{{ ips.admin01 }}"
+      ansible_user: debian
+      # %%h: left for the inner ssh, to OVS. accept-new: mise run admin:forget-key after a rebuild.
+      ansible_ssh_common_args: >-
+        -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
+    pfsense:
+      # Used only during bootstrap to resolve SORTIE_ADMIN mirrors before DC01 provides DNS (F12).
+      ansible_host: "{{ ips.pfsense }}"
+      ansible_user: admin
+      ansible_python_interpreter: /usr/local/bin/python3.11
+      # The admin account's shell is pfSense's console menu: send each module as a file, not on stdin
+      ansible_pipelining: false
+      ansible_ssh_common_args: >-
+        -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"

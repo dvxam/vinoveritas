@@ -62,10 +62,13 @@ resource "libvirt_cloudinit_disk" "init" {
       },
       {
         for i, card in var.cards : "card${i}" => {
-          match       = { macaddress = card.mac }
-          addresses   = [card.ip]
-          routes      = [{ to = "default", via = card.gateway }]
-          nameservers = { addresses = [card.gateway] }
+          match     = { macaddress = card.mac }
+          addresses = [card.ip]
+          routes    = [{ to = "default", via = card.gateway }]
+          nameservers = merge(
+            { addresses = coalesce(card.dns, [card.gateway]) },
+            card.dns_search != null ? { search = card.dns_search } : {},
+          )
         } if card.ip != null && card.gateway != null
       },
     )

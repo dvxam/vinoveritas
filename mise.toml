@@ -159,13 +159,57 @@ run = "ssh -t -o User=admin -o StrictHostKeyChecking=accept-new -o ProxyCommand=
 description = "Step 3: forget the host key of pfSense, after re-creating it"
 run = "ssh-keygen -R 10.50.10.1"
 
+[tasks."admin:plan"]
+description = "Step 4: show what tofu would change in libvirt"
+dir = "infra/4-admin/tofu"
+run = ["tofu init -input=false", "tofu plan"]
+
+[tasks."admin:apply"]
+description = "Step 4: create or update the ADMIN01 VM"
+dir = "infra/4-admin/tofu"
+run = ["tofu init -input=false", "tofu apply"]
+
+[tasks."admin:ansible"]
+description = "Step 4: configure ADMIN01 (HTTPS APT, admin tools, SSH hardening)"
+dir = "infra/4-admin/ansible"
+run = "ansible-playbook admin.yml"
+
+[tasks."admin:verify"]
+description = "Step 4: read-only checks of ADMIN01"
+dir = "infra/4-admin/ansible"
+run = "ansible-playbook admin.yml --tags verify"
+
+[tasks."admin:proof"]
+description = "Step 4: run the ADMIN01 checks and save their output as a report proof"
+dir = "infra/4-admin/ansible"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+proof={{config_root}}/report/preuves/admin-verify.txt
+ansible-playbook admin.yml --tags verify > "$proof" 2>&1
+status=$?
+cat "$proof"
+exit $status
+'''
+
+[tasks."admin:up"]
+description = "Step 4: apply, configure, then check and save the proof"
+run = [{ task = "admin:apply" }, { task = "admin:ansible" }, { task = "admin:proof" }]
+
+[tasks."admin:ssh"]
+description = "Step 4: SSH to ADMIN01, through the host and OVS"
+run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.10.10"
+
+[tasks."admin:forget-key"]
+description = "Step 4: forget the host key of ADMIN01, after re-creating it"
+run = "ssh-keygen -R 10.50.10.10"
+
 [tasks."lab:up"]
 description = "Every step in order, stopping at the first failure"
-run = [{ task = "host:up" }, { task = "network:up" }, { task = "pfsense:up" }]
+run = [{ task = "host:up" }, { task = "network:up" }, { task = "pfsense:up" }, { task = "admin:up" }]
 
 [tasks."lab:proof"]
 description = "Run the checks of every step and save their output as report proofs"
-run = [{ task = "host:proof" }, { task = "network:proof" }, { task = "pfsense:proof" }]
+run = [{ task = "host:proof" }, { task = "network:proof" }, { task = "pfsense:proof" }, { task = "admin:proof" }]
 
 [tasks.ssh]
 description = "SSH to the host VM through IAP"

@@ -1,0 +1,95 @@
+# F18 only allows port 443 towards SORTIE_ADMIN: APT must use HTTPS
+- name: Configure Debian APT sources over HTTPS
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/debian.sources
+    mode: "0644"
+    content: |
+      Types: deb
+      URIs: https://deb.debian.org/debian
+      Suites: {{ ansible_facts['distribution_release'] }} {{ ansible_facts['distribution_release'] }}-updates
+      Components: main
+      Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+      Types: deb
+      URIs: https://security.debian.org/debian-security
+      Suites: {{ ansible_facts['distribution_release'] }}-security
+      Components: main
+      Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+- name: Remove legacy /etc/apt/sources.list
+  ansible.builtin.file:
+    path: /etc/apt/sources.list
+    state: absent
+
+# The lab is IPv4-only: avoid stalling on AAAA queries or unreachable IPv6 mirrors
+- name: Force APT to use IPv4
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/99force-ipv4
+    mode: "0644"
+    content: |
+      Acquire::ForceIPv4 "true";
+
+# ADMIN01 resolves DNS through DC01 (F12), not pfSense (F19 is OVS/BACKUP01 only, T23).
+# Before DC01 exists, resolve the APT mirrors directly on pfSense (matching its live
+# SORTIE_ADMIN table) and drop them into /etc/hosts; removed once DC01 answers on port 53.
+- name: Check whether DC01 DNS is reachable
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import socket, sys
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(2)
+        sys.exit(0 if s.connect_ex((sys.argv[1], 53)) == 0 else 1)
+      - "{{ ips.dc01 }}"
+  register: admin01_dc01_dns
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Resolve APT mirrors through pfSense while DC01 does not exist yet
+  ansible.builtin.command:
+    argv:
+      - /usr/local/bin/python3.11
+      - -c
+      - |
+        import json, socket, subprocess, sys
+        allowed = set(subprocess.check_output(["pfctl", "-t", "SORTIE_ADMIN", "-T", "show"], text=True).split())
+        for host in json.loads(sys.argv[1]):
+            ips = sorted({info[4][0] for info in socket.getaddrinfo(host, 443, socket.AF_INET, socket.SOCK_STREAM)})
+            match = [ip for ip in ips if ip in allowed] or ips
+            print(f"{match[0]} {host}")
+      - "{{ admin01_bootstrap_hosts | to_json }}"
+  delegate_to: pfsense
+  become: false
+  register: admin01_bootstrap_entries
+  changed_when: false
+  check_mode: false
+  when: admin01_dc01_dns.rc != 0
+
+- name: Manage bootstrap APT mirror entries in /etc/hosts
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    marker: "# {mark} ANSIBLE MANAGED BOOTSTRAP DNS"
+    state: "{{ 'absent' if admin01_dc01_dns.rc == 0 else 'present' }}"
+    block: "{{ admin01_bootstrap_entries.stdout | default('') }}"
+
+- name: Install administration tools
+  ansible.builtin.apt:
+    name: "{{ admin01_packages }}"
+    update_cache: true
+    cache_valid_time: 3600
+
+# Lexicographically before 50-cloud-init.conf (OpenSSH applies the first match)
+- name: Harden SSH (public key only)
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    mode: "0644"
+    validate: sshd -t -f %s
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PubkeyAuthentication yes
+      PermitRootLogin no
+  notify: Reload ssh

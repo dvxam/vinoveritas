@@ -1,0 +1,25 @@
+- name: Configure ADMIN01
+  hosts: admin01
+  become: true
+  gather_facts: false
+  pre_tasks:
+    # Right after tofu apply, cloud-init is still creating the SSH keys and the account
+    - name: Wait for ADMIN01 to accept SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Gather facts
+      ansible.builtin.setup:
+  roles:
+    - admin01
+
+# Second play: handlers (sshd reload) have run
+- name: Check ADMIN01
+  hosts: admin01
+  become: true # sshd -T needs root to read the host keys
+  tags: [verify]
+  tasks:
+    - name: Check ADMIN01
+      ansible.builtin.include_role:
+        name: admin01
+        tasks_from: verify

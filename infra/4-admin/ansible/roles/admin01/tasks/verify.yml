@@ -1,0 +1,84 @@
+# Read-only checks of ADMIN01
+
+- name: Read IPv4 addresses
+  ansible.builtin.command: ip -4 -brief address show
+  register: admin01_addresses
+  changed_when: false
+
+- name: ADMIN01 has its address in VLAN 10 and no interface on the nat network
+  ansible.builtin.assert:
+    that:
+      - (ips.admin01 ~ '/24') in admin01_addresses.stdout.split()
+      - admin01_addresses.stdout is not regex((nat_network | regex_replace('\.0/24$', '') | regex_escape) ~ '\.\d+/')
+    fail_msg: "{{ admin01_addresses.stdout }}"
+    quiet: true
+
+- name: Read the default IPv4 route
+  ansible.builtin.command: ip -4 route show default
+  register: admin01_default_route
+  changed_when: false
+
+- name: The default route goes through pfSense (ADMIN gateway)
+  ansible.builtin.assert:
+    that: "('default via ' ~ zones.admin.gateway ~ ' ') in admin01_default_route.stdout"
+    fail_msg: "{{ admin01_default_route.stdout }}"
+    quiet: true
+
+- name: Read the APT sources
+  ansible.builtin.command: cat /etc/apt/sources.list.d/debian.sources
+  register: admin01_apt_sources
+  changed_when: false
+
+- name: APT sources use HTTPS towards SORTIE_ADMIN mirrors
+  ansible.builtin.assert:
+    that:
+      - "'https://deb.debian.org/debian' in admin01_apt_sources.stdout"
+      - "'https://security.debian.org/debian-security' in admin01_apt_sources.stdout"
+      - "'http://' not in admin01_apt_sources.stdout"
+    fail_msg: "{{ admin01_apt_sources.stdout }}"
+    quiet: true
+
+- name: Read the effective SSH server configuration
+  ansible.builtin.command: sshd -T
+  register: admin01_sshd
+  changed_when: false
+
+- name: SSH accepts keys only
+  ansible.builtin.assert:
+    that:
+      - admin01_sshd.stdout is regex('^passwordauthentication no$', multiline=True)
+      - admin01_sshd.stdout is regex('^kbdinteractiveauthentication no$', multiline=True)
+      - admin01_sshd.stdout is regex('^permitrootlogin no$', multiline=True)
+    quiet: true
+
+- name: Check that the administration tools are installed
+  ansible.builtin.command:
+    argv: [sh, -c, 'command -v "$1"', _, "{{ item }}"]
+  loop: [ansible, git, nc, dig, curl, jq]
+  changed_when: false
+
+- name: Check that python3-winrm is importable
+  ansible.builtin.command: python3 -c "import winrm"
+  changed_when: false
+
+- name: Check allowed management flows from ADMIN01 (F13, F14)
+  ansible.builtin.command: nc -zv -w 3 {{ item.host }} {{ item.port }}
+  loop:
+    - { name: "F13 pfSense SSH", host: "{{ ips.pfsense }}", port: 22 }
+    - { name: "F13 pfSense HTTPS", host: "{{ ips.pfsense }}", port: 443 }
+    - { name: "F14 OVS SSH", host: "{{ ips.ovs }}", port: 22 }
+  loop_control:
+    label: "{{ item.name }} ({{ item.host }}:{{ item.port }})"
+  changed_when: false
+
+- name: Try DNS on pfSense (F19 is reserved for OVS and BACKUP01, T23)
+  ansible.builtin.command: dig +time=2 +tries=1 @{{ ips.pfsense }} debian.org
+  register: admin01_pfsense_dns
+  changed_when: false
+  failed_when: false
+
+- name: pfSense refuses DNS queries from ADMIN01 (F19, T23)
+  ansible.builtin.assert:
+    that: admin01_pfsense_dns.rc != 0
+    fail_msg: "ADMIN01 was able to query pfSense DNS: {{ admin01_pfsense_dns.stdout }}"
+    quiet: true
