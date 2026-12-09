@@ -35,8 +35,8 @@
 - name: Each zone has its gateway address on its VLAN
   ansible.builtin.assert:
     that:
-      - ('inet ' ~ item.item.address ~ ' ') in item.stdout
-      - ('vlan: ' ~ item.item.vlan ~ ' ') in item.stdout
+      - "('inet ' ~ item.item.address ~ ' ') in item.stdout"
+      - "('vlan: ' ~ item.item.vlan ~ ' ') in item.stdout"
     fail_msg: "{{ item.item.name }}: {{ item.stdout }}"
     quiet: true
   loop: "{{ pfsense_ifconfig.results }}"
@@ -126,18 +126,3 @@
     that: pfsense_syslog_server.split(':')[0] in pfsense_syslog.stdout
     fail_msg: "{{ pfsense_syslog.stdout }}"
     quiet: true
-
-- name: Read the bootstrap leftovers
-  ansible.builtin.stat:
-    path: "{{ item }}"
-  loop: [/etc/rc.custom_boot_early, /root/bootstrap.php]
-  register: pfsense_bootstrap_files
-
-- name: The bootstrap ran once and removed itself
-  ansible.builtin.assert:
-    that: not item.stat.exists
-    fail_msg: "{{ item.item }} still there: the bootstrap failed at boot"
-    quiet: true
-  loop: "{{ pfsense_bootstrap_files.results }}"
-  loop_control:
-    label: "{{ item.item }}"

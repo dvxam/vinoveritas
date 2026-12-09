@@ -27,8 +27,13 @@
   args:
     creates: "{{ media_dir }}/{{ media_pfsense_iso }}"
 
-# Run once at the end of the installation (README): bootstrap.sh copies bootstrap.php into the
-# new system, which runs it at its first boot
+# Run once at the end of the installation (README): bootstrap.sh copies config.xml directly into /cf/conf
+- name: Remove legacy bootstrap.php if present
+  ansible.builtin.file:
+    path: "{{ media_bootstrap_dir }}/bootstrap.php"
+    state: absent
+  register: media_bootstrap_legacy
+
 - name: Write the bootstrap files
   ansible.builtin.template:
     src: "{{ item.name }}.j2"
@@ -36,7 +41,7 @@
     mode: "{{ item.mode }}"
   loop:
     - { name: bootstrap.sh, mode: "0644" }
-    - { name: bootstrap.php, mode: "0755" }
+    - { name: config.xml, mode: "0644" }
   loop_control:
     label: "{{ item.name }}"
   register: media_bootstrap_files
@@ -52,5 +57,5 @@
   ansible.builtin.shell: >-
     xorriso -as mkisofs -quiet -r -V BOOTSTRAP -o {{ media_bootstrap_iso }}.part {{ media_bootstrap_dir }}
     && mv {{ media_bootstrap_iso }}.part {{ media_bootstrap_iso }}
-  when: media_bootstrap_files is changed or not media_bootstrap.stat.exists
+  when: media_bootstrap_files is changed or media_bootstrap_legacy is changed or not media_bootstrap.stat.exists
   changed_when: true

@@ -109,7 +109,7 @@ flowchart LR
 
 - **VM `pfsense`** (2 vCPU, 2 Gio, disque vide de 16 Gio) : cartes e1000, `em0` sur `nat` (le WAN, en DHCP, comme le réseau de l'école) et `em1` sur `seg-trunk` (MAC `02:50:00:00:00:00` et `:01`). **ACPI et APIC** activés : le provider ne les met pas, et sans eux FreeBSD ne voit aucune carte réseau sur une machine q35.
 - **Supports** (rôle `media`, sur l'hôte, dans `/var/lib/libvirt/images/media/`) : l'ISO de pfSense CE 2.7.2, dernière version CE publiée en ISO, téléchargée par l'hôte (somme SHA-256 vérifiée) puis décompressée ; et un petit **ISO d'amorçage** (label `BOOTSTRAP`) construit avec `xorriso`. Les deux sont branchés sur la VM, qui démarre sur l'ISO d'installation tant que son disque est vide.
-- **Installation à la console** (voir *Premier lancement*), puis une seule commande, dans le shell que propose l'installeur à la fin : elle copie `bootstrap.php` dans le système installé. Au premier démarrage, ce script part de la configuration d'usine et n'y pose que ce qu'il faut à Ansible : WAN `em0` en DHCP (MTU 1460, celle du réseau GCP), VLAN 10 sur `em1`, interface ADMIN `em1.10` en `10.50.10.1/24` sans DHCP, SSH par clé seule avec la clé du Mac. Il s'efface ensuite. Les menus de la console (affectation des interfaces, VLAN, adresse, SSH) ne servent donc plus.
+- **Installation à la console** (voir *Premier lancement*), puis une seule commande, dans le shell que propose l'installeur à la fin : `bootstrap.sh` copie directement un `config.xml` minimal dans `/cf/conf/config.xml` (WAN `em0` en DHCP avec MTU 1460, VLAN 10 sur `em1`, interface ADMIN `em1.10` en `10.50.10.1/24` sans DHCP, SSH par clé seule avec la clé du Mac) et désactive l'assistant initial. Les menus de la console (affectation des interfaces, VLAN, adresse, SSH) ne servent donc plus.
 - **Accès d'Ansible** : l'hôte n'a pas d'adresse dans le labo. Ansible passe par la VM OVS (`192.168.206.2`), dont le port `mgmt` est dans le VLAN 10, puis joint pfSense sur son interface ADMIN, comme le veut le flux F13. Compte `admin`, Python de pfSense (`/usr/local/bin/python3.11`).
 - **Configuration** (rôle `pfsense`, collection `pfsensible.core`, installée par mise dans `infra/3-pfsense/ansible/collections/`) : nom, fuseau ; WAN ; VLAN 20, 30, 40 et interfaces SERVEURS, POSTES, SAUVEGARDE (le LAN de l'amorçage est ADMIN) ; **DHCP** sur POSTES (`.100` à `.199`, DNS = DC01) ; **résolveur DNS** sur ADMIN, SERVEURS et SAUVEGARDE ; **NAT sortant** automatique, qui couvre les quatre zones ; journaux vers SIEM01 ; alias et une règle par flux autorisé de la mission 2 (F21 et F22 désactivées) ; règles « allow all » d'usine supprimées, la règle anti-blocage reste.
 - **Mot de passe** de l'interface web : aléatoire, créé au premier lancement dans `infra/3-pfsense/ansible/secrets/pfsense-admin-password` (ignoré par Git). Python 3.13 ne sait pas faire de hash bcrypt sans bibliothèque en plus : c'est le PHP de pfSense qui le calcule.
@@ -302,7 +302,7 @@ Committer le fichier `.terraform.lock.hcl` de `infra/3-pfsense/tofu/` s'il a cha
 mkdir /tmp/b; mount_cd9660 /dev/iso9660/BOOTSTRAP /tmp/b; sh /tmp/b/bootstrap.sh
 ```
 
-4. taper `exit`, puis choisir *Reboot*. Au démarrage, pfSense affiche `Lab bootstrap applied`, puis son menu avec le WAN en `192.168.206.x` et ADMIN en `10.50.10.1`.
+4. taper `exit`, puis choisir *Reboot*. Au démarrage, pfSense affiche son menu avec le WAN en `192.168.206.x` et ADMIN en `10.50.10.1`.
 
 Si l'installeur ne propose pas de shell : laisser redémarrer, choisir `8) Shell` dans le menu de la console (si pfSense demande d'abord d'affecter les interfaces : pas de VLAN, WAN `em0`, LAN `em1`), taper la même commande, puis `reboot`.
 
@@ -356,7 +356,7 @@ mise run host:verify
 mise run network:verify
 ```
 
-Étape 3 : sur l'hôte, les deux ISO sont là, celui d'amorçage avec le label `BOOTSTRAP` ; dans pfSense, le WAN a une adresse du réseau `nat` et sa MTU, la route par défaut passe par l'hôte, chaque zone a sa passerelle sur son VLAN, DHCP (plage de POSTES, DNS = DC01) et résolveur DNS tournent, chaque règle active de la matrice est chargée et ni F21, ni F22, ni les « allow all » ne le sont, les quatre zones sortent par le NAT, SSH n'accepte que les clés, les journaux partent vers SIEM01, le script d'amorçage s'est effacé :
+Étape 3 : sur l'hôte, les deux ISO sont là, celui d'amorçage avec le label `BOOTSTRAP` ; dans pfSense, le WAN a une adresse du réseau `nat` et sa MTU, la route par défaut passe par l'hôte, chaque zone a sa passerelle sur son VLAN, DHCP (plage de POSTES, DNS = DC01) et résolveur DNS tournent, chaque règle active de la matrice est chargée et ni F21, ni F22, ni les « allow all » ne le sont, les quatre zones sortent par le NAT, SSH n'accepte que les clés, les journaux partent vers SIEM01 :
 
 ```bash
 mise run pfsense:verify
