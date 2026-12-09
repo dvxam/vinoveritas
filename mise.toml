@@ -42,7 +42,7 @@ description = "Step 1: run the host checks and save their output as a report pro
 dir = "infra/1-host/ansible"
 env = { ANSIBLE_NOCOLOR = "1" }
 run = '''
-proof={{config_root}}/doc/preuves/host-verify.txt
+proof={{config_root}}/report/preuves/host-verify.txt
 ansible-playbook host.yml --tags verify > "$proof" 2>&1
 status=$?
 cat "$proof"
@@ -78,7 +78,7 @@ description = "Step 2: run the network checks and save their output as a report 
 dir = "infra/2-network/ansible"
 env = { ANSIBLE_NOCOLOR = "1" }
 run = '''
-proof={{config_root}}/doc/preuves/network-verify.txt
+proof={{config_root}}/report/preuves/network-verify.txt
 ansible-playbook network.yml --tags verify > "$proof" 2>&1
 status=$?
 cat "$proof"
@@ -112,32 +112,32 @@ run = "gcloud compute instances start lab-vm-host"
 description = "Stop the host VM (the disk is still billed)"
 run = "gcloud compute instances stop lab-vm-host"
 
-# Typst cannot test whether a file exists: list doc/captures and doc/preuves
-[tasks."doc:index"]
-description = "Report: list the screenshots and proofs present (doc/build/fichiers.json)"
-dir = "doc"
+# Typst cannot test whether a file exists: list report/captures and report/preuves
+[tasks."report:index"]
+description = "Report: list the screenshots and proofs present (report/build/fichiers.json)"
+dir = "report"
 run = '''
 mkdir -p build
 list() { ls "$1" 2>/dev/null | sed 's/.*/"&"/' | paste -s -d, -; }
 printf '{"captures": [%s], "preuves": [%s]}\n' "$(list captures)" "$(list preuves)" > build/fichiers.json
 '''
 
-[tasks."doc:pdf"]
-description = "Report: compile doc/build/rapport.pdf"
-depends = ["doc:index"]
-dir = "doc"
+[tasks."report:pdf"]
+description = "Report: compile report/build/rapport.pdf"
+depends = ["report:index"]
+dir = "report"
 run = "typst compile --font-path fonts rapport_tp_windows.typ build/rapport.pdf"
 
-[tasks."doc:watch"]
+[tasks."report:watch"]
 description = "Report: recompile the PDF on every change"
-depends = ["doc:index"]
-dir = "doc"
+depends = ["report:index"]
+dir = "report"
 run = "typst watch --font-path fonts rapport_tp_windows.typ build/rapport.pdf"
 
-[tasks."doc:check"]
+[tasks."report:check"]
 description = "Report: fail if a measure has no passed test (strict traceability)"
-depends = ["doc:index"]
-dir = "doc"
+depends = ["report:index"]
+dir = "report"
 # Keep Typst's message, drop the source excerpt that follows it
 run = '''
 if ! out=$(typst compile --font-path fonts --input strict=true rapport_tp_windows.typ build/rapport.pdf 2>&1); then
@@ -148,10 +148,10 @@ echo "Toutes les mesures ont au moins un test réussi."
 '''
 
 # Typst has no Markdown export: HTML (experimental), then pandoc
-[tasks."doc:md"]
-description = "Report: export doc/build/rapport.md (through HTML and pandoc)"
-depends = ["doc:index"]
-dir = "doc"
+[tasks."report:md"]
+description = "Report: export report/build/rapport.md (through HTML and pandoc)"
+depends = ["report:index"]
+dir = "report"
 run = [
   "typst compile --font-path fonts --features html rapport_tp_windows.typ build/rapport.html",
   "pandoc --from html --to gfm --wrap=none build/rapport.html --output build/rapport.md",

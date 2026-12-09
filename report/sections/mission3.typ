@@ -9,7 +9,7 @@
 // (écarts, fin de section).
 //
 // Captures : fonction #capture(fichier, légende) (macros.typ). Tant que le
-// fichier n'est pas rangé dans doc/captures, un cadre « à compléter »
+// fichier n'est pas rangé dans report/captures, un cadre « à compléter »
 // s'affiche.
 // ==================================================================
 #import "../macros.typ": *

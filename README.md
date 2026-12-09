@@ -12,7 +12,7 @@ Le labo tourne maintenant sur **Google Cloud** (projet `vinoveritas-1312`) : une
 ## Structure
 
 ```
-doc/            rapport du TP en Typst : document de référence
+report/         rapport du TP en Typst : document de référence
   rapport_tp_windows.typ   mise en page, page de titre, inclusion des sections
   macros.typ               fonctions partagées (tableaux, niveaux de risque, captures)
   sections/                une section par fichier (contexte, mission1 à mission8, annexes)
@@ -119,29 +119,29 @@ mise tasks
 | `mise run ssh` | SSH sur la VM hôte (avec une commande en argument : la lance sur la VM) |
 | `mise run cockpit` | Tunnel vers Cockpit |
 | `mise run start`, `mise run stop` | Démarre ou arrête la VM hôte |
-| `mise run doc:pdf` | Rapport : compile `doc/build/rapport.pdf` |
-| `mise run doc:watch` | Rapport : recompile le PDF à chaque modification |
-| `mise run doc:md` | Rapport : exporte `doc/build/rapport.md` |
-| `mise run doc:check` | Rapport : échoue si une mesure n'a aucun test réussi |
-| `mise run doc:index` | Rapport : liste les captures et les preuves présentes (lancée par les tâches `doc:*`) |
+| `mise run report:pdf` | Rapport : compile `report/build/rapport.pdf` |
+| `mise run report:watch` | Rapport : recompile le PDF à chaque modification |
+| `mise run report:md` | Rapport : exporte `report/build/rapport.md` |
+| `mise run report:check` | Rapport : échoue si une mesure n'a aucun test réussi |
+| `mise run report:index` | Rapport : liste les captures et les preuves présentes (lancée par les tâches `report:*`) |
 
 Les arguments en plus vont à la dernière commande de la tâche, par exemple `mise run host:ansible --check --diff`.
 
 ## Rapport
 
-Le rapport est écrit en [Typst](https://typst.app), dans `doc/` : c'est le document de référence. Les brouillons Markdown et la version LaTeX de `vinoveritas-book` ne sont plus tenus à jour. Les fichiers produits vont dans `doc/build/`, ignoré par Git.
+Le rapport est écrit en [Typst](https://typst.app), dans `report/` : c'est le document de référence. Les brouillons Markdown et la version LaTeX de `vinoveritas-book` ne sont plus tenus à jour. Les fichiers produits vont dans `report/build/`, ignoré par Git.
 
-Typst n'exporte pas en Markdown : `doc:md` passe par son export HTML, encore expérimental (`--features html`), puis par pandoc. Les tableaux et le texte sortent bien ; les titres, la table des matières et les schémas (cetz) moins, parce que leur mise en page est faite pour le PDF.
+Typst n'exporte pas en Markdown : `report:md` passe par son export HTML, encore expérimental (`--features html`), puis par pandoc. Les tableaux et le texte sortent bien ; les titres, la table des matières et les schémas (cetz) moins, parce que leur mise en page est faite pour le PDF.
 
-La CI GitHub Actions (`.github/workflows/doc.yml`) compile le PDF et le Markdown à chaque push qui touche `doc/` ou `mise.toml`, et les publie en artefact `rapport` sur la page de l'exécution (onglet Actions). On peut aussi la lancer à la main (« Run workflow »).
+La CI GitHub Actions (`.github/workflows/report.yml`) compile le PDF et le Markdown à chaque push qui touche `report/` ou `mise.toml`, et les publie en artefact `rapport` sur la page de l'exécution (onglet Actions). On peut aussi la lancer à la main (« Run workflow »).
 
 ### Charte graphique
 
-La mise en page (polices, couleurs, titres, tableaux, schémas, page de titre) est dans `doc/charte.typ` ; `macros.typ` y lit les couleurs et les tailles. Le texte est en Source Sans 3 et le code en Source Code Pro (Adobe, licence SIL OFL), fournies dans `doc/fonts/` pour un rendu identique partout : les tâches `doc:*` passent `--font-path fonts` à Typst.
+La mise en page (polices, couleurs, titres, tableaux, schémas, page de titre) est dans `report/charte.typ` ; `macros.typ` y lit les couleurs et les tailles. Le texte est en Source Sans 3 et le code en Source Code Pro (Adobe, licence SIL OFL), fournies dans `report/fonts/` pour un rendu identique partout : les tâches `report:*` passent `--font-path fonts` à Typst.
 
 ### Risques, mesures et tests
 
-Les risques, les mesures et les tests ne sont pas écrits dans les sections, mais dans `doc/data/` :
+Les risques, les mesures et les tests ne sont pas écrits dans les sections, mais dans `report/data/` :
 
 | Fichier | Contenu |
 |---|---|
@@ -149,20 +149,20 @@ Les risques, les mesures et les tests ne sont pas écrits dans les sections, mai
 | `mesures.yaml` | Mesures, par ordre de priorité : risques traités, actions, risque résiduel |
 | `tests.yaml` | Tests de chaque mission : commande, résultat attendu, statut (`ok`, `a-prouver`, `a-faire`, `ko`), mesures vérifiées |
 
-`doc/tracabilite.typ` en tire les tableaux du rapport (matrice des risques, plan de traitement, tests des missions 3 à 5, cahier de recette et matrice de traçabilité de la mission 8, avancement de la synthèse). La compilation échoue si les données se contredisent : identifiant en double, risque ou mesure inconnu, risque sans mesure (sauf risque accepté), statut inconnu. `mise run doc:check` ajoute la règle du sujet, « chaque mesure doit être testée » : elle échoue tant qu'une mesure n'a aucun test réussi. Elle sert avant le rendu ; la CI ne la lance pas.
+`report/tracabilite.typ` en tire les tableaux du rapport (matrice des risques, plan de traitement, tests des missions 3 à 5, cahier de recette et matrice de traçabilité de la mission 8, avancement de la synthèse). La compilation échoue si les données se contredisent : identifiant en double, risque ou mesure inconnu, risque sans mesure (sauf risque accepté), statut inconnu. `mise run report:check` ajoute la règle du sujet, « chaque mesure doit être testée » : elle échoue tant qu'une mesure n'a aucun test réussi. Elle sert avant le rendu ; la CI ne la lance pas.
 
 ### Captures et preuves
 
-Typst ne sait pas tester si un fichier existe : `doc:index` liste `doc/captures/` et `doc/preuves/` dans `doc/build/fichiers.json`. Une capture ou une preuve absente s'affiche comme un cadre « à compléter ».
+Typst ne sait pas tester si un fichier existe : `report:index` liste `report/captures/` et `report/preuves/` dans `report/build/fichiers.json`. Une capture ou une preuve absente s'affiche comme un cadre « à compléter ».
 
-- **Captures** : les images se rangent dans `doc/captures/`, et s'affichent avec `#capture("fichier.png", [légende])`.
+- **Captures** : les images se rangent dans `report/captures/`, et s'affichent avec `#capture("fichier.png", [légende])`.
 - **Preuves** : la sortie des contrôles du labo, enregistrée par une tâche mise, puis affichée telle quelle avec `#preuve("fichier.txt", [légende])`. Pour l'étape 1 :
 
 ```bash
 mise run host:proof
 ```
 
-Elle lance les mêmes contrôles que `host:verify` et écrit leur sortie dans `doc/preuves/host-verify.txt`, à committer. De même pour l'étape 2, `mise run network:proof` écrit `doc/preuves/network-verify.txt`.
+Elle lance les mêmes contrôles que `host:verify` et écrit leur sortie dans `report/preuves/host-verify.txt`, à committer. De même pour l'étape 2, `mise run network:proof` écrit `report/preuves/network-verify.txt`.
 
 ## Versions et changelog
 
@@ -175,7 +175,7 @@ Versions en [semver](https://semver.org/lang/fr/), tags, `CHANGELOG.md` et relea
 | `feat!:` ou `BREAKING CHANGE:` | majeure (1.1.0 → 2.0.0) |
 | `docs:`, `ci:`, `chore:`, `refactor:` | aucun |
 
-Une portée précise ce qui change : `feat(doc): …` pour le rapport, `feat(host): …` pour l'étape 1, `feat(network): …` pour l'étape 2.
+Une portée précise ce qui change : `feat(report): …` pour le rapport, `feat(host): …` pour l'étape 1, `feat(network): …` pour l'étape 2.
 
 Fonctionnement :
 

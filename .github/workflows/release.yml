@@ -38,13 +38,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/typst/packages
-          key: typst-packages-${{ hashFiles('doc/**/*.typ') }}
+          key: typst-packages-${{ hashFiles('report/**/*.typ') }}
           restore-keys: typst-packages-
 
       - name: Build the report attached to the release
         run: |
-          mise run doc:pdf
-          mise run doc:md
+          mise run report:pdf
+          mise run report:md
 
       - uses: actions/setup-node@v7
         with:

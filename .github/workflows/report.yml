@@ -3,14 +3,14 @@ name: Report
 on:
   push:
     paths:
-      - "doc/**"
+      - "report/**"
       - "mise.toml"
-      - ".github/workflows/doc.yml"
+      - ".github/workflows/report.yml"
   pull_request:
     paths:
-      - "doc/**"
+      - "report/**"
       - "mise.toml"
-      - ".github/workflows/doc.yml"
+      - ".github/workflows/report.yml"
   workflow_dispatch:
 
 permissions:
@@ -37,19 +37,19 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/typst/packages
-          key: typst-packages-${{ hashFiles('doc/**/*.typ') }}
+          key: typst-packages-${{ hashFiles('report/**/*.typ') }}
           restore-keys: typst-packages-
 
       - name: Build the PDF
-        run: mise run doc:pdf
+        run: mise run report:pdf
 
       - name: Export Markdown
-        run: mise run doc:md
+        run: mise run report:md
 
       - uses: actions/upload-artifact@v4
         with:
           name: rapport
           path: |
-            doc/build/rapport.pdf
-            doc/build/rapport.md
+            report/build/rapport.pdf
+            report/build/rapport.md
           if-no-files-found: error

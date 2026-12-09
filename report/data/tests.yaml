@@ -10,7 +10,7 @@
 #   note              précision sur le résultat, facultative
 #   flux              facultatif : flux de la mission 2 (F…, X…)
 #   mesures           mesures du plan de traitement vérifiées (ids de mesures.yaml)
-#   preuve            facultatif : fichier de doc/captures/ ou doc/preuves/
+#   preuve            facultatif : fichier de report/captures/ ou report/preuves/
 
 # --- Mission 3 : tests autorisé / refusé ------------------------------------
 - {mission: 3, id: T1, depuis: CLIENT01, vers: DC01, test: "`Resolve-DnsName dc01.vinoveritas.local`", attendu: Réponse, statut: a-faire, flux: F1, mesures: [1]}

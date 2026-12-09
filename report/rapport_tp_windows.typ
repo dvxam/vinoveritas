@@ -4,7 +4,7 @@
 // Source de référence du rapport (les brouillons et le LaTeX de
 // vinoveritas-book ne sont plus tenus à jour).
 //
-// Compilation : mise run doc:pdf (ou doc:watch, doc:md), voir README.md
+// Compilation : mise run report:pdf (ou report:watch, report:md), voir README.md
 // Fonctions partagées (tableaux, niveaux de risque, captures…) : macros.typ
 // Charte graphique (polices, couleurs, titres, page de titre) : charte.typ
 // ==================================================================

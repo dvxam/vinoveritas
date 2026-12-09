@@ -11,8 +11,8 @@
     }],
     ["@semantic-release/github", {
       "assets": [
-        { "path": "doc/build/rapport.pdf", "name": "rapport-${nextRelease.gitTag}.pdf", "label": "Rapport (PDF)" },
-        { "path": "doc/build/rapport.md", "name": "rapport-${nextRelease.gitTag}.md", "label": "Rapport (Markdown)" }
+        { "path": "report/build/rapport.pdf", "name": "rapport-${nextRelease.gitTag}.pdf", "label": "Rapport (PDF)" },
+        { "path": "report/build/rapport.md", "name": "rapport-${nextRelease.gitTag}.md", "label": "Rapport (Markdown)" }
       ]
     }]
   ]
