@@ -83,19 +83,29 @@ printf '{"captures": [%s], "preuves": [%s]}\n' "$(list captures)" "$(list preuve
 description = "Report: compile doc/build/rapport.pdf"
 depends = ["doc:index"]
 dir = "doc"
-run = "typst compile rapport_tp_windows.typ build/rapport.pdf"
+run = "typst compile --font-path fonts rapport_tp_windows.typ build/rapport.pdf"
 
 [tasks."doc:watch"]
 description = "Report: recompile the PDF on every change"
 depends = ["doc:index"]
 dir = "doc"
-run = "typst watch rapport_tp_windows.typ build/rapport.pdf"
+run = "typst watch --font-path fonts rapport_tp_windows.typ build/rapport.pdf"
 
 [tasks."doc:check"]
 description = "Report: fail if a measure has no passed test (strict traceability)"
 depends = ["doc:index"]
 dir = "doc"
-run = "typst compile --input strict=true rapport_tp_windows.typ build/rapport.pdf"
+run = "typst compile --font-path fonts --input strict=true rapport_tp_windows.typ build/rapport.pdf"
+
+[tasks."doc:styles"]
+description = "Report: compile one PDF per style (doc/build/rapport-<style>.pdf)"
+depends = ["doc:index"]
+dir = "doc"
+run = '''
+for style in classique moderne editorial; do
+  typst compile --font-path fonts --input style=$style rapport_tp_windows.typ build/rapport-$style.pdf
+done
+'''
 
 # Typst has no Markdown export: HTML (experimental), then pandoc
 [tasks."doc:md"]
@@ -103,6 +113,6 @@ description = "Report: export doc/build/rapport.md (through HTML and pandoc)"
 depends = ["doc:index"]
 dir = "doc"
 run = [
-  "typst compile --features html rapport_tp_windows.typ build/rapport.html",
+  "typst compile --font-path fonts --features html rapport_tp_windows.typ build/rapport.html",
   "pandoc --from html --to gfm --wrap=none build/rapport.html --output build/rapport.md",
 ]

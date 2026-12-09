@@ -82,6 +82,7 @@ mise tasks
 | `mise run doc:pdf` | Rapport : compile `doc/build/rapport.pdf` |
 | `mise run doc:watch` | Rapport : recompile le PDF à chaque modification |
 | `mise run doc:md` | Rapport : exporte `doc/build/rapport.md` |
+| `mise run doc:styles` | Rapport : un PDF par charte graphique (`doc/build/rapport-<style>.pdf`) |
 | `mise run doc:check` | Rapport : échoue si une mesure n'a aucun test réussi |
 | `mise run doc:index` | Rapport : liste les captures et les preuves présentes (lancée par les tâches `doc:*`) |
 
@@ -94,6 +95,10 @@ Le rapport est écrit en [Typst](https://typst.app), dans `doc/` : c'est le docu
 Typst n'exporte pas en Markdown : `doc:md` passe par son export HTML, encore expérimental (`--features html`), puis par pandoc. Les tableaux et le texte sortent bien ; les titres, la table des matières et les schémas (cetz) moins, parce que leur mise en page est faite pour le PDF.
 
 La CI GitHub Actions (`.github/workflows/doc.yml`) compile le PDF et le Markdown à chaque push qui touche `doc/` ou `mise.toml`, et les publie en artefact `rapport` sur la page de l'exécution (onglet Actions). On peut aussi la lancer à la main (« Run workflow »).
+
+### Charte graphique
+
+La mise en page est choisie à la compilation (`--input style=…`) parmi les chartes de `doc/styles/` : `classique` (par défaut, allure LaTeX), `moderne` (Inter, bordeaux, une section par page) et `editorial` (texte à empattement, titres en bleu marine). `doc/charte.typ` fait le choix ; chaque charte fournit ses couleurs et tailles (`jetons`), ses règles de page et de titres, et sa page de titre. Les polices qui ne sont pas fournies avec Typst (Inter, JetBrains Mono, sous licence libre) sont dans `doc/fonts/`.
 
 ### Risques, mesures et tests
 

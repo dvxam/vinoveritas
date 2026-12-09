@@ -7,32 +7,30 @@
 // ==================================================================
 
 
+#import "charte.typ": charte
+
 // ------------------------------------------------------------------
 // Couleurs
 // ------------------------------------------------------------------
-// Niveaux de risque (matrice de risques)
-#let risque-faible   = rgb("#8BC34A")
-#let risque-moyen    = rgb("#FFEB3B")
-#let risque-eleve    = rgb("#FF9800")
-#let risque-critique = rgb("#F44336")
+// Niveaux de risque (matrice de risques) : propres à chaque charte
+#let risque-faible   = charte.jetons.niveaux.faible
+#let risque-moyen    = charte.jetons.niveaux.moyen
+#let risque-eleve    = charte.jetons.niveaux.eleve
+#let risque-critique = charte.jetons.niveaux.critique
 
 // Matrice des flux (vue d'ensemble zone par zone)
 #let flux-autorise = rgb("#C8E6C9")
 #let flux-limite   = rgb("#FFF59D")
 #let flux-refuse   = rgb("#FFCDD2")
 
-// Ligne d'en-tête des tableaux, et trait fin entre deux lignes du corps
-// (gray!45 en LaTeX)
-#let gris-entete = rgb("#E0E0E0")
-#let gris-trait  = luma(198)
-
 
 // ------------------------------------------------------------------
-// Tailles de texte (équivalents LaTeX pour un document en 11 pt)
+// Tailles de texte (équivalents LaTeX, d'après la taille du texte de
+// la charte : 11 pt en classique)
 // ------------------------------------------------------------------
-#let petit      = 10pt  // \small
-#let tres-petit = 9pt   // \footnotesize
-#let minuscule  = 8pt   // \scriptsize
+#let petit      = charte.jetons.tailles.petit       // \small
+#let tres-petit = charte.jetons.tailles.tres-petit  // \footnotesize
+#let minuscule  = charte.jetons.tailles.minuscule   // \scriptsize
 
 
 // ------------------------------------------------------------------
@@ -81,27 +79,29 @@
   marge: 6pt,
   ..cellules,
 ) = {
+  let t = charte.jetons.tableau
   // Texte des cellules aligné à gauche, sans justification
   set par(justify: false)
   set text(size: taille) if taille != auto
   // En-tête en gras (fonctionne aussi pour une cellule fusionnée)
-  show table.cell.where(y: 0): set text(weight: "bold")
+  show table.cell.where(y: 0): set text(weight: "bold", fill: t.entete-texte)
+  show table.cell.where(y: 0): set text(font: t.entete-police) if "entete-police" in t
   table(
     columns: colonnes,
     align: (x, y) => (if x in centre { center } else { left }) + top,
     inset: (x: marge, y: 0.42em),
-    fill: (x, y) => if y == 0 { gris-entete },
-    // Trait fin gris au-dessus de chaque ligne du corps, sauf la première
-    stroke: (x, y) => if y >= 2 { (top: 0.3pt + gris-trait) },
-    // Traits noirs du haut, sous l'en-tête et du bas (« + black » est
-    // nécessaire : sinon le trait du bas prend le gris des séparateurs)
+    fill: (x, y) => if y == 0 { t.entete-fond } else if calc.even(y) { t.zebre },
+    // Trait fin au-dessus de chaque ligne du corps, sauf la première
+    stroke: (x, y) => if y >= 2 and t.trait-ligne != none { (top: t.trait-ligne) },
+    // Traits du haut, sous l'en-tête et du bas (\toprule, \midrule,
+    // \bottomrule), si la charte en a
     table.header(
-      table.hline(stroke: 0.08em + black),  // \toprule
+      ..if t.trait-fort != none { (table.hline(stroke: t.trait-fort),) },
       ..entete,
-      table.hline(stroke: 0.05em + black),  // \midrule
+      ..if t.trait-entete != none { (table.hline(stroke: t.trait-entete),) },
     ),
     ..cellules,
-    table.footer(table.hline(stroke: 0.08em + black)),  // \bottomrule
+    ..if t.trait-fort != none { (table.footer(table.hline(stroke: t.trait-fort)),) },
   )
 }
 
