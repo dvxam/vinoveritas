@@ -1,9 +1,3 @@
-# Host VM of the lab: Debian 13 with nested virtualization, KVM/libvirt will run inside it
-# (same role as the former OVH server pve). Configuration inside the VM comes in a next step.
-#
-# Re-creating the VM wipes its disk, so the whole lab: libvirt images, ISOs and VM disks.
-
-# Dedicated service account, with only logs and metrics (no project access by default)
 resource "google_service_account" "host" {
   account_id   = var.host_name
   display_name = "Lab host VM"
@@ -27,7 +21,6 @@ resource "google_compute_instance" "host" {
   hostname     = "${var.host_name}.vinoveritas.lab"
   tags         = ["lab-vm-host"]
 
-  # KVM inside the VM: exposes VT-x to the guest
   advanced_machine_features {
     enable_nested_virtualization = true
   }
@@ -42,8 +35,6 @@ resource "google_compute_instance" "host" {
 
   network_interface {
     subnetwork = google_compute_subnetwork.host.id
-
-    # No access_config: no public address (outbound through Cloud NAT, network.tf)
   }
 
   shielded_instance_config {
@@ -54,17 +45,15 @@ resource "google_compute_instance" "host" {
 
   service_account {
     email  = google_service_account.host.email
-    scopes = ["cloud-platform"] # access is limited by the account's roles, not by scopes
+    scopes = ["cloud-platform"]
   }
 
   metadata = {
-    # Same account as on the OVH server: the guest agent creates it, with sudo
     ssh-keys               = "${var.ssh_user}:${trimspace(file(pathexpand(var.ssh_public_key_path)))}"
     block-project-ssh-keys = "true"
     enable-oslogin         = "false"
   }
 
-  # Changing the machine type stops the VM instead of failing
   allow_stopping_for_update = true
 
   depends_on = [google_project_iam_member.host]
