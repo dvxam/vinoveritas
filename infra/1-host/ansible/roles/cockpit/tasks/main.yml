@@ -1,7 +1,7 @@
 - name: Look for a backports source
   ansible.builtin.command: >-
     grep -rlE --include=*.list --include=*.sources
-    '{{ ansible_distribution_release }}-backports' /etc/apt
+    '{{ ansible_facts["distribution_release"] }}-backports' /etc/apt
   register: cockpit_backports_source
   changed_when: false
   failed_when: cockpit_backports_source.rc > 1
@@ -13,7 +13,7 @@
     content: |
       Types: deb
       URIs: http://deb.debian.org/debian
-      Suites: {{ ansible_distribution_release }}-backports
+      Suites: {{ ansible_facts['distribution_release'] }}-backports
       Components: main
       Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
   when: cockpit_backports_source.rc == 1
@@ -29,7 +29,7 @@
       - cockpit-machines
       - pcp
       - python3-pcp
-    default_release: "{{ ansible_distribution_release }}-backports"
+    default_release: "{{ ansible_facts['distribution_release'] }}-backports"
     install_recommends: false
     update_cache: true
 

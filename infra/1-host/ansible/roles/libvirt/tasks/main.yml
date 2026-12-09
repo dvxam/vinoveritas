@@ -26,8 +26,7 @@
     name: "{{ libvirt_user }}"
     groups: [libvirt, kvm]
     append: true
-  register: libvirt_groups
 
+# meta tasks ignore when: the reconnection always happens, and is cheap
 - name: Reconnect so that the new groups apply
-  ansible.builtin.meta: reset_connection # noqa: no-handler (needed before the next task)
-  when: libvirt_groups is changed
+  ansible.builtin.meta: reset_connection
