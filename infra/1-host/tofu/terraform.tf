@@ -12,6 +12,6 @@ terraform {
   # A backend cannot read variables: the bucket name is written here.
   backend "gcs" {
     bucket = "vinoveritas-1312-tofu-state"
-    prefix = "infra/1-host"
+    prefix = "infra/1-host/tofu"
   }
 }

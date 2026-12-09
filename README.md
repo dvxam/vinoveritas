@@ -13,10 +13,12 @@ Le labo tourne maintenant sur **Google Cloud** (projet `vinoveritas-1312`) : une
 
 ```
 infra/
-  1-host/     VM hôte du labo sur GCP : réseau, adresse publique fixe, pare-feu, VM (OpenTofu, provider google)
+  1-host/       VM hôte du labo sur GCP
+    tofu/       ressources GCP : réseau, adresse publique fixe, pare-feu, VM (OpenTofu, provider google)
+    ansible/    configuration de l'intérieur de la VM : WireGuard, libvirt… (étape suivante)
 ```
 
-À venir, au fil des étapes : la configuration de l'hôte (WireGuard, libvirt), les réseaux et VM du labo, Ansible, puis le rapport.
+Chaque étape de `infra/` sépare ce qu'OpenTofu crée (`tofu/`) de ce qu'Ansible configure (`ansible/`). À venir, au fil des étapes : les réseaux et VM du labo, puis le rapport.
 
 ## Architecture (étape 1)
 
@@ -78,12 +80,14 @@ gcloud storage buckets update gs://vinoveritas-1312-tofu-state --versioning
 Puis la VM :
 
 ```bash
-cd infra/1-host && tofu init && tofu apply
+cd infra/1-host/tofu && tofu init && tofu apply
 ```
 
 Committer ensuite le fichier `.terraform.lock.hcl` créé par `tofu init`.
 
 ## Contrôles
+
+Depuis `infra/1-host/tofu/` :
 
 ```bash
 tofu output -raw ssh_command
