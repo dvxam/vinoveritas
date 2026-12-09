@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/dvxam/vinoveritas/compare/v1.3.0...v1.4.0) (2026-12-09)
+
+### Features
+
+* **admin:** add step 4, ADMIN01 workstation VM and Ansible configuration ([#11](https://github.com/dvxam/vinoveritas/issues/11)) ([11b58e2](https://github.com/dvxam/vinoveritas/commit/11b58e2ca65521f62bbf967fe4f71789fbe22a36))
+
 ## [1.3.0](https://github.com/dvxam/vinoveritas/compare/v1.2.0...v1.3.0) (2026-12-09)
 
 ### Features
