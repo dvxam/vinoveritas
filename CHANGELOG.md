@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/dvxam/vinoveritas/compare/v1.2.0...v1.3.0) (2026-12-09)
+
+### Features
+
+* **report:** add visual risk/progress summaries, annex tables and GitHub Pages ([#9](https://github.com/dvxam/vinoveritas/issues/9)) ([ad22006](https://github.com/dvxam/vinoveritas/commit/ad22006d70899b4a45cc0281ba400357b531501c))
+
 ## [1.2.0](https://github.com/dvxam/vinoveritas/compare/v1.1.0...v1.2.0) (2026-12-09)
 
 ### Features
