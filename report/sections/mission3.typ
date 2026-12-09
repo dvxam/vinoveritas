@@ -204,7 +204,8 @@ en NAT, aucune adresse de l'hôte sur les segments.
 
 #capture("m3-03a-cockpit-ovs.png", [VM OVS en marche dans Cockpit, avec le
   pool de disques et les réseaux de l'hôte])
-#capture("m3-03-libvirt-ovs-cartes.png", [Cartes réseau d'OVS])
+#capture("m3-03-libvirt-ovs-cartes.png", [Disques et cartes réseau d'OVS : 0,45 Gio
+  écrits sur 8 Gio (l'image Debian sert de base), une carte par segment, MAC fixes])
 #capture("m3-04-ovs-vsctl-show.png", [Configuration d'OVS])
 
 
