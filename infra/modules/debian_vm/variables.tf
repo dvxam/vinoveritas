@@ -20,14 +20,17 @@ variable "disk" {
 variable "cards" {
   description = <<-EOT
     Network cards, in order. Without ip nor dhcp the card is left unconfigured (OVS ports).
-    ip in CIDR notation. With a gateway, the card carries the default route and the DNS server.
+    ip in CIDR notation. With a gateway, the card carries the default route and the DNS servers
+    (gateway by default, or dns when set).
   EOT
   type = list(object({
-    network = string
-    mac     = string
-    ip      = optional(string)
-    gateway = optional(string)
-    dhcp    = optional(bool, false)
+    network    = string
+    mac        = string
+    ip         = optional(string)
+    gateway    = optional(string)
+    dns        = optional(list(string))
+    dns_search = optional(list(string))
+    dhcp       = optional(bool, false)
   }))
 }
 

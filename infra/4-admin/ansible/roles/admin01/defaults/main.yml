@@ -1,0 +1,15 @@
+# Headless administration tools (a graphical RDP client can be added later for AD/GPO consoles)
+admin01_packages:
+  - ansible-core
+  - python3-winrm
+  - git
+  - netcat-openbsd
+  - bind9-dnsutils
+  - curl
+  - jq
+  - openssh-client
+
+# Hosts in pfSense's SORTIE_ADMIN alias needed by APT before DC01 provides DNS (F12)
+admin01_bootstrap_hosts:
+  - deb.debian.org
+  - security.debian.org
