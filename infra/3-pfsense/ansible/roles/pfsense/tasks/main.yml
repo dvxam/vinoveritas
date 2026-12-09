@@ -1,5 +1,5 @@
 # pfSense: admin account, interfaces (WAN, one VLAN per zone), DHCP, DNS resolver, logs, aliases,
-# rules of the flow matrix. Data in ../../host_vars/pfsense.yml and ../../group_vars/all.yml.
+# rules of the flow matrix. Data in ../../host_vars/pfsense.yml and ../../../ansible/group_vars/all.yml.
 
 - name: Read the password of the web interface
   ansible.builtin.set_fact:

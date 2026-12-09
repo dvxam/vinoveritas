@@ -1,6 +1,0 @@
-all:
-  hosts:
-    lab-vm-host:
-      ansible_user: debian # same account as in LAB_SSH_ARGS
-      # Set by mise.toml: run Ansible through mise, or in a shell where mise is active
-      ansible_ssh_common_args: "{{ lookup('ansible.builtin.env', 'LAB_SSH_ARGS') }}"
