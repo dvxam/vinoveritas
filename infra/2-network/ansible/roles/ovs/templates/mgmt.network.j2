@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Match]
+Name=mgmt
+
+[Network]
+Address={{ ovs_mgmt.address }}
+
+# The other zones of the lab, through pfSense
+[Route]
+Destination={{ lab_network }}
+Gateway={{ ovs_mgmt.gateway }}

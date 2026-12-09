@@ -1,0 +1,45 @@
+# Networks created by ../tofu: read-only checks on the host
+- name: Read the libvirt networks
+  ansible.builtin.command: virsh --connect qemu:///system net-info {{ item }}
+  loop: "{{ ['nat'] + ovs_cards | map(attribute='link') }}"
+  register: networks_info
+  changed_when: false
+
+- name: Every network is active and starts with the host
+  ansible.builtin.assert:
+    that:
+      - item.stdout is regex('^Active:\s+yes$', multiline=True)
+      - item.stdout is regex('^Autostart:\s+yes$', multiline=True)
+    fail_msg: "{{ item.item }}: {{ item.stdout }}"
+    quiet: true
+  loop: "{{ networks_info.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the forward mode of the nat network
+  ansible.builtin.command: virsh --connect qemu:///system net-dumpxml nat --xpath string(/network/forward/@mode)
+  register: networks_nat_mode
+  changed_when: false
+
+- name: The nat network is NATed
+  ansible.builtin.assert:
+    that: networks_nat_mode.stdout == 'nat'
+    quiet: true
+
+- name: Read the addresses of the segment bridges
+  ansible.builtin.command: ip -brief address show dev {{ item.link }}
+  loop: "{{ ovs_cards }}"
+  loop_control:
+    label: "{{ item.link }}"
+  register: networks_segment_addresses
+  changed_when: false
+
+# A segment is a cable between a VM and OVS: the host must not be on it
+- name: The host has no address on the segments
+  ansible.builtin.assert:
+    that: item.stdout.split() | length <= 2
+    fail_msg: "{{ item.stdout }}"
+    quiet: true
+  loop: "{{ networks_segment_addresses.results }}"
+  loop_control:
+    label: "{{ item.item.link }}"

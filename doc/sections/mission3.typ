@@ -31,10 +31,10 @@ Cette mission met en place le réseau conçu en mission~2 :
   sorties Internet.
 
 Tout est décrit sous forme de code, puis appliqué par des outils :
-- *OpenTofu* crée les réseaux et les VM (dossier `2-lab/`, un fichier par
-  machine) ;
-- *Ansible* configure l'intérieur des machines : OVS (`ovs.yml`), pfSense
-  (`pfsense.yml`).
+- *OpenTofu* crée les réseaux et les VM (dossiers numérotés de `infra/` :
+  `2-network/` pour les réseaux et la VM OVS) ;
+- *Ansible* configure l'intérieur des machines : OVS (`network.yml`),
+  pfSense (`pfsense.yml`).
 
 Chaque rôle Ansible a un fichier `verify.yml` qui contrôle le résultat sans
 rien modifier. Relancer un playbook sans qu'il change rien (`changed=0`)
@@ -71,13 +71,15 @@ voient.
   [`seg-siem`],   [Isolé], [SIEM01 ↔ OVS (`seg-siem`)],         [20],
 )
 
-Les segments sont déclarés en une seule ressource OpenTofu
-(`2-lab/network.tf`) :
+Le réseau `nat` est un réseau NAT de libvirt : l'hôte en est la
+passerelle (`192.168.206.1`) et le serveur DHCP, et traduit les adresses
+des VM derrière la sienne. Les segments sont déclarés en une seule
+ressource OpenTofu (`infra/2-network/tofu/network.tf`), à partir de la
+table des ports d'OVS (segment et adresse MAC de sa carte) :
 
 ```hcl
 resource "libvirt_network" "segment" {
-  for_each  = toset(["seg-trunk", "seg-admin", "seg-dc", "seg-fs", "seg-cli",
-                     "seg-backup", "seg-siem"])
+  for_each  = local.ovs_ports       # seg-trunk, seg-admin, seg-dc…
   name      = each.key
   autostart = true
   bridge    = { name = each.key }   # pas d'adresse, pas de DHCP : un simple câble
@@ -90,7 +92,8 @@ est reconstruite : les fichiers `.link` d'OVS, qui nomment ses cartes
 d'après leur MAC, restent valables.
 
 Ordre de création :
-+ `tofu apply` dans `2-lab/` : réseaux, puis VM ;
++ OpenTofu : réseaux, pool de disques et VM OVS
+  (`mise run network:apply`), puis les autres VM ;
 + *installation des systèmes* :
   - les VM Debian (ADMIN01, OVS, SIEM01) démarrent sur l'image cloud de
     Debian~13, configurée par cloud-init (nom, adresses, clé SSH) ;
@@ -107,7 +110,7 @@ Ordre de création :
 vers Internet, trois VM Debian gardent une carte sur le réseau `nat` :
 - *ADMIN01* (`192.168.206.10`) : installation des paquets, et accès depuis
   le poste de l'administrateur ;
-- *OVS* (adresse DHCP) : premier passage d'`ovs.yml`, qui crée justement
+- *OVS* (`192.168.206.2`) : premier passage de `network.yml`, qui crée justement
   l'interface `mgmt` par laquelle OVS est administré ensuite ;
 - *SIEM01* (`192.168.206.30`) : téléchargement de Wazuh.
 
@@ -152,8 +155,8 @@ Name=seg-admin
   les ajoute au pont sans les activer, et une carte désactivée ne
   transporte rien.
 
-Le tableau des cartes est dans `ansible/host_vars/ovs.yml` ; le rôle `ovs`
-en déduit les fichiers `.link` et les ports :
+Le tableau des cartes est dans `infra/2-network/ansible/group_vars/all.yml` ;
+le rôle `ovs` en déduit les fichiers `.link` et les ports :
 
 ```yaml
 ovs_cards:
@@ -166,16 +169,9 @@ ovs_cards:
   - { link: seg-backup, mac: "02:50:00:00:01:40", vlan: 40 } # BACKUP01
 ```
 
-```yaml
-- name: Add one port per card, with its VLAN
-  openvswitch.openvswitch.openvswitch_port:
-    bridge: br0
-    port: "{{ item.link }}"
-    tag: "{{ item.vlan | default(omit) }}"
-  loop: "{{ ovs_cards }}"
-```
-
-Ce qui équivaut à :
+Pour chaque port, le rôle lit son VLAN et ne lance `ovs-vsctl` que si le
+port manque ou n'est pas dans le bon VLAN : relancé sur un OVS déjà
+configuré, il ne change rien. Les commandes appliquées équivalent à :
 
 ```bash
 ovs-vsctl add-br br0
@@ -193,9 +189,13 @@ L'interface `mgmt` reçoit l'adresse `10.50.10.2/24` (fichier
 systemd-networkd), avec une route vers `10.50.0.0/16` par pfSense
 (`10.50.10.1`).
 
-Contrôle (`verify.yml` du rôle `ovs`) : chaque carte est un port de `br0`
-avec son VLAN, le trunk n'en a pas, `mgmt` est dans le VLAN~10 avec son
-adresse. Vérifié aussi après un redémarrage de la VM.
+Contrôle (`verify.yml` du rôle `ovs`) : chaque carte est un port actif de
+`br0` avec son VLAN, le trunk n'en a pas, `mgmt` est un port interne du
+VLAN~10 avec son adresse. Vérifié aussi après un redémarrage de la VM. Le même playbook
+contrôle les réseaux sur l'hôte : tous actifs et démarrés avec lui, `nat`
+en NAT, aucune adresse de l'hôte sur les segments.
+
+#preuve("network-verify.txt", [Contrôles des réseaux libvirt et d'Open vSwitch])
 
 #capture("m3-03-libvirt-ovs-cartes.png", [Cartes réseau d'OVS])
 #capture("m3-04-ovs-vsctl-show.png", [Configuration d'OVS])

@@ -1,0 +1,24 @@
+- name: Configure Open vSwitch
+  hosts: ovs
+  become: true
+  roles:
+    - ovs
+
+# Second play: the handlers (reboot, networkd) have run
+- name: Check the lab networks
+  hosts: lab-vm-host
+  tags: [verify]
+  tasks:
+    - name: Check the libvirt networks
+      ansible.builtin.include_role:
+        name: networks
+        tasks_from: verify
+
+- name: Check Open vSwitch
+  hosts: ovs
+  tags: [verify]
+  tasks:
+    - name: Check Open vSwitch
+      ansible.builtin.include_role:
+        name: ovs
+        tasks_from: verify

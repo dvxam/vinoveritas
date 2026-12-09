@@ -28,7 +28,7 @@ dir = "infra/1-host/tofu"
 run = ["tofu init -input=false", "tofu apply"]
 
 [tasks."host:ansible"]
-description = "Step 1: configure the host VM (libvirt, Cockpit)"
+description = "Step 1: configure the host VM (libvirt, base images, Cockpit)"
 dir = "infra/1-host/ansible"
 run = "ansible-playbook host.yml"
 
@@ -52,6 +52,46 @@ exit $status
 [tasks."host:forget-key"]
 description = "Step 1: forget the host key of the VM, after re-creating it"
 run = "ssh-keygen -R lab-vm-host"
+
+[tasks."network:plan"]
+description = "Step 2: show what tofu would change in libvirt"
+dir = "infra/2-network/tofu"
+run = ["tofu init -input=false", "tofu plan"]
+
+[tasks."network:apply"]
+description = "Step 2: create or update the libvirt networks and the OVS VM"
+dir = "infra/2-network/tofu"
+run = ["tofu init -input=false", "tofu apply"]
+
+[tasks."network:ansible"]
+description = "Step 2: configure Open vSwitch in the OVS VM"
+dir = "infra/2-network/ansible"
+run = "ansible-playbook network.yml"
+
+[tasks."network:verify"]
+description = "Step 2: read-only checks of the libvirt networks and of Open vSwitch"
+dir = "infra/2-network/ansible"
+run = "ansible-playbook network.yml --tags verify"
+
+[tasks."network:proof"]
+description = "Step 2: run the network checks and save their output as a report proof"
+dir = "infra/2-network/ansible"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+proof={{config_root}}/doc/preuves/network-verify.txt
+ansible-playbook network.yml --tags verify > "$proof" 2>&1
+status=$?
+cat "$proof"
+exit $status
+'''
+
+[tasks."network:ssh"]
+description = "Step 2: SSH to the OVS VM, through the host VM"
+run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"'{{config_root}}/infra/bin/lab-ssh' -W %h:%p lab-vm-host\" 192.168.206.2"
+
+[tasks."network:forget-key"]
+description = "Step 2: forget the host key of the OVS VM, after re-creating it"
+run = "ssh-keygen -R 192.168.206.2"
 
 [tasks.ssh]
 description = "SSH to the host VM through IAP"

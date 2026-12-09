@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Match]
+Name={{ ovs_cards | map(attribute='link') | join(' ') }}
+
+[Network]
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+
+[Link]
+RequiredForOnline=no

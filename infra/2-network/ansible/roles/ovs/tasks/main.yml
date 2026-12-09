@@ -1,0 +1,78 @@
+- name: Install Open vSwitch
+  ansible.builtin.apt:
+    name: openvswitch-switch
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Start Open vSwitch at boot
+  ansible.builtin.systemd_service:
+    name: openvswitch-switch
+    enabled: true
+    state: started
+
+# Without it, the cards are named after their PCI slot (enp2s0...), which says nothing about
+# the machine behind each port. Applied by udev at boot only.
+- name: Name each card after its segment
+  ansible.builtin.template:
+    src: link.j2
+    dest: /etc/systemd/network/10-{{ item.link }}.link
+    mode: "0644"
+  loop: "{{ ovs_cards }}"
+  loop_control:
+    label: "{{ item.link }}"
+  notify: Reboot
+
+# ovs-vsctl rather than the openvswitch.openvswitch collection, no longer maintained (out of Ansible 12)
+- name: Read the bridge
+  ansible.builtin.command: ovs-vsctl br-exists br0
+  register: ovs_bridge
+  changed_when: false
+  failed_when: ovs_bridge.rc not in [0, 2]
+
+- name: Create the bridge
+  ansible.builtin.command: ovs-vsctl add-br br0
+  when: ovs_bridge.rc == 2
+  changed_when: true
+
+- name: Read the ports of br0
+  ansible.builtin.command: ovs-vsctl list-ports br0
+  register: ovs_ports
+  changed_when: false
+
+# Empty for a missing port, [] for a port without tag
+- name: Read the VLAN tag of each port
+  ansible.builtin.command: ovs-vsctl --if-exists get Port {{ item.link }} tag
+  loop: "{{ ovs_all_ports }}"
+  loop_control:
+    label: "{{ item.link }}"
+  register: ovs_tags
+  changed_when: false
+
+- name: Add the missing ports, and set their VLAN
+  ansible.builtin.command: >-
+    ovs-vsctl --may-exist add-port br0 {{ item.item.link }}
+    -- {{ ('set Port ' ~ item.item.link ~ ' tag=' ~ item.item.vlan) if item.item.vlan is defined else ('clear Port ' ~ item.item.link ~ ' tag') }}
+    {{ ('-- set Interface ' ~ item.item.link ~ ' type=internal') if item.item.internal | default(false) else '' }}
+  loop: "{{ ovs_tags.results }}"
+  loop_control:
+    label: "{{ item.item.link }}"
+  when: >-
+    item.item.link not in ovs_ports.stdout_lines
+    or item.stdout != (item.item.vlan | default('[]') | string)
+  changed_when: true
+
+# OVS adds the cards to br0 without bringing them up, and a card that is down carries nothing
+- name: Bring the segment cards up, without address
+  ansible.builtin.template:
+    src: ports.network.j2
+    dest: /etc/systemd/network/10-ports.network
+    mode: "0644"
+  notify: Restart networkd
+
+# The OVS database keeps the bridge and ports across reboots, not the address
+- name: Give the management port its address
+  ansible.builtin.template:
+    src: mgmt.network.j2
+    dest: /etc/systemd/network/10-mgmt.network
+    mode: "0644"
+  notify: Restart networkd

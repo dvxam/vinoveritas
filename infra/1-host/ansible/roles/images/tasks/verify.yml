@@ -1,0 +1,15 @@
+- name: Read the base images
+  ansible.builtin.stat:
+    path: "{{ images_dir }}/{{ item.name }}"
+    get_checksum: false
+  loop: "{{ images_list }}"
+  register: images_files
+
+- name: Every base image is present
+  ansible.builtin.assert:
+    that: item.stat.exists and item.stat.size > 0
+    fail_msg: "{{ item.item.name }} missing from {{ images_dir }}"
+    quiet: true
+  loop: "{{ images_files.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"

@@ -1,0 +1,25 @@
+- name: Create the base images directory
+  ansible.builtin.file:
+    path: "{{ images_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Look for the base images
+  ansible.builtin.stat:
+    path: "{{ images_dir }}/{{ item.name }}"
+    get_checksum: false
+  loop: "{{ images_list }}"
+  register: images_present
+
+# Downloaded once, never replaced: the VM disks use the image as backing file, and a newer
+# "latest" image under them would corrupt them. The checksum is only checked at download.
+- name: Download the missing base images
+  ansible.builtin.get_url:
+    url: "{{ item.item.url }}"
+    checksum: "{{ item.item.checksum }}"
+    dest: "{{ images_dir }}/{{ item.item.name }}"
+    mode: "0644"
+  loop: "{{ images_present.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: not item.stat.exists

@@ -1,0 +1,67 @@
+- name: Read the ports of br0
+  ansible.builtin.command: ovs-vsctl list-ports br0
+  register: ovs_ports
+  changed_when: false
+
+- name: Every card and the management port are ports of br0
+  ansible.builtin.assert:
+    that: item in ovs_ports.stdout_lines
+    fail_msg: "{{ item }} is not a port of br0"
+    quiet: true
+  loop: "{{ ovs_all_ports | map(attribute='link') }}"
+
+# ovs-vsctl prints [] for a port without tag: the trunk towards pfSense
+- name: Read the VLAN tag of each port
+  ansible.builtin.command: ovs-vsctl get Port {{ item.link }} tag
+  loop: "{{ ovs_all_ports }}"
+  loop_control:
+    label: "{{ item.link }}"
+  register: ovs_tags
+  changed_when: false
+
+- name: Each access port is on its VLAN, and the trunk on none
+  ansible.builtin.assert:
+    that: item.stdout == (item.item.vlan | default('[]') | string)
+    fail_msg: "{{ item.item.link }}: tag {{ item.stdout }}, expected {{ item.item.vlan | default('[]') }}"
+    quiet: true
+  loop: "{{ ovs_tags.results }}"
+  loop_control:
+    label: "{{ item.item.link }}"
+
+- name: Read the state of the segment cards
+  ansible.builtin.command: cat /sys/class/net/{{ item.link }}/operstate
+  loop: "{{ ovs_cards }}"
+  loop_control:
+    label: "{{ item.link }}"
+  register: ovs_operstate
+  changed_when: false
+
+- name: Every segment card is up
+  ansible.builtin.assert:
+    that: item.stdout == 'up'
+    fail_msg: "{{ item.item.link }} is {{ item.stdout }}"
+    quiet: true
+  loop: "{{ ovs_operstate.results }}"
+  loop_control:
+    label: "{{ item.item.link }}"
+
+- name: Read the type of the management port
+  ansible.builtin.command: ovs-vsctl get Interface mgmt type
+  register: ovs_mgmt_type
+  changed_when: false
+
+- name: The management port is internal to the bridge
+  ansible.builtin.assert:
+    that: ovs_mgmt_type.stdout == 'internal'
+    quiet: true
+
+- name: Read the address of the management port
+  ansible.builtin.command: ip -brief address show dev mgmt
+  register: ovs_mgmt_address
+  changed_when: false
+
+- name: The management port has its address
+  ansible.builtin.assert:
+    that: ovs_mgmt.address in ovs_mgmt_address.stdout.split()
+    fail_msg: "{{ ovs_mgmt_address.stdout }}"
+    quiet: true
