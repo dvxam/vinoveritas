@@ -49,6 +49,11 @@ cat "$proof"
 exit $status
 '''
 
+# Each tofu apply shows its plan and waits for "yes": the stop point to review it
+[tasks."host:up"]
+description = "Step 1: apply, configure, then check and save the proof"
+run = [{ task = "host:apply" }, { task = "host:ansible" }, { task = "host:proof" }]
+
 [tasks."host:forget-key"]
 description = "Step 1: forget the host key of the VM, after re-creating it"
 run = "ssh-keygen -R lab-vm-host"
@@ -85,6 +90,10 @@ cat "$proof"
 exit $status
 '''
 
+[tasks."network:up"]
+description = "Step 2: apply, configure, then check and save the proof"
+run = [{ task = "network:apply" }, { task = "network:ansible" }, { task = "network:proof" }]
+
 [tasks."network:ssh"]
 description = "Step 2: SSH to the OVS VM, through the host VM"
 run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"'{{config_root}}/infra/bin/lab-ssh' -W %h:%p lab-vm-host\" 192.168.206.2"
@@ -92,6 +101,14 @@ run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand
 [tasks."network:forget-key"]
 description = "Step 2: forget the host key of the OVS VM, after re-creating it"
 run = "ssh-keygen -R 192.168.206.2"
+
+[tasks."lab:up"]
+description = "Every step in order, stopping at the first failure"
+run = [{ task = "host:up" }, { task = "network:up" }]
+
+[tasks."lab:proof"]
+description = "Run the checks of every step and save their output as report proofs"
+run = [{ task = "host:proof" }, { task = "network:proof" }]
 
 [tasks.ssh]
 description = "SSH to the host VM through IAP"

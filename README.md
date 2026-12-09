@@ -108,14 +108,18 @@ mise tasks
 | `mise run host:ansible` | Étape 1, Ansible : configure la VM hôte (libvirt, Cockpit) |
 | `mise run host:proof` | Étape 1 : contrôles, sortie enregistrée comme preuve du rapport |
 | `mise run host:verify` | Étape 1 : contrôles en lecture seule |
+| `mise run host:up` | Étape 1 : `host:apply`, `host:ansible` puis `host:proof`, dans l'ordre |
 | `mise run host:forget-key` | Étape 1 : oublie la clé d'hôte SSH de la VM, après l'avoir recréée |
 | `mise run network:plan` | Étape 2, OpenTofu : ce qui changerait dans libvirt |
 | `mise run network:apply` | Étape 2, OpenTofu : crée ou met à jour les réseaux, le pool et la VM OVS |
 | `mise run network:ansible` | Étape 2, Ansible : configure Open vSwitch dans la VM OVS |
 | `mise run network:proof` | Étape 2 : contrôles, sortie enregistrée comme preuve du rapport |
 | `mise run network:verify` | Étape 2 : contrôles en lecture seule |
+| `mise run network:up` | Étape 2 : `network:apply`, `network:ansible` puis `network:proof`, dans l'ordre |
 | `mise run network:ssh` | Étape 2 : SSH sur la VM OVS, en rebond sur l'hôte |
 | `mise run network:forget-key` | Étape 2 : oublie la clé d'hôte SSH de la VM OVS, après l'avoir recréée |
+| `mise run lab:up` | Toutes les étapes dans l'ordre (`host:up` puis `network:up`) |
+| `mise run lab:proof` | Contrôles de toutes les étapes, sorties enregistrées comme preuves (`host:proof` puis `network:proof`) |
 | `mise run ssh` | SSH sur la VM hôte (avec une commande en argument : la lance sur la VM) |
 | `mise run cockpit` | Tunnel vers Cockpit |
 | `mise run start`, `mise run stop` | Démarre ou arrête la VM hôte |
@@ -162,7 +166,7 @@ Typst ne sait pas tester si un fichier existe : `report:index` liste `report/cap
 mise run host:proof
 ```
 
-Elle lance les mêmes contrôles que `host:verify` et écrit leur sortie dans `report/preuves/host-verify.txt`, à committer. De même pour l'étape 2, `mise run network:proof` écrit `report/preuves/network-verify.txt`.
+Elle lance les mêmes contrôles que `host:verify` et écrit leur sortie dans `report/preuves/host-verify.txt`, à committer. De même pour l'étape 2, `mise run network:proof` écrit `report/preuves/network-verify.txt`. `mise run lab:proof` les régénère toutes, étape par étape.
 
 ## Versions et changelog
 
@@ -237,6 +241,14 @@ Committer le fichier `.terraform.lock.hcl` de `infra/2-network/tofu/`, puis conf
 ```bash
 mise run network:ansible
 ```
+
+Ensuite, pour tout relancer d'un coup :
+
+```bash
+mise run lab:up
+```
+
+Les étapes s'enchaînent dans l'ordre et s'arrêtent à la première erreur. Chaque `tofu apply` affiche son plan et attend `yes` : c'est le moment de le relire (toute autre réponse arrête la chaîne). Les contrôles de chaque étape tournent à la fin de celle-ci et réécrivent ses preuves dans `report/preuves/`. `mise run host:up` ou `mise run network:up` relancent une seule étape.
 
 ## Cockpit
 
