@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/dvxam/vinoveritas/compare/v1.0.0...v1.1.0) (2026-12-09)
+
+### Features
+
+* **network:** add step 2, libvirt networks and Open vSwitch VM ([#7](https://github.com/dvxam/vinoveritas/issues/7)) ([44fbcec](https://github.com/dvxam/vinoveritas/commit/44fbcec060611b30451abffb55b3e2c431e74ff9))
+
 ## 1.0.0 (2026-12-09)
 
 ### Features
