@@ -17,13 +17,15 @@
     label: "{{ item.item }}"
 
 - name: Read the forward mode of the nat network
-  ansible.builtin.command: virsh --connect qemu:///system net-dumpxml nat --xpath string(/network/forward/@mode)
+  # --xpath only selects nodes (no string()): it prints the attribute as mode="nat"
+  ansible.builtin.command: virsh --connect qemu:///system net-dumpxml nat --xpath /network/forward/@mode
   register: networks_nat_mode
   changed_when: false
 
 - name: The nat network is NATed
   ansible.builtin.assert:
-    that: networks_nat_mode.stdout == 'nat'
+    that: networks_nat_mode.stdout | trim == 'mode="nat"'
+    fail_msg: "{{ networks_nat_mode.stdout | trim }}"
     quiet: true
 
 - name: Read the addresses of the segment bridges
