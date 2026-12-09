@@ -1,47 +1,63 @@
 name: Release
 
-# release-please keeps a release pull request up to date on the default branch,
-# from the Conventional Commits merged into it: next semver version and CHANGELOG.md.
-# Merging that pull request tags the version, creates the GitHub release and
-# attaches the report to it.
+# On every merge into main: compute the next version from the Conventional
+# Commits, tag vX.Y.Z, update CHANGELOG.md on main and publish a GitHub release
+# with the report attached (configuration: .releaserc.json).
 on:
   push:
+    branches: [main]
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  release-please:
-    if: github.ref_name == github.event.repository.default_branch
+  release:
+    name: Release
     runs-on: ubuntu-latest
-    outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
-    steps:
-      - uses: googleapis/release-please-action@v4
-        id: release
-
-  report:
-    needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    timeout-minutes: 15
+    concurrency:
+      group: release
+      cancel-in-progress: false
     permissions:
-      contents: read
-    uses: ./.github/workflows/doc.yml
-
-  attach-report:
-    needs: [release-please, report]
-    runs-on: ubuntu-latest
+      contents: write
+      issues: write
+      pull-requests: write
+    env:
+      # Only typst and pandoc are needed: do not install the infra tools
+      MISE_TASK_RUN_AUTO_INSTALL: "false"
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/checkout@v5
         with:
-          name: rapport
+          fetch-depth: 0
 
-      - name: Attach the report to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.release-please.outputs.tag_name }}
+      - uses: jdx/mise-action@v3
+        with:
+          install_args: typst pandoc
+
+      - name: Cache the Typst packages (cetz)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/typst/packages
+          key: typst-packages-${{ hashFiles('doc/**/*.typ') }}
+          restore-keys: typst-packages-
+
+      - name: Build the report attached to the release
         run: |
-          mv rapport.pdf "rapport-$TAG.pdf"
-          mv rapport.md "rapport-$TAG.md"
-          gh release upload "$TAG" "rapport-$TAG.pdf" "rapport-$TAG.md" --repo "$GITHUB_REPOSITORY"
+          mise run doc:pdf
+          mise run doc:md
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # Commits pushed with GITHUB_TOKEN do not trigger workflows again
+      - name: Semantic release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          npx --yes
+          -p semantic-release@24
+          -p @semantic-release/changelog@6
+          -p @semantic-release/git@10
+          -p conventional-changelog-conventionalcommits@8
+          semantic-release
