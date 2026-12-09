@@ -10,7 +10,7 @@ all:
       ansible_host: "{{ lookup('ansible.builtin.env', 'DC01_WINRM_HOST') | default('127.0.0.1', true) }}"
       ansible_port: "{{ lookup('ansible.builtin.env', 'DC01_WINRM_PORT') | default(15986, true) | int }}"
       ansible_user: Administrator
-      ansible_password: "{{ lookup('ansible.builtin.file', dc01_admin_password_file, errors='ignore') | default('', true) | trim }}"
+      ansible_password: "{{ lookup('ansible.builtin.env', 'DC01_ADMIN_PASSWORD') }}"
       ansible_connection: winrm
       ansible_winrm_transport: ntlm
       ansible_winrm_scheme: https

@@ -12,6 +12,8 @@ CLOUDSDK_CORE_PROJECT = "vinoveritas-1312"
 CLOUDSDK_COMPUTE_ZONE = "europe-west9-a"
 # SSH options to the host VM through IAP, also read by the Ansible inventory
 LAB_SSH_ARGS = "{{vars.ssh_args}}"
+# Avoids macOS Objective-C fork() SIGABRT ("A worker was found in a dead state") in Ansible + pywinrm
+OBJC_DISABLE_INITIALIZE_FORK_SAFETY = "YES"
 
 # accept-new: IAP already authenticates the instance, and a re-created VM has a new host key
 [vars]

@@ -18,9 +18,3 @@ ips:
   fs01: 10.50.20.20
   siem01: 10.50.20.30
   backup01: 10.50.40.10
-
-# Local secret files (ignored by Git)
-dc01_secrets_dir: "{{ inventory_dir }}/secrets"
-dc01_admin_password_file: "{{ dc01_secrets_dir }}/dc01-admin-password"
-dc01_dsrm_password_file: "{{ dc01_secrets_dir }}/dc01-dsrm-password"
-ad_users_secrets_dir: "{{ dc01_secrets_dir }}/ad-users"
