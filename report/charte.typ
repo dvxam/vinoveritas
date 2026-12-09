@@ -60,7 +60,11 @@
   context counter(heading).display(it.numbering)
 }
 
-#let mise-en-page(infos, corps) = {
+#let mise-en-page(infos, corps) = context if target() == "html" {
+  set figure(supplement: [Fig.])
+  set figure.caption(separator: [. ])
+  corps
+} else {
   set page(
     paper: "a4",
     margin: (x: 2.5cm, top: 2.7cm, bottom: 2.5cm),
@@ -124,25 +128,34 @@
   corps
 }
 
-#let page-titre(infos) = page(header: none, footer: none, margin: (left: 3.2cm, right: 2.5cm, y: 3cm), {
-  set par(justify: false)
-  place(left + top, dx: -1.2cm, dy: -3cm, rect(width: 4pt, height: 297mm, fill: marine, stroke: none))
-  set text(fill: marine)
-  text(size: 12pt, weight: "bold", smallcaps(infos.etablissement))
-  linebreak()
-  text(size: 11pt, fill: gris, [Module : #infos.module])
-  v(1fr)
-  text(size: 10pt, tracking: 0.12em, fill: accent, smallcaps[Rapport de TP])
-  v(0.2em)
-  text(size: 28pt, weight: "bold", infos.titre)
-  v(0.5em)
-  text(size: 14pt, style: "italic", fill: gris, infos.sous-titre)
-  v(1fr)
-  line(length: 100%, stroke: 0.5pt + gris)
-  v(0.5em)
-  grid(
-    columns: (1fr, 1fr, 1fr),
-    ..(([Étudiant], infos.etudiant), ([Formateur], infos.formateur), ([Date], infos.date))
-      .map(((l, v)) => [#text(size: 9pt, fill: gris, smallcaps(l)) \ #v]),
-  )
-})
+#let page-titre(infos) = context if target() == "html" {
+  html.elem("header", attrs: (class: "vv-report-meta"), {
+    html.elem("p", attrs: (class: "vv-meta-school"), [#infos.etablissement — Module : #infos.module])
+    html.elem("p", attrs: (class: "vv-meta-title"), infos.titre)
+    html.elem("p", attrs: (class: "vv-meta-subtitle"), infos.sous-titre)
+    html.elem("p", attrs: (class: "vv-meta-authors"), [Étudiant : #infos.etudiant · Formateur : #infos.formateur · Date : #infos.date])
+  })
+} else {
+  page(header: none, footer: none, margin: (left: 3.2cm, right: 2.5cm, y: 3cm), {
+    set par(justify: false)
+    place(left + top, dx: -1.2cm, dy: -3cm, rect(width: 4pt, height: 297mm, fill: marine, stroke: none))
+    set text(fill: marine)
+    text(size: 12pt, weight: "bold", smallcaps(infos.etablissement))
+    linebreak()
+    text(size: 11pt, fill: gris, [Module : #infos.module])
+    v(1fr)
+    text(size: 10pt, tracking: 0.12em, fill: accent, smallcaps[Rapport de TP])
+    v(0.2em)
+    text(size: 28pt, weight: "bold", infos.titre)
+    v(0.5em)
+    text(size: 14pt, style: "italic", fill: gris, infos.sous-titre)
+    v(1fr)
+    line(length: 100%, stroke: 0.5pt + gris)
+    v(0.5em)
+    grid(
+      columns: (1fr, 1fr, 1fr),
+      ..(([Étudiant], infos.etudiant), ([Formateur], infos.formateur), ([Date], infos.date))
+        .map(((l, v)) => [#text(size: 9pt, fill: gris, smallcaps(l)) \ #v]),
+    )
+  })
+}

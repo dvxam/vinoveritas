@@ -136,6 +136,10 @@
     let s = v * i
     if s >= 9 { risque-critique } else if s >= 6 { risque-eleve } else if s >= 3 { risque-moyen } else { risque-faible }
   }
+  let classe-case(v, i) = {
+    let s = v * i
+    if s >= 9 { "vv-critique" } else if s >= 6 { "vv-eleve" } else if s >= 3 { "vv-moyen" } else { "vv-faible" }
+  }
   let nb(pred) = risques.filter(pred).len()
   let critiques = nb(r => r.v * r.i >= 9)
   let eleves    = nb(r => r.v * r.i >= 6 and r.v * r.i < 9)
@@ -148,35 +152,55 @@
     lignes.push(table.cell(align: left + horizon)[*#libelles-v.at(str(v))*])
     for i in (1, 2, 3, 4) {
       let ids = risques.filter(r => r.v == v and r.i == i).map(r => r.id)
+      let contenu = if ids.len() == 0 [—] else [*#ids.join(", ")*]
       lignes.push(table.cell(
         fill: fond-case(v, i),
         align: center + horizon,
-        if ids.len() == 0 [—] else [*#ids.join(", ")*],
+        badge-html("vv-heatmap " + classe-case(v, i), contenu),
       ))
     }
   }
 
-  block(breakable: false, {
-    set text(size: petit)
-    table(
-      columns: (3.2cm, 1fr, 1fr, 1fr, 1fr),
-      inset: 6pt,
-      stroke: 0.4pt + charte.gris,
-      align: center + horizon,
-      table.header(
-        [*Vraisemblance \\ Impact*],
-        [*1 — Mineur*], [*2 — Modéré*], [*3 — Grave*], [*4 — Critique*],
-      ),
-      ..lignes,
-    )
-    v(0.3em)
-    align(center, text(size: tres-petit)[
-      #box(fill: risque-critique, inset: (x: 5pt, y: 2pt), radius: 2pt)[*#critiques critiques*] #h(0.6em)
-      #box(fill: risque-eleve, inset: (x: 5pt, y: 2pt), radius: 2pt)[*#eleves élevés*] #h(0.6em)
-      #box(fill: risque-moyen, inset: (x: 5pt, y: 2pt), radius: 2pt)[*#moyens moyens*] #h(0.6em)
-      #box(fill: risque-faible, inset: (x: 5pt, y: 2pt), radius: 2pt)[*#faibles faible*]
-    ])
-  })
+  context if target() == "html" {
+    html.elem("div", attrs: (class: "vv-risk-map"), {
+      table(
+        columns: (3.2cm, 1fr, 1fr, 1fr, 1fr),
+        table.header(
+          [*Vraisemblance \\ Impact*],
+          [*1 — Mineur*], [*2 — Modéré*], [*3 — Grave*], [*4 — Critique*],
+        ),
+        ..lignes,
+      )
+      html.elem("div", attrs: (class: "vv-risk-legend"), {
+        html.elem("span", attrs: (class: "vv-badge vv-critique"), [*#critiques critiques*])
+        html.elem("span", attrs: (class: "vv-badge vv-eleve"), [*#eleves élevés*])
+        html.elem("span", attrs: (class: "vv-badge vv-moyen"), [*#moyens moyens*])
+        html.elem("span", attrs: (class: "vv-badge vv-faible"), [*#faibles faible*])
+      })
+    })
+  } else {
+    block(breakable: false, {
+      set text(size: petit)
+      table(
+        columns: (3.2cm, 1fr, 1fr, 1fr, 1fr),
+        inset: 6pt,
+        stroke: 0.4pt + charte.gris,
+        align: center + horizon,
+        table.header(
+          [*Vraisemblance \\ Impact*],
+          [*1 — Mineur*], [*2 — Modéré*], [*3 — Grave*], [*4 — Critique*],
+        ),
+        ..lignes,
+      )
+      v(0.3em)
+      align(center, text(size: tres-petit)[
+        #box(fill: risque-critique, inset: (x: 5pt, y: 2pt), radius: 2pt)[*#critiques critiques*] #h(0.6em)
+        #box(fill: risque-eleve, inset: (x: 5pt, y: 2pt), radius: 2pt)[*#eleves élevés*] #h(0.6em)
+        #box(fill: risque-moyen, inset: (x: 5pt, y: 2pt), radius: 2pt)[*#moyens moyens*] #h(0.6em)
+        #box(fill: risque-faible, inset: (x: 5pt, y: 2pt), radius: 2pt)[*#faibles faible*]
+      ])
+    })
+  }
 }
 
 #let barre-avancement(mission: none) = {
@@ -194,18 +218,34 @@
     (a-faire,   rgb("#CFD8DC")),
   ).filter(((n, _)) => n > 0)
 
-  block(breakable: false, {
-    if total > 0 {
-      grid(
-        columns: segments.map(((n, _)) => (n * 1fr)),
-        ..segments.map(((_, couleur)) => rect(width: 100%, height: 7pt, fill: couleur, stroke: none)),
-      )
-      v(0.25em)
-    }
-    text(size: tres-petit, fill: charte.gris)[
-      *#ok / #total* réussis · #a-prouver à prouver · #a-faire à faire · #ko en échec
-    ]
-  })
+  context if target() == "html" {
+    html.elem("div", attrs: (class: "vv-progress"), {
+      if total > 0 {
+        html.elem("div", attrs: (class: "vv-progress-bar"), {
+          if ok > 0 { html.elem("span", attrs: (class: "vv-seg-ok", style: "flex: " + str(ok))) }
+          if a-prouver > 0 { html.elem("span", attrs: (class: "vv-seg-prouver", style: "flex: " + str(a-prouver))) }
+          if ko > 0 { html.elem("span", attrs: (class: "vv-seg-ko", style: "flex: " + str(ko))) }
+          if a-faire > 0 { html.elem("span", attrs: (class: "vv-seg-faire", style: "flex: " + str(a-faire))) }
+        })
+      }
+      html.elem("p", attrs: (class: "vv-progress-label"), [
+        *#ok / #total* réussis · #a-prouver à prouver · #a-faire à faire · #ko en échec
+      ])
+    })
+  } else {
+    block(breakable: false, {
+      if total > 0 {
+        grid(
+          columns: segments.map(((n, _)) => (n * 1fr)),
+          ..segments.map(((_, couleur)) => rect(width: 100%, height: 7pt, fill: couleur, stroke: none)),
+        )
+        v(0.25em)
+      }
+      text(size: tres-petit, fill: charte.gris)[
+        *#ok / #total* réussis · #a-prouver à prouver · #a-faire à faire · #ko en échec
+      ]
+    })
+  }
 }
 
 // ------------------------------------------------------------------

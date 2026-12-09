@@ -113,6 +113,8 @@ jobs:
                       else:
                           parts.append(part)
                   norm = "/".join(parts)
+                  if norm == "rapport/index.md":
+                      return f"[{label}](https://dvxam.github.io/vinoveritas/rapport/)"
                   wiki_name = page_map.get(norm)
                   if not wiki_name:
                       return match.group(0)
@@ -153,8 +155,8 @@ jobs:
               ---
 
               - [Documentation en ligne](https://dvxam.github.io/vinoveritas/)
+              - [Rapport complet en ligne](https://dvxam.github.io/vinoveritas/rapport/)
               - [Rapport complet (PDF)](https://dvxam.github.io/vinoveritas/rapport.pdf)
-              - [Rapport (HTML)](https://dvxam.github.io/vinoveritas/rapport.html)
           """)
           (wiki_dir / "_Sidebar.md").write_text(sidebar, encoding="utf-8")
           PY

@@ -265,20 +265,30 @@ fi
 echo "Toutes les mesures ont au moins un test réussi."
 '''
 
+[tasks."report:html"]
+description = "Report: compile report/build/rapport.html (experimental HTML export)"
+depends = ["report:index"]
+dir = "report"
+run = "typst compile --font-path fonts --features html rapport_tp_windows.typ build/rapport.html"
+
 # Typst has no Markdown export: HTML (experimental), then pandoc
 [tasks."report:md"]
 description = "Report: export report/build/rapport.md (through HTML and pandoc)"
-depends = ["report:index"]
+depends = ["report:html"]
 dir = "report"
-run = [
-  "typst compile --font-path fonts --features html rapport_tp_windows.typ build/rapport.html",
-  "pandoc --from html --to gfm --wrap=none build/rapport.html --output build/rapport.md",
-]
+run = "pandoc --from html --to gfm --wrap=none build/rapport.html --output build/rapport.md"
+
+[tasks."docs:report"]
+description = "Docs: export the Typst report into docs/rapport/ for MkDocs Material"
+depends = ["report:html"]
+run = "python3 report/scripts/export_mkdocs.py"
 
 [tasks."docs:serve"]
 description = "Docs: serve the MkDocs Material site locally with live reload"
+depends = ["docs:report"]
 run = "uvx --with mkdocs-material mkdocs serve"
 
 [tasks."docs:build"]
 description = "Docs: build the MkDocs Material site in strict mode (site/)"
+depends = ["docs:report"]
 run = "uvx --with mkdocs-material mkdocs build --strict"

@@ -15,8 +15,8 @@ Le labo tourne désormais sur **Google Cloud** (projet `vinoveritas-1312`, régi
 Le document de référence (analyse de risques, architecture réseau, durcissement Active Directory, sauvegardes, supervision SIEM et cahier de recette) est compilé automatiquement à chaque mise à jour de `main`.
 
 <div class="vv-report-actions" markdown="1">
-[Télécharger le rapport (PDF)](https://dvxam.github.io/vinoveritas/rapport.pdf){ .md-button .md-button--primary }
-[Consulter la version HTML](https://dvxam.github.io/vinoveritas/rapport.html){ .md-button }
+[Lire le rapport en ligne](rapport/index.md){ .md-button .md-button--primary }
+[Télécharger le rapport (PDF)](https://dvxam.github.io/vinoveritas/rapport.pdf){ .md-button }
 [Voir le dépôt GitHub](https://github.com/dvxam/vinoveritas){ .md-button }
 </div>
 </div>

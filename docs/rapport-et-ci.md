@@ -2,8 +2,8 @@
 
 Le rapport est rédigé en **[Typst](https://typst.app)** dans `report/` : c'est la source unique de vérité. Les fichiers compilés sont placés dans `report/build/` (ignoré par Git).
 
+- [Lire le rapport complet en ligne (MkDocs Material)](rapport/index.md)
 - [Télécharger le dernier rapport PDF](https://dvxam.github.io/vinoveritas/rapport.pdf)
-- [Consulter la version HTML générée par Typst](https://dvxam.github.io/vinoveritas/rapport.html)
 
 ## Organisation et charte graphique
 
@@ -70,7 +70,7 @@ mise run lab:proof
 | Workflow | Déclencheur | Rôle |
 |---|---|---|
 | `.github/workflows/report.yml` | Push / PR sur `report/**` ou `mise.toml`, manuel | Compile `rapport.pdf` et `rapport.md` et les dépose en artefact `rapport` |
-| `.github/workflows/pages.yml` | Push sur `main` (`docs/**`, `mkdocs.yml`, `report/**`, `mise.toml`), manuel | Compile le rapport (PDF + HTML), construit la documentation MkDocs Material (`--strict`) et publie sur GitHub Pages |
+| `.github/workflows/pages.yml` | Push sur `main` (`docs/**`, `mkdocs.yml`, `report/**`, `mise.toml`), manuel | Compile le rapport (PDF + export web MkDocs via `report/scripts/export_mkdocs.py`), construit le site (`--strict`) et publie sur GitHub Pages |
 | `.github/workflows/wiki.yml` | Push sur `main` (`docs/**`), manuel | Synchronise les pages de `docs/` vers le GitHub Wiki (`Home.md`, `_Sidebar.md` et pages associées) |
 | `.github/workflows/pr-title.yml` | Pull request | Vérifie que le titre de PR suit **Conventional Commits** |
 | `.github/workflows/release.yml` | Push sur `main` | Calcule la version semver via `semantic-release`, met à jour `CHANGELOG.md`, crée le tag `vX.Y.Z` et publie la release avec le rapport PDF et Markdown |

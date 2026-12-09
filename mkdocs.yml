@@ -71,6 +71,20 @@ markdown_extensions:
 
 nav:
   - Accueil: index.md
+  - Rapport complet:
+      - Synthèse: rapport/index.md
+      - 1. Contexte: rapport/contexte.md
+      - 2. Mission 1 — Analyse des risques: rapport/mission-1.md
+      - 3. Mission 2 — Architecture: rapport/mission-2.md
+      - 4. Mission 3 — Sécurisation réseau: rapport/mission-3.md
+      - 5. Mission 4 — Active Directory: rapport/mission-4.md
+      - 6. Mission 5 — Serveur de fichiers: rapport/mission-5.md
+      - 7. Mission 6 — Poste client: rapport/mission-6.md
+      - 8. Mission 7 — Journalisation: rapport/mission-7.md
+      - 9. Mission 8 — Audit et validation: rapport/mission-8.md
+      - Annexe A — Configuration (IaC): rapport/annexe-a.md
+      - Annexe B — Contrôles automatisés: rapport/annexe-b.md
+      - Annexe C — Référentiels complets: rapport/annexe-c.md
   - Architecture: architecture.md
   - Labo:
       - Étape 1 — Hôte GCP: labo/etape-1-host.md
