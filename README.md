@@ -126,25 +126,23 @@ Elle lance les mêmes contrôles que `host:verify` et écrit leur sortie dans `d
 
 ## Versions et changelog
 
-Versions en [semver](https://semver.org/lang/fr/), changelog généré par [release-please](https://github.com/googleapis/release-please) (`.github/workflows/release.yml`) à partir des messages de commit, écrits en [Conventional Commits](https://www.conventionalcommits.org/fr/) :
+Versions en [semver](https://semver.org/lang/fr/), tags, `CHANGELOG.md` et releases GitHub produits par [semantic-release](https://semantic-release.gitbook.io/) (`.github/workflows/release.yml`, configuration dans `.releaserc.json`) à partir des messages de commit, écrits en [Conventional Commits](https://www.conventionalcommits.org/fr/) :
 
-| Préfixe | Effet sur la version (avant 1.0.0) | Section du changelog |
-|---|---|---|
-| `feat:` | mineure (0.1.0 → 0.2.0) | Nouveautés |
-| `fix:` | correctif (0.1.0 → 0.1.1) | Corrections |
-| `docs:` | correctif | Rapport et documentation |
-| `feat!:` ou `BREAKING CHANGE:` | mineure tant qu'on est en 0.x, majeure ensuite | — |
-| `ci:`, `chore:`, `refactor:` | aucun | masqués |
+| Préfixe | Effet sur la version |
+|---|---|
+| `feat:` | mineure (1.1.0 → 1.2.0) |
+| `fix:`, `perf:` | correctif (1.1.0 → 1.1.1) |
+| `feat!:` ou `BREAKING CHANGE:` | majeure (1.1.0 → 2.0.0) |
+| `docs:`, `ci:`, `chore:`, `refactor:` | aucun |
 
 Une portée précise ce qui change : `feat(doc): …` pour le rapport, `feat(host): …` pour l'étape 1.
 
 Fonctionnement :
 
-1. Les pull requests sont fusionnées par **squash** : leur titre devient le commit lu par release-please. Le workflow `pr-title.yml` vérifie qu'il suit Conventional Commits.
-2. À chaque fusion sur la branche par défaut, release-please tient à jour une pull request de version : prochain numéro, `CHANGELOG.md`, `version.txt`.
-3. Fusionner cette pull request crée le tag (`v0.1.0`…) et la release GitHub, à laquelle la CI attache le rapport (`rapport-v0.1.0.pdf` et `.md`).
+1. Les pull requests visent `main` et sont fusionnées par **squash** : leur titre devient le commit lu par semantic-release. Le workflow `pr-title.yml` vérifie qu'il suit Conventional Commits.
+2. À chaque fusion dans `main`, si un commit le justifie, semantic-release calcule la version suivante, crée le tag (`v1.0.0`…), ajoute ses notes à `CHANGELOG.md` (commit `chore(release): …` poussé sur `main`) et publie la release GitHub, avec le rapport en pièce jointe (`rapport-v1.0.0.pdf` et `.md`).
 
-Réglages du dépôt, à faire une fois dans *Settings* : *Actions → General → Allow GitHub Actions to create and approve pull requests* (sans quoi release-please ne peut pas ouvrir sa pull request), et dans *General → Pull Requests*, n'autoriser que le *squash merge*, avec le titre de la pull request comme message.
+Réglages du dépôt, à faire une fois dans *Settings* : `main` comme branche par défaut ; dans *General → Pull Requests*, n'autoriser que le *squash merge*, avec le titre de la pull request comme message. Si `main` est protégée, la protection doit laisser GitHub Actions y pousser le commit du changelog.
 
 ## Premier lancement
 
