@@ -51,10 +51,30 @@ flowchart LR
 
 ## Prérequis (Mac)
 
-- [OpenTofu](https://opentofu.org) (version dans `.tool-versions`) et le [SDK gcloud](https://cloud.google.com/sdk/docs/install).
+- [mise](https://mise.jdx.dev) (`brew install mise`, puis l'[activer dans le shell](https://mise.jdx.dev/getting-started.html)). Depuis le dépôt, `mise install` installe les versions d'OpenTofu et d'Ansible fixées dans `mise.toml`.
+- Le [SDK gcloud](https://cloud.google.com/sdk/docs/install), installé à part : SSH par IAP s'en sert aussi hors du dépôt.
 - Un compte Google avec les droits sur le projet (propriétaire, ou au moins administrateur Compute, IAM et Service Usage, et utilisateur de tunnel IAP).
-- [Ansible](https://docs.ansible.com) (`ansible-core` suffit : seuls les modules intégrés servent).
 - Une clé SSH `~/.ssh/id_ed25519.pub` (autre chemin : `ssh_public_key_path` dans `terraform.tfvars`).
+
+## Commandes
+
+Chaque étape se lance par une tâche mise, définie dans `mise.toml`, depuis n'importe quel dossier du dépôt :
+
+```bash
+mise tasks
+```
+
+| Tâche | Ce qu'elle fait |
+|---|---|
+| `mise run host:plan` | Étape 1, OpenTofu : ce qui changerait sur GCP |
+| `mise run host:apply` | Étape 1, OpenTofu : crée ou met à jour la VM hôte |
+| `mise run host:ansible` | Étape 1, Ansible : configure la VM hôte (libvirt, Cockpit) |
+| `mise run host:verify` | Étape 1 : contrôles en lecture seule |
+| `mise run ssh` | SSH sur la VM hôte |
+| `mise run cockpit` | Tunnel vers Cockpit |
+| `mise run start`, `mise run stop` | Démarre ou arrête la VM hôte |
+
+Les arguments en plus vont à la dernière commande de la tâche, par exemple `mise run host:ansible --check --diff`.
 
 ## Premier lancement
 
@@ -83,12 +103,12 @@ gcloud storage buckets update gs://vinoveritas-1312-tofu-state --versioning
 Puis la VM :
 
 ```bash
-cd infra/1-host/tofu && tofu init && tofu apply
+mise run host:apply
 ```
 
 Committer ensuite le fichier `.terraform.lock.hcl` créé par `tofu init`.
 
-Enfin, pour un `ssh lab-vm-host` ordinaire (dont se serviront libvirt et Ansible), ajouter à `~/.ssh/config` le bloc donné par :
+Enfin, pour un `ssh lab-vm-host` ordinaire (dont se serviront libvirt et Ansible), ajouter à `~/.ssh/config` le bloc donné, depuis `infra/1-host/tofu/`, par :
 
 ```bash
 tofu output -raw ssh_config
@@ -97,7 +117,7 @@ tofu output -raw ssh_config
 Puis l'intérieur de la VM (l'inventaire passe lui-même par IAP, sans dépendre de `~/.ssh/config`) :
 
 ```bash
-cd infra/1-host/ansible && ansible-playbook host.yml
+mise run host:ansible
 ```
 
 ## Cockpit
@@ -111,43 +131,31 @@ ssh -t lab-vm-host sudo passwd debian
 Puis, à chaque fois, le tunnel :
 
 ```bash
-ssh -N -L 9090:127.0.0.1:9090 lab-vm-host
+mise run cockpit
 ```
 
 et https://localhost:9090 (certificat auto-signé). Cockpit sert à regarder, ouvrir les consoles, démarrer et arrêter les VM ; les créer ou les modifier reste le travail du code (étapes suivantes), qui défairait des changements faits à la main.
 
 ## Contrôles
 
-Depuis `infra/1-host/tofu/`. Connexion :
+Contrôles en lecture seule de libvirt (KVM présent, `virsh` sans `sudo`) et de Cockpit (écoute sur `127.0.0.1` seulement, répond) :
 
 ```bash
-ssh lab-vm-host
+mise run host:verify
 ```
 
-Sans le bloc dans `~/.ssh/config` : `tofu output -raw ssh_command`.
-
-Pour vérifier que KVM est utilisable dans la VM (`vmx` présent, `/dev/kvm` existe) :
-
-```bash
-eval "$(tofu output -raw kvm_check_command)"
-```
-
-Depuis `infra/1-host/ansible/`, les contrôles en lecture seule de libvirt (KVM présent, `virsh` sans `sudo`) et de Cockpit (écoute sur `127.0.0.1` seulement, répond) :
-
-```bash
-ansible-playbook host.yml --tags verify
-```
+Connexion : `mise run ssh` (sans le bloc dans `~/.ssh/config` : `tofu output -raw ssh_command` depuis `infra/1-host/tofu/`).
 
 ## Coût
 
 La VM est facturée tant qu'elle tourne ; le disque, tout le temps ; Cloud NAT, à l'heure et au volume sortant (téléchargement des ISO Windows). L'arrêter quand on ne travaille pas :
 
 ```bash
-gcloud compute instances stop lab-vm-host --zone europe-west9-a
+mise run stop
 ```
 
 ```bash
-gcloud compute instances start lab-vm-host --zone europe-west9-a
+mise run start
 ```
 
 ## Secrets

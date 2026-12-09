@@ -1,0 +1,39 @@
+[tools]
+opentofu = "1.11.1"
+ansible-core = "2.22.1"
+
+[tasks."host:plan"]
+description = "Step 1: show what tofu would change on GCP"
+dir = "infra/1-host/tofu"
+run = ["tofu init -input=false", "tofu plan"]
+
+[tasks."host:apply"]
+description = "Step 1: create or update the host VM on GCP"
+dir = "infra/1-host/tofu"
+run = ["tofu init -input=false", "tofu apply"]
+
+[tasks."host:ansible"]
+description = "Step 1: configure the host VM (libvirt, Cockpit)"
+dir = "infra/1-host/ansible"
+run = "ansible-playbook host.yml"
+
+[tasks."host:verify"]
+description = "Step 1: read-only checks of the host VM"
+dir = "infra/1-host/ansible"
+run = "ansible-playbook host.yml --tags verify"
+
+[tasks.ssh]
+description = "SSH to the host VM through IAP"
+run = "ssh lab-vm-host"
+
+[tasks.cockpit]
+description = "Tunnel to Cockpit, then open https://localhost:9090"
+run = "ssh -N -L 9090:127.0.0.1:9090 lab-vm-host"
+
+[tasks.start]
+description = "Start the host VM"
+run = "gcloud compute instances start lab-vm-host --project vinoveritas-1312 --zone europe-west9-a"
+
+[tasks.stop]
+description = "Stop the host VM (the disk is still billed)"
+run = "gcloud compute instances stop lab-vm-host --project vinoveritas-1312 --zone europe-west9-a"

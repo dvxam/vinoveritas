@@ -9,6 +9,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS) : l
 - **Labo sur Google Cloud**, projet `vinoveritas-1312`, région `europe-west9`. L'ancien serveur OVH n'est plus utilisé.
 - **OpenTofu** (pas Terraform), état dans le bucket GCS `vinoveritas-1312-tofu-state`, un préfixe par dossier.
 - **Dossiers numérotés** dans l'ordre de lancement (`infra/1-host`, puis les suivants). Dans chaque étape, `tofu/` pour les ressources créées par OpenTofu et `ansible/` pour la configuration à l'intérieur des machines.
+- **mise** : versions des outils (`[tools]`) et commandes de chaque étape (`[tasks]`, nommées `<étape>:<action>`) dans `mise.toml`. Toute nouvelle commande d'étape y est ajoutée, et le README la cite par sa tâche.
 - **Rien de sensible versionné** : `*.tfvars`, état, secrets Ansible restent hors Git.
 - **Accès** : pas d'adresse publique ni de port ouvert sur Internet. SSH par IAP seulement ; le reste (libvirt, Ansible, consoles) passe par ce SSH.
 - **Code peu commenté** : un commentaire seulement quand le code ne dit pas le pourquoi.
