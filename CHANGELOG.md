@@ -1,0 +1,9 @@
+## 1.0.0 (2026-12-09)
+
+### Features
+
+* **doc:** keep only the marine style, with Source Sans 3 ([75d335a](https://github.com/dvxam/vinoveritas/commit/75d335a98bfdc26e32e34a66941b33abb3af5b7c))
+* **doc:** new report styles (bordeaux, marine, bouteille) and styled diagrams ([4d765a8](https://github.com/dvxam/vinoveritas/commit/4d765a8ea4f20d9ae84836b885d062a1662684d3))
+* **doc:** readable doc:check report, marine as default style ([5eac08d](https://github.com/dvxam/vinoveritas/commit/5eac08d40c2f5a61e90063afae65196222230160))
+* **doc:** selectable report style (classique, moderne, editorial) ([6843e3d](https://github.com/dvxam/vinoveritas/commit/6843e3d88fbc1408c816ef5799d4b1535b96b582))
+* **doc:** traceability from data, synthesis, GCP host and lab proofs ([176a7ef](https://github.com/dvxam/vinoveritas/commit/176a7eff18c4a0991e1e3d3029e28b4abb75db7f))
