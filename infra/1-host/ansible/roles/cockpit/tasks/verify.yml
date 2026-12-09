@@ -14,3 +14,18 @@
   ansible.builtin.uri:
     url: https://127.0.0.1:{{ cockpit_port }}/
     validate_certs: false
+
+# Cockpit logs in with the password of debian: SSH must still refuse it
+- name: Read the effective SSH settings
+  ansible.builtin.command: sshd -T
+  become: true
+  register: cockpit_sshd
+  changed_when: false
+
+- name: SSH accepts keys only
+  ansible.builtin.assert:
+    that:
+      - "'passwordauthentication no' in cockpit_sshd.stdout_lines"
+      - "'kbdinteractiveauthentication no' in cockpit_sshd.stdout_lines"
+    fail_msg: SSH still accepts passwords
+    quiet: true

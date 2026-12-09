@@ -65,3 +65,16 @@
     that: ovs_mgmt.address in ovs_mgmt_address.stdout.split()
     fail_msg: "{{ ovs_mgmt_address.stdout }}"
     quiet: true
+
+- name: Read the effective SSH settings
+  ansible.builtin.command: sshd -T
+  register: ovs_sshd
+  changed_when: false
+
+- name: SSH accepts keys only
+  ansible.builtin.assert:
+    that:
+      - "'passwordauthentication no' in ovs_sshd.stdout_lines"
+      - "'kbdinteractiveauthentication no' in ovs_sshd.stdout_lines"
+    fail_msg: SSH still accepts passwords
+    quiet: true

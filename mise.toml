@@ -12,6 +12,8 @@ CLOUDSDK_CORE_PROJECT = "vinoveritas-1312"
 CLOUDSDK_COMPUTE_ZONE = "europe-west9-a"
 # SSH options to the host VM through IAP, also read by the Ansible inventory
 LAB_SSH_ARGS = "{{vars.ssh_args}}"
+# Warning printed by the cryptography library at every Ansible run, and copied into the proofs
+PYTHONWARNINGS = "ignore:DSA is deprecated"
 
 # accept-new: IAP already authenticates the instance, and a re-created VM has a new host key
 [vars]
