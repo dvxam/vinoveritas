@@ -1,0 +1,30 @@
+- name: Configure pfSense
+  hosts: pfsense
+  gather_facts: false
+  pre_tasks:
+    # Launched right after tofu apply, it waits while pfSense is installed at the console (README)
+    - name: Wait for pfSense to accept SSH, after the installation and the bootstrap
+      ansible.builtin.wait_for_connection:
+        timeout: 3600
+        sleep: 10
+  roles:
+    - pfsense
+
+- name: Check the installation media
+  hosts: lab-vm-host
+  tags: [verify]
+  tasks:
+    - name: Check the media
+      ansible.builtin.include_role:
+        name: media
+        tasks_from: verify
+
+- name: Check pfSense
+  hosts: pfsense
+  gather_facts: false
+  tags: [verify]
+  tasks:
+    - name: Check pfSense
+      ansible.builtin.include_role:
+        name: pfsense
+        tasks_from: verify

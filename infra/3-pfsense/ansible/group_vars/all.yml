@@ -1,0 +1,40 @@
+# Addressing plan of the lab (Mission 2). Same values in ../../2-network (OVS) and in the report.
+lab_network: 10.50.0.0/16
+
+# Zones = VLANs on OVS; gateway = pfSense interface in the zone
+zones:
+  admin: { vlan: 10, network: 10.50.10.0/24, gateway: 10.50.10.1 }
+  serveurs: { vlan: 20, network: 10.50.20.0/24, gateway: 10.50.20.1 }
+  postes:
+    vlan: 30
+    network: 10.50.30.0/24
+    gateway: 10.50.30.1
+    dhcp_from: 10.50.30.100
+    dhcp_to: 10.50.30.199
+  sauvegarde: { vlan: 40, network: 10.50.40.0/24, gateway: 10.50.40.1 }
+
+# Fixed addresses of the infrastructure. Workstations get theirs from pfSense's DHCP (POSTES).
+ips:
+  pfsense: 10.50.10.1
+  ovs: 10.50.10.2
+  admin01: 10.50.10.10
+  dc01: 10.50.20.10
+  fs01: 10.50.20.20
+  siem01: 10.50.20.30
+  backup01: 10.50.40.10
+
+# The nat network (the school network): pfSense's WAN takes an address from its DHCP
+nat_network: 192.168.206.0/24
+nat_gateway: 192.168.206.1
+nat_mtu: 1460
+ovs_nat_ip: 192.168.206.2 # temporary card of OVS, the way into the lab (../../2-network/tofu/ovs.tf)
+
+# pfSense's cards (../tofu/pfsense.tf), also read by the bootstrap ISO of the media role.
+# WAN on the nat network, with its MTU: larger frames would not leave the host (GCP network).
+pfsense_wan: { if: em0, mtu: "{{ nat_mtu }}" }
+pfsense_trunk: em1 # 802.1Q trunk towards OVS
+
+# SSH keys allowed on pfSense's admin account: the key of the machine that runs Ansible
+ssh_public_key_path: ~/.ssh/id_ed25519.pub
+pfsense_admin_keys:
+  - "{{ lookup('ansible.builtin.file', ssh_public_key_path | expanduser) }}"

@@ -155,23 +155,41 @@
 )
 
 // ------------------------------------------------------------------
+// Liens vers le dépôt GitHub du projet
+// ------------------------------------------------------------------
+#let depot-github = "https://github.com/dvxam/vinoveritas"
+
+#let gh-fichier(chemin, texte: none) = link(
+  depot-github + "/blob/main/" + chemin,
+  if texte != none { texte } else { raw(chemin) },
+)
+
+#let gh-dossier(chemin, texte: none) = link(
+  depot-github + "/tree/main/" + chemin,
+  if texte != none { texte } else { raw(chemin) },
+)
+
+// ------------------------------------------------------------------
 // Preuves tirées du labo : #preuve("host-verify.txt", [Contrôles de l'hôte])
 //
 // Affiche tel quel report/preuves/<fichier>, la sortie d'une commande
 // enregistrée par une tâche mise (`mise run host:proof`…), sinon un cadre
-// « à compléter ».
+// « à compléter ». La figure est découpable entre pages (charte.typ).
 // ------------------------------------------------------------------
 #let preuve(fichier, legende) = figure(
   if fichier in fichiers.preuves {
     block(
-      width: 100%, inset: 6pt, stroke: 0.4pt,
-      align(left, text(size: tres-petit,
-        raw(read("preuves/" + fichier), block: true))),
+      width: 100%, inset: 6pt, stroke: 0.4pt + charte.gris, breakable: true,
+      {
+        show raw.where(block: true): set text(size: 7pt)
+        show raw.where(block: true): block.with(width: 100%, inset: 0pt, stroke: none)
+        align(left, raw(read("preuves/" + fichier), block: true))
+      },
     )
   } else {
     manquant("preuves/" + fichier)[preuve : #legende]
   },
-  kind: raw,
+  kind: "preuve",
   supplement: [Preuve],
   caption: legende,
 )

@@ -1,0 +1,12 @@
+# Installation media, next to the base images of step 1
+media_dir: /var/lib/libvirt/images/media
+
+# pfSense CE 2.7.2: the last CE release published as an ISO (2.8 only comes through Netgate's
+# online installer). Gzipped. Same name in ../../../tofu/pfsense.tf.
+media_pfsense_iso: pfSense-CE-2.7.2-RELEASE-amd64.iso
+media_pfsense_url: https://atxfiles.netgate.com/mirror/downloads/pfSense-CE-2.7.2-RELEASE-amd64.iso.gz
+media_pfsense_sha256: 883fb7bc64fe548442ed007911341dd34e178449f8156ad65f7381a02b7cd9e4 # of the .gz, from the mirror's .sha256
+
+# Bootstrap ISO: its files, and the ISO built from them
+media_bootstrap_dir: "{{ media_dir }}/pfsense-bootstrap"
+media_bootstrap_iso: "{{ media_dir }}/pfsense-bootstrap.iso"

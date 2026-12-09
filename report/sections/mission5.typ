@@ -105,21 +105,9 @@ Les comptes, eux, sont dans une sous-OU par service
 service : voir la mission~4. Les OU ne donnent aucun droit sur les
 fichiers ; seuls les groupes en donnent.
 
-Les appartenances sont posées en remplaçant la liste entière
-(`members.set`) : la matrice est la seule source. Un service retiré de la
-matrice perd son accès au prochain passage, et un ajout à la main est
-défait.
-
-```yaml
-- name: One read-write group per share
-  microsoft.ad.group:
-    name: "DL_{{ item.name }}_RW"
-    scope: domainlocal
-    path: "OU=Groupes,DC=vinoveritas,DC=local"
-    members:
-      set: "{{ item.rw | map('regex_replace', '^', 'GG_') | list }}"
-  loop: "{{ shares }}"
-```
+Les appartenances des groupes `DL_` sont appliquées en liste complète
+(`members.set`) : la matrice reste la seule source, un ajout manuel est
+annulé au passage suivant.
 
 
 // ------------------------------------------------------------------
@@ -156,17 +144,9 @@ défait.
   total : un utilisateur ne peut pas changer les droits ni prendre
   possession). « Lecture seule » correspond à *Lecture et exécution*.
 
-La matrice est écrite une seule fois, sous forme de données, et lue par les
-deux rôles (groupes sur DC01, partages sur FS01) :
-
-```yaml
-shares:
-  - { name: RH, data: "D1, dossiers du personnel, salaires", rw: [RH] }
-  - { name: Comptabilite, data: "D2, factures, paie, RIB fournisseurs",
-      rw: [Comptabilite], ro: [Direction] }
-  - { name: Logistique, data: "D5, commandes, stocks, livraisons",
-      rw: [Logistique], ro: [Commercial, Direction] }
-```
+La matrice est décrite une seule fois en données et consommée par les deux
+rôles (groupes sur DC01, partages sur FS01 ; extraits en
+#section(<annexe-fichiers>)).
 
 
 // ------------------------------------------------------------------

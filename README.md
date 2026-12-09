@@ -25,6 +25,9 @@ infra/
   2-network/    réseaux du labo
     tofu/       dans libvirt : réseau nat, segments isolés, pool de disques, VM OVS (provider libvirt)
     ansible/    Open vSwitch dans la VM OVS ; contrôles des réseaux sur l'hôte
+  3-pfsense/    pare-feu et routeur du labo
+    tofu/       la VM pfSense dans libvirt (provider libvirt)
+    ansible/    ISO sur l'hôte (installation, amorçage) ; configuration de pfSense (pfsensible.core)
 ```
 
 Chaque étape de `infra/` sépare ce qu'OpenTofu crée (`tofu/`) de ce qu'Ansible configure (`ansible/`). À venir, au fil des étapes : les autres VM du labo.
@@ -86,6 +89,34 @@ flowchart TB
 - **Accès** : OpenTofu pilote libvirt par SSH (`qemu+sshcmd://lab-vm-host/system`), en lançant `infra/bin/lab-ssh`, qui reprend les options IAP de `mise.toml`. Ansible joint la VM OVS par le même chemin, en rebond sur l'hôte (`ProxyCommand`).
 - Les segments et les adresses MAC d'OVS sont écrits deux fois : `tofu/network.tf` (réseaux, cartes) et `ansible/group_vars/all.yml` (ports, avec leur VLAN). Les modifier ensemble.
 
+## pfSense (étape 3)
+
+```mermaid
+flowchart LR
+    mac["Mac<br/>tofu, ansible"]
+
+    subgraph host["lab-vm-host · KVM/libvirt"]
+        nat["réseau nat<br/>(l'école)"]
+        pf["pfSense CE 2.7.2<br/>em0 WAN (DHCP)<br/>em1 trunk : em1.10 à em1.40"]
+        ovs["VM OVS<br/>mgmt 10.50.10.2"]
+    end
+
+    mac -- "IAP, hôte, puis OVS (ProxyCommand)" --> ovs
+    ovs -- "VLAN 10 : SSH 10.50.10.1" --> pf
+    pf -- "WAN, NAT sortant" --- nat
+    pf == "seg-trunk 802.1Q" === ovs
+```
+
+- **VM `pfsense`** (2 vCPU, 2 Gio, disque vide de 16 Gio) : cartes e1000, `em0` sur `nat` (le WAN, en DHCP, comme le réseau de l'école) et `em1` sur `seg-trunk` (MAC `02:50:00:00:00:00` et `:01`). **ACPI et APIC** activés : le provider ne les met pas, et sans eux FreeBSD ne voit aucune carte réseau sur une machine q35.
+- **Supports** (rôle `media`, sur l'hôte, dans `/var/lib/libvirt/images/media/`) : l'ISO de pfSense CE 2.7.2, dernière version CE publiée en ISO, téléchargée par l'hôte (somme SHA-256 vérifiée) puis décompressée ; et un petit **ISO d'amorçage** (label `BOOTSTRAP`) construit avec `xorriso`. Les deux sont branchés sur la VM, qui démarre sur l'ISO d'installation tant que son disque est vide.
+- **Installation à la console** (voir *Premier lancement*), puis une seule commande, dans le shell que propose l'installeur à la fin : `bootstrap.sh` copie directement un `config.xml` minimal dans `/cf/conf/config.xml` (WAN `em0` en DHCP avec MTU 1460, VLAN 10 sur `em1`, interface ADMIN `em1.10` en `10.50.10.1/24` sans DHCP, SSH par clé seule avec la clé du Mac) et désactive l'assistant initial. Les menus de la console (affectation des interfaces, VLAN, adresse, SSH) ne servent donc plus.
+- **Accès d'Ansible** : l'hôte n'a pas d'adresse dans le labo. Ansible passe par la VM OVS (`192.168.206.2`), dont le port `mgmt` est dans le VLAN 10, puis joint pfSense sur son interface ADMIN, comme le veut le flux F13. Compte `admin`, Python de pfSense (`/usr/local/bin/python3.11`).
+- **Configuration** (rôle `pfsense`, collection `pfsensible.core`, installée par mise dans `infra/3-pfsense/ansible/collections/`) : nom, fuseau ; WAN ; VLAN 20, 30, 40 et interfaces SERVEURS, POSTES, SAUVEGARDE (le LAN de l'amorçage est ADMIN) ; **DHCP** sur POSTES (`.100` à `.199`, DNS = DC01) ; **résolveur DNS** sur ADMIN, SERVEURS et SAUVEGARDE ; **NAT sortant** automatique, qui couvre les quatre zones ; journaux vers SIEM01 ; alias et une règle par flux autorisé de la mission 2 (F21 et F22 désactivées) ; règles « allow all » d'usine supprimées, la règle anti-blocage reste.
+- **Mot de passe** de l'interface web : aléatoire, créé au premier lancement dans `infra/3-pfsense/ansible/secrets/pfsense-admin-password` (ignoré par Git). Python 3.13 ne sait pas faire de hash bcrypt sans bibliothèque en plus : c'est le PHP de pfSense qui le calcule.
+- Le plan d'adressage est dans `ansible/group_vars/all.yml`, les données de pfSense (zones, alias, règles) dans `ansible/host_vars/pfsense.yml`.
+
+Une fois pfSense en place, les VM des étapes suivantes peuvent sortir par lui dès leur création (dans la limite des règles), sans lien temporaire sur `nat`.
+
 ## Prérequis (Mac)
 
 - [mise](https://mise.jdx.dev) (`brew install mise`, puis l'[activer dans le shell](https://mise.jdx.dev/getting-started.html)). Depuis le dépôt, `mise install` installe les versions d'OpenTofu et d'Ansible fixées dans `mise.toml`. Ansible passe par uv, lui aussi installé par mise, qui télécharge le Python qu'il faut (3.13 au moins ; celui de macOS est trop ancien) : ni pipx ni Python à installer à part.
@@ -118,8 +149,17 @@ mise tasks
 | `mise run network:up` | Étape 2 : `network:apply`, `network:ansible` puis `network:proof`, dans l'ordre |
 | `mise run network:ssh` | Étape 2 : SSH sur la VM OVS, en rebond sur l'hôte |
 | `mise run network:forget-key` | Étape 2 : oublie la clé d'hôte SSH de la VM OVS, après l'avoir recréée |
-| `mise run lab:up` | Toutes les étapes dans l'ordre (`host:up` puis `network:up`) |
-| `mise run lab:proof` | Contrôles de toutes les étapes, sorties enregistrées comme preuves (`host:proof` puis `network:proof`) |
+| `mise run pfsense:media` | Étape 3, Ansible : télécharge l'ISO de pfSense et construit l'ISO d'amorçage sur l'hôte |
+| `mise run pfsense:plan` | Étape 3, OpenTofu : ce qui changerait dans libvirt |
+| `mise run pfsense:apply` | Étape 3, OpenTofu : crée ou met à jour la VM pfSense |
+| `mise run pfsense:ansible` | Étape 3, Ansible : attend que pfSense soit installé, puis le configure |
+| `mise run pfsense:proof` | Étape 3 : contrôles, sortie enregistrée comme preuve du rapport |
+| `mise run pfsense:verify` | Étape 3 : contrôles en lecture seule |
+| `mise run pfsense:up` | Étape 3 : `pfsense:media`, `pfsense:apply`, `pfsense:ansible` puis `pfsense:proof`, dans l'ordre |
+| `mise run pfsense:ssh` | Étape 3 : SSH sur pfSense (compte `admin`, menu de la console), en rebond sur l'hôte et OVS |
+| `mise run pfsense:forget-key` | Étape 3 : oublie la clé d'hôte SSH de pfSense, après l'avoir recréé |
+| `mise run lab:up` | Toutes les étapes dans l'ordre (`host:up`, `network:up`, `pfsense:up`) |
+| `mise run lab:proof` | Contrôles de toutes les étapes, sorties enregistrées comme preuves (`host:proof`, `network:proof`, `pfsense:proof`) |
 | `mise run ssh` | SSH sur la VM hôte (avec une commande en argument : la lance sur la VM) |
 | `mise run cockpit` | Tunnel vers Cockpit |
 | `mise run start`, `mise run stop` | Démarre ou arrête la VM hôte |
@@ -166,7 +206,7 @@ Typst ne sait pas tester si un fichier existe : `report:index` liste `report/cap
 mise run host:proof
 ```
 
-Elle lance les mêmes contrôles que `host:verify` et écrit leur sortie dans `report/preuves/host-verify.txt`, à committer. De même pour l'étape 2, `mise run network:proof` écrit `report/preuves/network-verify.txt`. `mise run lab:proof` les régénère toutes, étape par étape.
+Elle lance les mêmes contrôles que `host:verify` et écrit leur sortie dans `report/preuves/host-verify.txt`, à committer. De même pour l'étape 2, `mise run network:proof` écrit `report/preuves/network-verify.txt`, et pour l'étape 3, `mise run pfsense:proof` écrit `report/preuves/pfsense-verify.txt`. `mise run lab:proof` les régénère toutes, étape par étape.
 
 ## Versions et changelog
 
@@ -179,7 +219,7 @@ Versions en [semver](https://semver.org/lang/fr/), tags, `CHANGELOG.md` et relea
 | `feat!:` ou `BREAKING CHANGE:` | majeure (1.1.0 → 2.0.0) |
 | `docs:`, `ci:`, `chore:`, `refactor:` | aucun |
 
-Une portée précise ce qui change : `feat(report): …` pour le rapport, `feat(host): …` pour l'étape 1, `feat(network): …` pour l'étape 2.
+Une portée précise ce qui change : `feat(report): …` pour le rapport, `feat(host): …` pour l'étape 1, `feat(network): …` pour l'étape 2, `feat(pfsense): …` pour l'étape 3.
 
 Fonctionnement :
 
@@ -242,6 +282,42 @@ Committer le fichier `.terraform.lock.hcl` de `infra/2-network/tofu/`, puis conf
 mise run network:ansible
 ```
 
+Puis pfSense. D'abord les ISO sur l'hôte (le premier lancement télécharge l'ISO de pfSense, environ 400 Mo), puis la VM :
+
+```bash
+mise run pfsense:media
+```
+
+```bash
+mise run pfsense:apply
+```
+
+Committer le fichier `.terraform.lock.hcl` de `infra/3-pfsense/tofu/` s'il a changé. La VM démarre sur l'ISO d'installation. Ouvrir sa console (`mise run cockpit`, page *Machines*, `pfsense`, *Console*) et installer :
+
+1. accepter la licence, choisir *Install*, garder le clavier par défaut ;
+2. partitionnement *Auto (UFS)*, sur le disque `ada0` de 16 Gio (pas le ZFS : déconseillé sous 8 Gio de RAM), disque entier, puis valider ;
+3. à la fin, quand l'installeur propose d'ouvrir un shell (*Shell*, ou *Yes* à « open a shell… manual modifications »), l'accepter et taper :
+
+```
+mkdir /tmp/b; mount_cd9660 /dev/iso9660/BOOTSTRAP /tmp/b; sh /tmp/b/bootstrap.sh
+```
+
+4. taper `exit`, puis choisir *Reboot*. Au démarrage, pfSense affiche son menu avec le WAN en `192.168.206.x` et ADMIN en `10.50.10.1`.
+
+Si l'installeur ne propose pas de shell : laisser redémarrer, choisir `8) Shell` dans le menu de la console (si pfSense demande d'abord d'affecter les interfaces : pas de VLAN, WAN `em0`, LAN `em1`), taper la même commande, puis `reboot`.
+
+Ensuite la configuration :
+
+```bash
+mise run pfsense:ansible
+```
+
+Elle installe la collection `pfsensible.core`, puis attend jusqu'à une heure que pfSense réponde en SSH : elle peut donc être lancée juste après `pfsense:apply`, pendant l'installation. Les contrôles et la preuve :
+
+```bash
+mise run pfsense:proof
+```
+
 Ensuite, pour tout relancer d'un coup :
 
 ```bash
@@ -280,6 +356,12 @@ mise run host:verify
 mise run network:verify
 ```
 
+Étape 3 : sur l'hôte, les deux ISO sont là, celui d'amorçage avec le label `BOOTSTRAP` ; dans pfSense, le WAN a une adresse du réseau `nat` et sa MTU, la route par défaut passe par l'hôte, chaque zone a sa passerelle sur son VLAN, DHCP (plage de POSTES, DNS = DC01) et résolveur DNS tournent, chaque règle active de la matrice est chargée et ni F21, ni F22, ni les « allow all » ne le sont, les quatre zones sortent par le NAT, SSH n'accepte que les clés, les journaux partent vers SIEM01 :
+
+```bash
+mise run pfsense:verify
+```
+
 Connexion : `mise run ssh` (ou `tofu output -raw ssh_command` depuis `infra/1-host/tofu/`, qui passe par `gcloud compute ssh`).
 
 ## Coût
@@ -296,4 +378,4 @@ mise run start
 
 ## Secrets
 
-Rien de sensible n'est versionné (voir `.gitignore`). L'état OpenTofu est dans le bucket GCS (versionné, privé), plus sur le Mac. Les identifiants GCP sont ceux de `gcloud auth application-default login`.
+Rien de sensible n'est versionné (voir `.gitignore`). Le mot de passe de l'interface web de pfSense est dans `infra/3-pfsense/ansible/secrets/`, créé au premier lancement de `pfsense:ansible`. L'état OpenTofu est dans le bucket GCS (versionné, privé), plus sur le Mac. Les identifiants GCP sont ceux de `gcloud auth application-default login`.

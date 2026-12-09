@@ -60,16 +60,6 @@ ADMIN01 (flux F11), rôle `dc01` :
   [Les consoles AD et GPO s'utilisent en RDP depuis ADMIN01 (F11)],
 )
 
-```yaml
-- name: Create the forest and promote DC01
-  microsoft.ad.domain:
-    dns_domain_name: vinoveritas.local
-    domain_netbios_name: VINOVERITAS
-    safe_mode_password: "{{ windows_admin_password }}"
-    install_dns: true
-    reboot: true
-```
-
 Les enregistrements fixes portent l'adresse des machines dans leur zone,
 jamais celle de leur lien temporaire : `ssh ovs` depuis ADMIN01 mène à
 l'interface `mgmt` d'OVS (F14). ADMIN01 utilise DC01 comme DNS (F12), avec
@@ -146,22 +136,13 @@ dans l'OU de son service et membre du groupe global de son service
   [`lucas.chevalier`], [Lucas Chevalier], [Logistique],   [Chef de chai],
 )
 
-Chaque personne est une ligne de données ; le rôle `ad_users` en déduit le
-compte, son OU et son groupe :
-
-```yaml
-users:
-  - { login: claire.martin, first: Claire, last: Martin,
-      department: Comptabilite, title: Responsable comptable }
-  - { login: thomas.bernard, first: Thomas, last: Bernard,
-      department: Informatique, title: Responsable informatique, admin: true }
-```
-
-*Mot de passe initial* : aléatoire (24~caractères), différent pour chaque
-compte, à changer à la première connexion. Il est créé sur ADMIN01, dans un
-fichier par compte lisible par son seul propriétaire, et n'est jamais
-versionné. Seul un nouveau compte reçoit un mot de passe expiré : relancer
-le playbook ne touche pas au mot de passe qu'un utilisateur a déjà choisi.
+Le rôle `ad_users` déduit le compte, son OU et son groupe à partir de cette
+liste (extraits Ansible AD et postes en #section(<annexe-ad>)). *Mot de passe initial* : aléatoire (24~caractères), différent pour
+chaque compte, à changer à la première connexion. Il est créé sur ADMIN01,
+dans un fichier par compte lisible par son seul propriétaire, et n'est
+jamais versionné. Seul un nouveau compte reçoit un mot de passe expiré :
+relancer le playbook ne touche pas au mot de passe qu'un utilisateur a déjà
+choisi.
 
 #capture("m4-03-comptes.png", [Comptes d'un service])
 
@@ -200,14 +181,6 @@ Rôle `client01`, depuis ADMIN01 :
   un utilisateur ajouté à la main (constat de l'audit : utilisateurs
   administrateurs, mesures 1 et 2, R1, R2) ;
 + agent Wazuh (mission~7, F23).
-
-```yaml
-- name: Only Administrator and Domain Admins in the local Administrators group
-  ansible.windows.win_group_membership:
-    name: Administrators
-    members: [Administrator, VINOVERITAS\Domain Admins]
-    state: pure
-```
 
 Contrôle (`verify.yml` du rôle `client01`) : membre du domaine, dans l'OU
 `Postes` ; adresse et DNS reçus du DHCP, DNS = DC01 ; seuls les membres

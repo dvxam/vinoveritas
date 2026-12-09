@@ -102,13 +102,70 @@ run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand
 description = "Step 2: forget the host key of the OVS VM, after re-creating it"
 run = "ssh-keygen -R 192.168.206.2"
 
+[tasks."pfsense:media"]
+description = "Step 3: download the pfSense ISO and build the bootstrap ISO on the host"
+dir = "infra/3-pfsense/ansible"
+run = "ansible-playbook media.yml"
+
+[tasks."pfsense:plan"]
+description = "Step 3: show what tofu would change in libvirt"
+dir = "infra/3-pfsense/tofu"
+run = ["tofu init -input=false", "tofu plan"]
+
+[tasks."pfsense:apply"]
+description = "Step 3: create or update the pfSense VM"
+dir = "infra/3-pfsense/tofu"
+run = ["tofu init -input=false", "tofu apply"]
+
+# Waits up to an hour for SSH: the time to install pfSense at the console (README)
+[tasks."pfsense:ansible"]
+description = "Step 3: configure pfSense (zones, NAT, DHCP, DNS, rules), once installed"
+dir = "infra/3-pfsense/ansible"
+run = [
+  "ansible-galaxy collection install -r requirements.yml -p collections",
+  "ansible-playbook pfsense.yml",
+]
+
+[tasks."pfsense:verify"]
+description = "Step 3: read-only checks of the installation media and of pfSense"
+dir = "infra/3-pfsense/ansible"
+run = [
+  "ansible-galaxy collection install -r requirements.yml -p collections",
+  "ansible-playbook pfsense.yml --tags verify",
+]
+
+[tasks."pfsense:proof"]
+description = "Step 3: run the pfSense checks and save their output as a report proof"
+dir = "infra/3-pfsense/ansible"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+ansible-galaxy collection install -r requirements.yml -p collections > /dev/null
+proof={{config_root}}/report/preuves/pfsense-verify.txt
+ansible-playbook pfsense.yml --tags verify > "$proof" 2>&1
+status=$?
+cat "$proof"
+exit $status
+'''
+
+[tasks."pfsense:up"]
+description = "Step 3: media, apply, configure (once installed at the console), then check and save the proof"
+run = [{ task = "pfsense:media" }, { task = "pfsense:apply" }, { task = "pfsense:ansible" }, { task = "pfsense:proof" }]
+
+[tasks."pfsense:ssh"]
+description = "Step 3: SSH to pfSense (admin, console menu), through the host and OVS"
+run = "ssh -t -o User=admin -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.10.1"
+
+[tasks."pfsense:forget-key"]
+description = "Step 3: forget the host key of pfSense, after re-creating it"
+run = "ssh-keygen -R 10.50.10.1"
+
 [tasks."lab:up"]
 description = "Every step in order, stopping at the first failure"
-run = [{ task = "host:up" }, { task = "network:up" }]
+run = [{ task = "host:up" }, { task = "network:up" }, { task = "pfsense:up" }]
 
 [tasks."lab:proof"]
 description = "Run the checks of every step and save their output as report proofs"
-run = [{ task = "host:proof" }, { task = "network:proof" }]
+run = [{ task = "host:proof" }, { task = "network:proof" }, { task = "pfsense:proof" }]
 
 [tasks.ssh]
 description = "SSH to the host VM through IAP"

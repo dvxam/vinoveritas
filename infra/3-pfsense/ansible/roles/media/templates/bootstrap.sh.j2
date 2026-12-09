@@ -1,0 +1,18 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Run once, from the shell offered at the end of pfSense's installer:
+#   mkdir /tmp/b; mount_cd9660 /dev/iso9660/BOOTSTRAP /tmp/b; sh /tmp/b/bootstrap.sh
+# Installs the minimal config.xml directly into the new system.
+set -e
+here=$(dirname "$0")
+
+# The installer's shell runs either inside the new system or next to it, with the new system in /mnt
+root=
+if [ -d /mnt/cf/conf ]; then
+	root=/mnt
+fi
+
+cp "$here/config.xml" "$root/cf/conf/config.xml"
+rm -f "$root/cf/conf/trigger_initial_wizard"
+
+echo "Bootstrap config installed in ${root:-/}. Type exit, then choose Reboot."

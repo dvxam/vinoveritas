@@ -1,0 +1,61 @@
+- name: Create the media directory
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ media_dir }}"
+    - "{{ media_bootstrap_dir }}"
+
+- name: Look for the pfSense ISO
+  ansible.builtin.stat:
+    path: "{{ media_dir }}/{{ media_pfsense_iso }}"
+    get_checksum: false
+  register: media_pfsense
+
+# Downloaded by the host, not through the IAP tunnel. libvirt cannot read a gzipped ISO.
+- name: Download the pfSense ISO
+  ansible.builtin.get_url:
+    url: "{{ media_pfsense_url }}"
+    checksum: sha256:{{ media_pfsense_sha256 }}
+    dest: "{{ media_dir }}/{{ media_pfsense_iso }}.gz"
+    mode: "0644"
+  when: not media_pfsense.stat.exists
+
+- name: Unpack the pfSense ISO
+  ansible.builtin.command: gunzip {{ media_dir }}/{{ media_pfsense_iso }}.gz
+  args:
+    creates: "{{ media_dir }}/{{ media_pfsense_iso }}"
+
+# Run once at the end of the installation (README): bootstrap.sh copies config.xml directly into /cf/conf
+- name: Remove legacy bootstrap.php if present
+  ansible.builtin.file:
+    path: "{{ media_bootstrap_dir }}/bootstrap.php"
+    state: absent
+  register: media_bootstrap_legacy
+
+- name: Write the bootstrap files
+  ansible.builtin.template:
+    src: "{{ item.name }}.j2"
+    dest: "{{ media_bootstrap_dir }}/{{ item.name }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { name: bootstrap.sh, mode: "0644" }
+    - { name: config.xml, mode: "0644" }
+  loop_control:
+    label: "{{ item.name }}"
+  register: media_bootstrap_files
+
+- name: Look for the bootstrap ISO
+  ansible.builtin.stat:
+    path: "{{ media_bootstrap_iso }}"
+    get_checksum: false
+  register: media_bootstrap
+
+# -r: Rock Ridge, keeps the modes. A running VM keeps the old ISO open: mv gives the new one a new inode.
+- name: Build the bootstrap ISO
+  ansible.builtin.shell: >-
+    xorriso -as mkisofs -quiet -r -V BOOTSTRAP -o {{ media_bootstrap_iso }}.part {{ media_bootstrap_dir }}
+    && mv {{ media_bootstrap_iso }}.part {{ media_bootstrap_iso }}
+  when: media_bootstrap_files is changed or media_bootstrap_legacy is changed or not media_bootstrap.stat.exists
+  changed_when: true

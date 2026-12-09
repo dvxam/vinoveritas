@@ -1,0 +1,19 @@
+all:
+  vars:
+    lab_ssh: "{{ (inventory_dir ~ '/../../bin/lab-ssh') | realpath }}"
+  hosts:
+    lab-vm-host:
+      ansible_user: debian
+      # Set by mise.toml: run Ansible through mise, or in a shell where mise is active
+      ansible_ssh_common_args: "{{ lookup('ansible.builtin.env', 'LAB_SSH_ARGS') }}"
+    pfsense:
+      # ADMIN interface: pfSense is administered from the ADMIN zone (F13). The host has no address
+      # in the lab, so the last hop is OVS, whose management port is in VLAN 10 (step 2).
+      ansible_host: "{{ ips.pfsense }}"
+      ansible_user: admin
+      ansible_python_interpreter: /usr/local/bin/python3.11
+      # %%h: left for the inner ssh, to OVS. accept-new: mise run pfsense:forget-key after a rebuild.
+      ansible_ssh_common_args: >-
+        -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
