@@ -22,6 +22,10 @@ description = "Step 1: read-only checks of the host VM"
 dir = "infra/1-host/ansible"
 run = "ansible-playbook host.yml --tags verify"
 
+[tasks."host:forget-key"]
+description = "Step 1: forget the host key of the VM, after re-creating it"
+run = "ssh-keygen -R lab-vm-host"
+
 [tasks.ssh]
 description = "SSH to the host VM through IAP"
 run = "ssh lab-vm-host"

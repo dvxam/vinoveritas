@@ -70,6 +70,7 @@ mise tasks
 | `mise run host:apply` | Étape 1, OpenTofu : crée ou met à jour la VM hôte |
 | `mise run host:ansible` | Étape 1, Ansible : configure la VM hôte (libvirt, Cockpit) |
 | `mise run host:verify` | Étape 1 : contrôles en lecture seule |
+| `mise run host:forget-key` | Étape 1 : oublie la clé d'hôte SSH de la VM, après l'avoir recréée |
 | `mise run ssh` | SSH sur la VM hôte |
 | `mise run cockpit` | Tunnel vers Cockpit |
 | `mise run start`, `mise run stop` | Démarre ou arrête la VM hôte |
@@ -113,6 +114,8 @@ Enfin, pour un `ssh lab-vm-host` ordinaire (dont se serviront libvirt et Ansible
 ```bash
 tofu output -raw ssh_config
 ```
+
+SSH accepte d'office la clé d'hôte d'une VM qu'il ne connaît pas encore (`StrictHostKeyChecking accept-new`) : IAP a déjà authentifié l'instance. Il refuse en revanche une clé qui a changé : après avoir recréé la VM, lancer `mise run host:forget-key`.
 
 Puis l'intérieur de la VM (l'inventaire passe lui-même par IAP, sans dépendre de `~/.ssh/config`) :
 

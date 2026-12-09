@@ -4,7 +4,9 @@ all:
       ansible_user: debian
       gcp_project: vinoveritas-1312
       gcp_zone: europe-west9-a
-      # SSH through IAP, as in the ssh_config output of ../tofu
+      # SSH through IAP, as in the ssh_config output of ../tofu. IAP already
+      # authenticates the instance, and a re-created VM has a new host key.
       ansible_ssh_common_args: >-
+        -o StrictHostKeyChecking=accept-new
         -o ProxyCommand="gcloud compute start-iap-tunnel {{ inventory_hostname }} 22
         --listen-on-stdin --project={{ gcp_project }} --zone={{ gcp_zone }} --verbosity=warning"

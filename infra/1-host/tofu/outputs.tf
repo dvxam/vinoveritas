@@ -8,6 +8,7 @@ output "ssh_config" {
   value       = <<-EOT
     Host ${google_compute_instance.host.name}
       User ${var.ssh_user}
+      StrictHostKeyChecking accept-new
       ProxyCommand gcloud compute start-iap-tunnel ${google_compute_instance.host.name} 22 --listen-on-stdin --project=${var.project_id} --zone=${var.zone} --verbosity=warning
   EOT
 }
