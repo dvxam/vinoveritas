@@ -1,0 +1,49 @@
+/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+
+PLAY [Configure the lab host] **************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [lab-vm-host]
+
+PLAY [Check the lab host] ******************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [lab-vm-host]
+
+TASK [Check libvirt] ***********************************************************
+included: libvirt for lab-vm-host
+
+TASK [libvirt : Read /dev/kvm] *************************************************
+ok: [lab-vm-host]
+
+TASK [libvirt : KVM is available (nested virtualization)] **********************
+ok: [lab-vm-host]
+
+TASK [libvirt : Connect to libvirt without sudo] *******************************
+ok: [lab-vm-host]
+
+TASK [Check the base images] ***************************************************
+included: images for lab-vm-host
+
+TASK [images : Read the base images] *******************************************
+ok: [lab-vm-host] => (item={'name': 'debian-13-genericcloud-amd64.qcow2', 'url': 'https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2', 'checksum': 'sha512:https://cloud.debian.org/images/cloud/trixie/latest/SHA512SUMS'})
+
+TASK [images : Every base image is present] ************************************
+ok: [lab-vm-host] => (item=debian-13-genericcloud-amd64.qcow2)
+
+TASK [Check Cockpit] ***********************************************************
+included: cockpit for lab-vm-host
+
+TASK [cockpit : Read the sockets listening on the Cockpit port] ****************
+ok: [lab-vm-host]
+
+TASK [cockpit : Cockpit listens on 127.0.0.1 only] *****************************
+ok: [lab-vm-host]
+
+TASK [cockpit : Cockpit answers] ***********************************************
+ok: [lab-vm-host]
+
+PLAY RECAP *********************************************************************
+lab-vm-host                : ok=13   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

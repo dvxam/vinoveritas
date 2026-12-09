@@ -1,0 +1,132 @@
+/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+
+PLAY [Configure Open vSwitch] **************************************************
+
+PLAY [Check the lab networks] **************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [lab-vm-host]
+
+TASK [Check the libvirt networks] **********************************************
+included: networks for lab-vm-host
+
+TASK [networks : Read the libvirt networks] ************************************
+ok: [lab-vm-host] => (item=nat)
+ok: [lab-vm-host] => (item=seg-trunk)
+ok: [lab-vm-host] => (item=seg-admin)
+ok: [lab-vm-host] => (item=seg-dc)
+ok: [lab-vm-host] => (item=seg-fs)
+ok: [lab-vm-host] => (item=seg-siem)
+ok: [lab-vm-host] => (item=seg-cli)
+ok: [lab-vm-host] => (item=seg-backup)
+
+TASK [networks : Every network is active and starts with the host] *************
+ok: [lab-vm-host] => (item=nat)
+ok: [lab-vm-host] => (item=seg-trunk)
+ok: [lab-vm-host] => (item=seg-admin)
+ok: [lab-vm-host] => (item=seg-dc)
+ok: [lab-vm-host] => (item=seg-fs)
+ok: [lab-vm-host] => (item=seg-siem)
+ok: [lab-vm-host] => (item=seg-cli)
+ok: [lab-vm-host] => (item=seg-backup)
+
+TASK [networks : Read the forward mode of the nat network] *********************
+ok: [lab-vm-host]
+
+TASK [networks : The nat network is NATed] *************************************
+ok: [lab-vm-host]
+
+TASK [networks : Read the addresses of the segment bridges] ********************
+ok: [lab-vm-host] => (item=seg-trunk)
+ok: [lab-vm-host] => (item=seg-admin)
+ok: [lab-vm-host] => (item=seg-dc)
+ok: [lab-vm-host] => (item=seg-fs)
+ok: [lab-vm-host] => (item=seg-siem)
+ok: [lab-vm-host] => (item=seg-cli)
+ok: [lab-vm-host] => (item=seg-backup)
+
+TASK [networks : The host has no address on the segments] **********************
+ok: [lab-vm-host] => (item=seg-trunk)
+ok: [lab-vm-host] => (item=seg-admin)
+ok: [lab-vm-host] => (item=seg-dc)
+ok: [lab-vm-host] => (item=seg-fs)
+ok: [lab-vm-host] => (item=seg-siem)
+ok: [lab-vm-host] => (item=seg-cli)
+ok: [lab-vm-host] => (item=seg-backup)
+
+PLAY [Check Open vSwitch] ******************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [ovs]
+
+TASK [Check Open vSwitch] ******************************************************
+included: ovs for ovs
+
+TASK [ovs : Read the ports of br0] *********************************************
+ok: [ovs]
+
+TASK [ovs : Every card and the management port are ports of br0] ***************
+ok: [ovs] => (item=seg-trunk)
+ok: [ovs] => (item=seg-admin)
+ok: [ovs] => (item=seg-dc)
+ok: [ovs] => (item=seg-fs)
+ok: [ovs] => (item=seg-siem)
+ok: [ovs] => (item=seg-cli)
+ok: [ovs] => (item=seg-backup)
+ok: [ovs] => (item=mgmt)
+
+TASK [ovs : Read the VLAN tag of each port] ************************************
+ok: [ovs] => (item=seg-trunk)
+ok: [ovs] => (item=seg-admin)
+ok: [ovs] => (item=seg-dc)
+ok: [ovs] => (item=seg-fs)
+ok: [ovs] => (item=seg-siem)
+ok: [ovs] => (item=seg-cli)
+ok: [ovs] => (item=seg-backup)
+ok: [ovs] => (item=mgmt)
+
+TASK [ovs : Each access port is on its VLAN, and the trunk on none] ************
+ok: [ovs] => (item=seg-trunk)
+ok: [ovs] => (item=seg-admin)
+ok: [ovs] => (item=seg-dc)
+ok: [ovs] => (item=seg-fs)
+ok: [ovs] => (item=seg-siem)
+ok: [ovs] => (item=seg-cli)
+ok: [ovs] => (item=seg-backup)
+ok: [ovs] => (item=mgmt)
+
+TASK [ovs : Read the state of the segment cards] *******************************
+ok: [ovs] => (item=seg-trunk)
+ok: [ovs] => (item=seg-admin)
+ok: [ovs] => (item=seg-dc)
+ok: [ovs] => (item=seg-fs)
+ok: [ovs] => (item=seg-siem)
+ok: [ovs] => (item=seg-cli)
+ok: [ovs] => (item=seg-backup)
+
+TASK [ovs : Every segment card is up] ******************************************
+ok: [ovs] => (item=seg-trunk)
+ok: [ovs] => (item=seg-admin)
+ok: [ovs] => (item=seg-dc)
+ok: [ovs] => (item=seg-fs)
+ok: [ovs] => (item=seg-siem)
+ok: [ovs] => (item=seg-cli)
+ok: [ovs] => (item=seg-backup)
+
+TASK [ovs : Read the type of the management port] ******************************
+ok: [ovs]
+
+TASK [ovs : The management port is internal to the bridge] *********************
+ok: [ovs]
+
+TASK [ovs : Read the address of the management port] ***************************
+ok: [ovs]
+
+TASK [ovs : The management port has its address] *******************************
+ok: [ovs]
+
+PLAY RECAP *********************************************************************
+lab-vm-host                : ok=8    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+ovs                        : ok=12   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
