@@ -13,7 +13,7 @@ LAB_SSH_ARGS = "{{vars.ssh_args}}"
 
 # accept-new: IAP already authenticates the instance, and a re-created VM has a new host key
 [vars]
-ssh_args = "-o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand='gcloud compute start-iap-tunnel %h 22 --listen-on-stdin --verbosity=warning'"
+ssh_args = "-o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand='gcloud compute start-iap-tunnel %h 22 --listen-on-stdin --verbosity=error'"
 
 [tasks."host:plan"]
 description = "Step 1: show what tofu would change on GCP"
@@ -44,8 +44,11 @@ description = "SSH to the host VM through IAP"
 run = "ssh -t {{vars.ssh_args}} lab-vm-host"
 
 [tasks.cockpit]
-description = "Tunnel to Cockpit, then open https://localhost:9090"
-run = "ssh {{vars.ssh_args}} -N -L 9090:127.0.0.1:9090 lab-vm-host"
+description = "Tunnel to Cockpit: open https://localhost:9090 while it runs, Ctrl-C to close"
+run = [
+  "echo 'Tunnel open: https://localhost:9090 (Ctrl-C to close)'",
+  "ssh {{vars.ssh_args}} -N -L 9090:127.0.0.1:9090 lab-vm-host",
+]
 
 [tasks.start]
 description = "Start the host VM"

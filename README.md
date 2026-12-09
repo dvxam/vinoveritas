@@ -133,7 +133,7 @@ Puis, à chaque fois, le tunnel :
 mise run cockpit
 ```
 
-et https://localhost:9090 (certificat auto-signé). Cockpit sert à regarder, ouvrir les consoles, démarrer et arrêter les VM ; les créer ou les modifier reste le travail du code (étapes suivantes), qui défairait des changements faits à la main.
+La commande ne rend pas la main : c'est normal, le tunnel reste ouvert tant qu'elle tourne. Pendant ce temps, ouvrir https://localhost:9090 (certificat auto-signé) ; Ctrl-C ferme le tunnel. Cockpit sert à regarder, ouvrir les consoles, démarrer et arrêter les VM ; les créer ou les modifier reste le travail du code (étapes suivantes), qui défairait des changements faits à la main.
 
 ## Contrôles
 
