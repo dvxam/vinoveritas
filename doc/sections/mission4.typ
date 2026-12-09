@@ -8,8 +8,9 @@
 //   - mot de passe DSRM distinct de celui d'Administrator
 // ==================================================================
 #import "../macros.typ": *
+#import "../tracabilite.typ": *
 
-= Mission 4 -- Active Directory et identités
+= Mission 4 -- Active Directory et identités <m4>
 
 
 // ------------------------------------------------------------------
@@ -220,7 +221,7 @@ T16 de la mission~3).
 
 
 // ------------------------------------------------------------------
-== GPO
+== GPO <m4-gpo>
 // ------------------------------------------------------------------
 #todo[GPO : durcissement des postes, comptes adm- interdits sur les
 postes, stratégie de mots de passe et de verrouillage, audit, pare-feu
@@ -228,7 +229,7 @@ Windows]
 
 
 // ------------------------------------------------------------------
-== Étude MFA
+== Étude MFA <m4-mfa>
 // ------------------------------------------------------------------
 #todo[étude MFA]
 
@@ -236,26 +237,5 @@ Windows]
 // ------------------------------------------------------------------
 == Tests
 // ------------------------------------------------------------------
-#tableau(
-  (auto, 1fr, 3.2cm, auto),
-  ([\#], [Test], [Résultat attendu], [Résultat]),
-  centre: (0,),
-  taille: petit,
-
-  [T1], [`verify.yml` du rôle `dc01` : contrôleur du domaine, résolution
-         interne et Internet, enregistrements fixes],
-        [Tout en `ok`],                          [à capturer],
-  [T2], [`verify.yml` du rôle `ad_users` : chaque compte actif, dans son
-         OU et son `GG_` ; `Domain Admins` limité à `Administrator` et aux
-         `adm-`],
-        [Tout en `ok`],                          [OK],
-  [T3], [Relance d'`ad_users.yml`],
-        [Aucun changement (`changed=0`)],        [OK],
-  [T4], [Première connexion d'un compte de travail sur CLIENT01],
-        [Changement de mot de passe demandé],    [à faire],
-  [T5], [`verify.yml` du rôle `client01`],
-        [Tout en `ok`],                          [à faire],
-  [T6], [Compte de travail du service Informatique : ouvrir la console
-         _Utilisateurs et ordinateurs AD_ et créer un compte],
-        [Refusé (pas de droit d'administration)], [à faire],
-)
+// Données : data/tests.yaml (mission 4)
+#tests-mission(4)

@@ -86,7 +86,7 @@ Un audit de sécurité récent a rendu des conclusions défavorables :
   (auto, auto, 1fr),
   ([Composant], [Logiciel], [Rôle]),
 
-  [Hyperviseur],         [KVM/libvirt (serveur dédié \ Debian 13, OVH)],
+  [Hyperviseur],         [KVM/libvirt (VM Debian 13 \ sur Google Cloud)],
                          [Hébergement des machines virtuelles (maquette uniquement)],
   [Pare-feu / routeur],  [pfSense],
                          [Filtrage entrant, sortant et entre zones ; routage ; NAT],

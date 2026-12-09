@@ -2,6 +2,7 @@
 // Mission 1 -- Analyse des besoins et des risques
 // ==================================================================
 #import "../macros.typ": *
+#import "../tracabilite.typ": *
 
 = Mission 1 -- Analyse des besoins et des risques
 
@@ -53,7 +54,7 @@ Exigences générales retenues :
 
 
 // ------------------------------------------------------------------
-== Inventaire des actifs
+== Inventaire des actifs <m1-actifs>
 // ------------------------------------------------------------------
 C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
 
@@ -76,7 +77,7 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
 
 
 // ------------------------------------------------------------------
-== Inventaire des données
+== Inventaire des données <m1-donnees>
 // ------------------------------------------------------------------
 #tableau(
   (auto, 1fr, 1fr, 2.8cm, auto),
@@ -156,6 +157,9 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
                     données commerciales, perte financière directe],
 )
 
+Le niveau d'un risque découle du produit V × I : faible de 1 à 2, moyen de
+3 à 4, élevé de 6 à 8, critique à partir de 9.
+
 
 // ------------------------------------------------------------------
 == Identification des menaces
@@ -200,65 +204,13 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
 
 
 // ------------------------------------------------------------------
-== Matrice de risques
+== Matrice de risques <m1-matrice>
 // ------------------------------------------------------------------
-// Colonnes : ID | Menace | Actif | Description | V | I | V×I | Niveau
-// Le niveau utilise #faible, #moyen, #eleve, #critique (macros.typ).
-#tableau(
-  (auto, auto, 1.6cm, 1fr, auto, auto, auto, auto),
-  ([ID], [Menace], [Actif], [Description du risque],
-   [V], [I], [V×I], [Niveau]),
-  centre: (0, 1, 4, 5, 6, 7),
-  taille: petit,
-  marge: 4pt,
-
-  [R1],  [M1],  [A2],         [Chiffrement des fichiers par un ransomware
-                               entré via un poste],
-         [3], [4], [12], critique,
-  [R2],  [M3],  [A1, A2],     [Rebond d'un poste compromis vers d'autres
-                               serveurs],
-         [3], [4], [12], critique,
-  [R3],  [M2],  [A7],         [Vol d'identifiants utilisateur (phishing, mot
-                               de passe partagé ou faible)],
-         [4], [3], [12], critique,
-  [R4],  [M5],  [D1–D5],      [Accès d'un service aux données d'un autre
-                               (dossiers lisibles par tous)],
-         [4], [3], [12], critique,
-  [R5],  [M2],  [A6],         [Vol d'un compte admin du domaine],
-         [2], [4], [8],  eleve,
-  [R6],  [M1],  [A8],         [Destruction ou chiffrement des sauvegardes en
-                               même temps que la production],
-         [3], [4], [12], critique,
-  [R7],  [M4],  [D1, D4],     [Exfiltration du fichier clients, des tarifs
-                               ou des données RH vers l'extérieur],
-         [2], [4], [8],  eleve,
-  [R8],  [M6],  [A1],         [Indisponibilité du DC : plus
-                               d'authentification ni de DNS],
-         [2], [4], [8],  eleve,
-  [R9],  [M5],  [A2],         [Suppression ou écrasement accidentel de
-                               fichiers],
-         [3], [2], [6],  eleve,
-  [R10], [M6],  [A4, A5],     [Panne de pfSense ou d'OVS : coupure du réseau
-                               interne],
-         [2], [3], [6],  eleve,
-  [R11], [M4],  [A2, A8],     [Vol d'un disque ou du serveur de fichiers
-                               (données au repos en clair)],
-         [1], [4], [4],  moyen,
-  [R12], [M7],  [D2],         [Virement vers un faux RIB fournisseur],
-         [2], [4], [8],  eleve,
-  [R13], [M8],  [A3, D4],     [Poste infecté par une clé USB],
-         [2], [2], [4],  moyen,
-  [R14], [M9],  [A1, A2, A8], [Destruction ou panne des serveurs et des
-                               sauvegardes sur site],
-         [1], [4], [4],  moyen,
-  [R15], [M10], [A1–A5],      [Exploitation d'une faille connue non corrigée
-                               (Windows, Debian, pfSense)],
-         [3], [4], [12], critique,
-)
-
+// Données : data/risques.yaml ; niveau calculé d'après V × I (tracabilite.typ)
+#matrice-risques()
 
 // ------------------------------------------------------------------
-== Plan de traitement priorisé
+== Plan de traitement priorisé <m1-plan>
 // ------------------------------------------------------------------
 *Principe retenu pour la disponibilité : pouvoir reconstruire vite.*
 Plutôt que de chercher à rendre chaque serveur indestructible,
@@ -268,112 +220,8 @@ l'entreprise s'organise pour le remettre en service rapidement :
   serveur neuf à l'identique ;
 - les *données* (fichiers, base AD) sont restaurées depuis BACKUP01.
 
-// Colonnes : Prio. | Risque | Mesures | Risque résiduel
-#tableau(
-  (auto, auto, 1fr, 3.6cm),
-  ([Prio.], [Risque], [Mesures], [Risque résiduel]),
-  centre: (0, 1),
-  taille: petit,
-  marge: 4pt,
-
-  [1],  [R2],
-  [- Retrait des droits administrateur des utilisateurs
-   - segmentation en VLAN avec filtrage pfSense
-   - mot de passe différent sur chaque machine
-   - pare-feu Windows actif],
-  [Faible],
-
-  [2],  [R1],
-  [- Utilisateurs non administrateurs et droits minimaux sur le serveur de
-     fichiers
-   - antivirus et mises à jour
-   - sauvegardes hors ligne
-   - serveur touché réinstallé par scripts plutôt que nettoyé],
-  [Moyen],
-
-  [3],  [R6],
-  [- Remplacement du disque USB par le serveur de sauvegarde BACKUP01
-     (Debian, hors domaine), qui vient chercher les données
-   - test de restauration avant novembre],
-  [Faible],
-
-  [4],  [R3],
-  [- Comptes nominatifs pour chaque collaborateur, suppression du compte
-     partagé
-   - politique de mots de passe robuste
-   - sensibilisation au phishing],
-  [Moyen : un mot de passe peut encore être volé par phishing],
-
-  [5],  [R4],
-  [- Migration du NAS vers FS01 (un partage par service)
-   - un groupe AD par service (par exemple `GG_Comptabilite`, membre de
-     `DL_Comptabilite_RW`), seul à recevoir les droits sur le partage de
-     son service
-   - matrice des droits],
-  [Faible],
-
-  [6],  [R15],
-  [- Mises à jour Windows planifiées
-   - suivi des versions de pfSense et interface d'administration fermée
-     côté WAN],
-  [Moyen],
-
-  [7],  [R5],
-  [- Comptes admin dédiés, séparés des comptes de travail
-   - les comptes admin du domaine ne peuvent pas ouvrir de session sur les
-     postes de travail
-   - administration uniquement depuis ADMIN01
-   - MFA à l'ouverture de session sur ADMIN01],
-  [Faible],
-
-  [8],  [R12],
-  [- Procédure pour tout changement de RIB (organisationnel)
-   - droits en écriture sur le fichier fournisseurs limités
-   - audit des modifications du fichier fournisseurs, avec alertes dans le
-     SIEM (SIEM01)
-   - sensibilisation des équipes],
-  [Moyen : repose en partie sur le respect de la procédure],
-
-  [9],  [R8],
-  [- Snapshot et sauvegarde de l'état système du DC
-   - reconstruction du serveur par scripts, puis restauration de l'état
-     système
-   - procédure testée],
-  [Moyen],
-
-  [10], [R7],
-  [- Cloisonnement des fichiers par service
-   - filtrage sortant pfSense
-   - audit des accès aux fichiers
-   - journalisation des flux sortants, centralisée et analysée dans le SIEM
-     (SIEM01)],
-  [Moyen : exfiltration encore possible par un utilisateur légitime],
-
-  [11], [R9],
-  [- Sauvegardes des fichiers],
-  [Faible],
-
-  [12], [R10],
-  [- Export de la configuration pfSense, rangé avec les scripts
-   - OVS reconfiguré par scripts
-   - snapshots des VM
-   - procédure de remise en service testée],
-  [Moyen : pas de redondance],
-
-  [13], [R11],
-  [- Chiffrement au repos sur le volume de données du serveur de fichiers
-   - chiffrement des sauvegardes],
-  [Faible],
-
-  [14], [R14],
-  [- Copie des sauvegardes et des scripts hors site : l'infrastructure peut
-     être reconstruite sur du matériel neuf],
-  [Faible pour les données ; moyen pour la disponibilité],
-
-  [15], [R13],
-  [Aucune : risque accepté],
-  [Moyen],
-)
+// Données : data/mesures.yaml (une mesure par ligne, numérotée par priorité)
+#plan-traitement()
 
 *Correspondance avec l'audit :*
 
@@ -395,7 +243,7 @@ l'entreprise s'organise pour le remettre en service rapidement :
 
 
 // ------------------------------------------------------------------
-== Risques résiduels et justification
+== Risques résiduels et justification <m1-residuels>
 // ------------------------------------------------------------------
 // Colonnes : Statut | Risque | Pourquoi il reste | Compensation ou piste
 #tableau(

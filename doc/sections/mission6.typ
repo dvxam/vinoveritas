@@ -3,7 +3,7 @@
 // ==================================================================
 #import "../macros.typ": *
 
-= Mission 6 -- Poste client
+= Mission 6 -- Poste client <m6>
 
 *Livrable attendu :* état avant/après, politiques appliquées et preuves de
 conformité.

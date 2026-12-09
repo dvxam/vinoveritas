@@ -1,0 +1,92 @@
+# Risques de la mission 1 (matrice V × I). Le niveau se calcule à partir de
+# V × I (tracabilite.typ) : il ne s'écrit pas ici.
+- id: R1
+  menace: M1
+  actifs: A2
+  description: Chiffrement des fichiers par un ransomware entré via un poste
+  v: 3
+  i: 4
+- id: R2
+  menace: M3
+  actifs: A1, A2
+  description: Rebond d'un poste compromis vers d'autres serveurs
+  v: 3
+  i: 4
+- id: R3
+  menace: M2
+  actifs: A7
+  description: Vol d'identifiants utilisateur (phishing, mot de passe partagé ou faible)
+  v: 4
+  i: 3
+- id: R4
+  menace: M5
+  actifs: D1–D5
+  description: Accès d'un service aux données d'un autre (dossiers lisibles par tous)
+  v: 4
+  i: 3
+- id: R5
+  menace: M2
+  actifs: A6
+  description: Vol d'un compte admin du domaine
+  v: 2
+  i: 4
+- id: R6
+  menace: M1
+  actifs: A8
+  description: Destruction ou chiffrement des sauvegardes en même temps que la production
+  v: 3
+  i: 4
+- id: R7
+  menace: M4
+  actifs: D1, D4
+  description: Exfiltration du fichier clients, des tarifs ou des données RH vers l'extérieur
+  v: 2
+  i: 4
+- id: R8
+  menace: M6
+  actifs: A1
+  description: "Indisponibilité du DC : plus d'authentification ni de DNS"
+  v: 2
+  i: 4
+- id: R9
+  menace: M5
+  actifs: A2
+  description: Suppression ou écrasement accidentel de fichiers
+  v: 3
+  i: 2
+- id: R10
+  menace: M6
+  actifs: A4, A5
+  description: "Panne de pfSense ou d'OVS : coupure du réseau interne"
+  v: 2
+  i: 3
+- id: R11
+  menace: M4
+  actifs: A2, A8
+  description: Vol d'un disque ou du serveur de fichiers (données au repos en clair)
+  v: 1
+  i: 4
+- id: R12
+  menace: M7
+  actifs: D2
+  description: Virement vers un faux RIB fournisseur
+  v: 2
+  i: 4
+- id: R13
+  menace: M8
+  actifs: A3, D4
+  description: Poste infecté par une clé USB
+  v: 2
+  i: 2
+- id: R14
+  menace: M9
+  actifs: A1, A2, A8
+  description: Destruction ou panne des serveurs et des sauvegardes sur site
+  v: 1
+  i: 4
+- id: R15
+  menace: M10
+  actifs: A1–A5
+  description: Exploitation d'une faille connue non corrigée (Windows, Debian, pfSense)
+  v: 3
+  i: 4

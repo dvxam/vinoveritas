@@ -1,0 +1,85 @@
+// ==================================================================
+// Synthèse : une page pour la direction, puis où trouver chaque livrable
+// L'avancement est calculé à partir de data/*.yaml (tracabilite.typ).
+// ==================================================================
+#import "../macros.typ": *
+#import "../tracabilite.typ": *
+
+#heading(numbering: none)[Synthèse]
+
+*Objet.* Vino Veritas, négociant en vins à Bordeaux (30 collaborateurs,
+site unique), sort d'un audit défavorable : comptes partagés, utilisateurs
+administrateurs de leur poste, NAS lisible par tous, sauvegarde jamais
+testée. Ce rapport conçoit, déploie, teste et documente une infrastructure
+Windows sécurisée qui y répond, à partir d'une analyse de risques.
+
+*Enjeux.* Disponibilité en novembre-décembre, confidentialité du fichier
+clients, des tarifs et des données RH, intégrité des RIB fournisseurs.
+
+*Choix principaux.*
+- *Segmentation* en quatre zones (ADMIN, SERVEURS, POSTES, SAUVEGARDE)
+  derrière pfSense, avec une matrice de flux minimaux : tout ce qui n'est
+  pas autorisé est refusé (#section(<m2-zones>), #section(<m2-flux>)).
+- *Trois machines ajoutées* pour traiter des risques : un poste
+  d'administration dédié (ADMIN01), un serveur de sauvegarde hors domaine
+  (BACKUP01) et un SIEM (SIEM01).
+- *Identités* : comptes nominatifs, comptes d'administration séparés des
+  comptes de travail, administration depuis ADMIN01 seulement
+  (#section(<m4>)).
+- *Données* : un partage et un groupe d'accès par service sur FS01
+  (#section(<m5-droits>)).
+- *Disponibilité* : pouvoir reconstruire vite plutôt que rendre chaque
+  serveur indestructible ; configuration décrite dans des scripts,
+  données restaurées depuis BACKUP01 (#section(<m1-plan>)).
+
+*Avancement des tests.* #avancement.reussis tests réussis sur
+#avancement.tests ; #avancement.a-prouver faits dont la preuve reste à
+joindre ; #avancement.echecs en échec. #avancement.mesures-validees mesures
+sur #avancement.mesures sont vérifiées par au moins un test réussi. Le
+détail, risque par risque, est dans la matrice de traçabilité
+(#section(<m8-tracabilite>)).
+
+*Risques résiduels majeurs* (#section(<m1-residuels>)) : contrôleur de
+domaine unique, pfSense et OVS sans redondance, ransomware et phishing
+réduits mais pas éliminés, exfiltration encore possible par un utilisateur
+légitime, fraude au RIB qui repose en partie sur une procédure humaine.
+
+*Où trouver les livrables du sujet :*
+
+#tableau(
+  (1fr, 1.4fr),
+  ([Livrable final], [Sections]),
+  taille: petit,
+
+  [Dossier d'architecture : schéma, plan IP, segmentation et inventaire],
+  [Schéma (#ref(<m2-schema>)), plan IP (#section(<m2-ip>)), zones
+   (#section(<m2-zones>)) et justification de la segmentation
+   (#section(<m2-justification>)), inventaire des actifs et des données
+   (#section(<m1-actifs>), #section(<m1-donnees>))],
+
+  [Analyse de risques et plan de traitement],
+  [Matrice de risques (#section(<m1-matrice>)), plan de traitement
+   (#section(<m1-plan>)), risques résiduels (#section(<m1-residuels>))],
+
+  [Dossier de sécurisation : configurations, GPO, chiffrement, contrôle
+   d'accès et justification],
+  [Réseau (#section(<m3>)), Active Directory et GPO (#section(<m4>)),
+   serveur de fichiers et chiffrement (#section(<m5>)), poste client
+   (#section(<m6>)), journalisation (#section(<m7>))],
+
+  [Matrice des flux réseau et matrice des droits sur les fichiers],
+  [Flux (#section(<m2-flux>)), règles pfSense (#section(<m3-filtrage>)),
+   droits (#section(<m5-droits>))],
+
+  [Cahier de recette avec résultats et preuves],
+  [Cahier de recette (#section(<m8-recette>)), tests de chaque mission,
+   matrice de traçabilité (#section(<m8-tracabilite>))],
+
+  [Rapport d'audit final : écarts, risques résiduels et recommandations],
+  [#section(<m8-audit>)],
+
+  [Soutenance avec démonstration pratique],
+  [Hors de ce document],
+)
+
+#pagebreak()

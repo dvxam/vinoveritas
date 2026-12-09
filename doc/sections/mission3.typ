@@ -9,12 +9,13 @@
 // (écarts, fin de section).
 //
 // Captures : fonction #capture(fichier, légende) (macros.typ). Tant que le
-// fichier n'est pas déclaré dans captures-presentes, un cadre « à
-// compléter » s'affiche.
+// fichier n'est pas rangé dans doc/captures, un cadre « à compléter »
+// s'affiche.
 // ==================================================================
 #import "../macros.typ": *
+#import "../tracabilite.typ": *
 
-= Mission 3 -- Sécurisation réseau
+= Mission 3 -- Sécurisation réseau <m3>
 
 
 // ------------------------------------------------------------------
@@ -43,15 +44,15 @@ montre aussi que la configuration en place est bien celle décrite.
 // ------------------------------------------------------------------
 == Création des réseaux virtuels <m3-reseaux>
 // ------------------------------------------------------------------
-La maquette tourne sur un serveur dédié loué chez OVH : Debian~13 avec
-KVM/libvirt, administré par un tunnel WireGuard. Comme l'hyperviseur
-VMware du sujet, ce serveur ne fait que porter la maquette : ce n'est pas
-un actif de Vino Veritas.
+La maquette tourne sur une VM Debian~13 de Google Cloud, avec KVM/libvirt
+(#section(<m2-hote>)), administrée par SSH à travers IAP. Comme
+l'hyperviseur VMware du sujet, cet hôte ne fait que porter la maquette :
+ce n'est pas un actif de Vino Veritas.
 
 Avant d'installer les machines, je crée tous les réseaux virtuels. Chaque
 machine a son propre réseau libvirt isolé qui la relie à OVS, comme un
-câble vers un port du commutateur. Ces segments n'ont ni adresse sur le
-serveur, ni DHCP, ni sortie : seules les VM qui y sont branchées se
+câble vers un port du commutateur. Ces segments n'ont ni adresse sur
+l'hôte, ni DHCP, ni sortie : seules les VM qui y sont branchées se
 voient.
 
 #tableau(
@@ -270,7 +271,7 @@ Services activés sur pfSense :
 
 
 // ------------------------------------------------------------------
-== Politique de filtrage
+== Politique de filtrage <m3-filtrage>
 // ------------------------------------------------------------------
 Principes :
 - *Refus par défaut* : sur chaque interface, ce qui n'est pas autorisé est
@@ -519,90 +520,13 @@ voisines (voir la #section(<m3-lateral>)).
 
 
 // ------------------------------------------------------------------
-== Tests autorisé / refusé
+== Tests autorisé / refusé <m3-tests>
 // ------------------------------------------------------------------
 Commandes utilisées : `Test-NetConnection <ip> -Port <port>` sous Windows,
 `nc -zv <ip> <port>` sous Debian, `Resolve-DnsName` pour le DNS.
 
-// Colonnes : Test | Depuis | Vers | Commande | Attendu | Résultat | Flux
-#tableau(
-  (auto, 1.9cm, 1.9cm, 1fr, 1.8cm, 2.4cm, auto),
-  ([Test], [Depuis], [Vers], [Commande], [Attendu], [Résultat], [Flux]),
-  taille: tres-petit,
-  marge: 3pt,
-
-  [T1],  [CLIENT01], [DC01],
-  [`Resolve-DnsName dc01.vinoveritas.local`],
-  [Réponse],    [à faire], [F1],
-  [T2],  [CLIENT01], [DC01],
-  [`Test-NetConnection 10.50.20.10 -Port 88`],
-  [Ouvert],     [à faire], [F2],
-  [T3],  [CLIENT01], [FS01],
-  [`Test-NetConnection 10.50.20.20 -Port 445`],
-  [Ouvert],     [à faire], [F7],
-  [T4],  [CLIENT01], [Internet],
-  [`Invoke-WebRequest https://www.debian.org`],
-  [Page reçue], [à faire], [F8],
-  [T5],  [CLIENT01], [DC01],
-  [`Test-NetConnection 10.50.20.10 -Port 3389`],
-  [Refusé],     [à faire], [X3],
-  [T6],  [CLIENT01], [ADMIN01],
-  [`Test-NetConnection 10.50.10.10 -Port 22`],
-  [Refusé],     [à faire], [X4],
-  [T7],  [CLIENT01], [DNS externe],
-  [`Resolve-DnsName debian.org -Server 8.8.8.8`],
-  [Échec],      [à faire], [X5],
-  [T8],  [CLIENT01], [BACKUP01],
-  [`Test-NetConnection 10.50.40.10 -Port 22`],
-  [Refusé],     [à faire (BACKUP01 pas encore créé)], [X7],
-  [T9],  [DC01],     [Internet],
-  [Essais en HTTP (80) de Windows],
-  [Refusé, journalisé],
-  [OK : constaté dans les journaux de pfSense], [X6],
-  [T10], [DC01],     [Internet],
-  [Mises à jour en HTTPS (443)],
-  [Ouvert],
-  [OK : constaté dans les journaux de pfSense], [F10],
-  [T11], [FS01],     [CLIENT01],
-  [`Test-NetConnection client01 -Port 445`],
-  [Refusé],     [à faire], [X8],
-  [T12], [FS01],     [BACKUP01],
-  [`Test-NetConnection 10.50.40.10 -Port 22`],
-  [Refusé],     [à faire (BACKUP01 pas encore créé)], [X7],
-  [T13], [ADMIN01],  [DC01, FS01],
-  [`nc -zv 10.50.20.10 5986` ; les playbooks Windows passent par là],
-  [Ouvert],
-  [OK : `dc01.yml`, `fs01.yml`, `ad_users.yml` lancés depuis ADMIN01],
-  [F11],
-  [T14], [ADMIN01],  [pfSense],
-  [`nc -zv 10.50.10.1 443` et `22`],
-  [Ouvert],     [OK (`verify_from_admin.yml`)], [F13],
-  [T15], [ADMIN01],  [CLIENT01],
-  [`nc -zv client01.vinoveritas.local 5986`, règle F21 désactivée],
-  [Refusé],     [à faire], [F21],
-  [T16], [ADMIN01],  [CLIENT01],
-  [même commande, règle F21 activée],
-  [Ouvert],     [à faire], [F21],
-  [T17], [BACKUP01], [FS01],
-  [`nc -zv 10.50.20.20 445`],
-  [Ouvert],     [à faire (BACKUP01 pas encore créé)], [F15],
-  [T18], [BACKUP01], [Internet],
-  [`apt update`],
-  [Mise à jour OK], [à faire (BACKUP01 pas encore créé)], [F17],
-  [T19], [Serveur (réseau `nat`, côté « école »)], [pfSense WAN],
-  [`nmap <IP WAN de pfSense>`],
-  [Aucun port ouvert], [à faire], [X1, X2],
-  [T20], [—],        [journaux pfSense],
-  [Consulter les journaux après T5 à T9],
-  [Blocages visibles avec la règle en cause], [à faire], [—],
-  [T22], [Poste de l'administrateur], [ADMIN01],
-  [`nc -zv 192.168.206.10 22`, après retrait du lien temporaire],
-  [Échec],      [à faire], [—],
-  [T23], [ADMIN01],  [pfSense],
-  [`dig @10.50.10.1 debian.org`],
-  [Refusé (seul OVS a droit au DNS de pfSense)],
-  [OK (`verify_from_admin.yml`)], [F19],
-)
+// Données : data/tests.yaml (mission 3)
+#tests-flux(3)
 
 Les tests vers SIEM01 (F23 à F26) sont faits en mission~7. Le script
 `ansible/scripts/trigger-events.sh` produit aussi des flux refusés (SMB,
@@ -633,19 +557,7 @@ Wazuh.
   GPO est traité en mission~6. *Piste* : filtrage directement dans OVS, ou
   isolation des postes entre eux.
 
-#tableau(
-  (auto, auto, auto, 4.2cm, 1fr, auto),
-  ([Test], [Depuis], [Vers], [Commande], [Attendu], [Résultat]),
-  taille: petit,
-
-  [T21], [FS01], [DC01], [`Test-NetConnection 10.50.20.10 -Port 3389`],
-  [Refusé par le pare-feu Windows de DC01 (même VLAN, pfSense ne voit
-   rien)],
-  [à faire],
-  [T24], [FS01], [DC01], [`Test-NetConnection 10.50.20.10 -Port 445`],
-  [Ouvert (même VLAN, avant la mission~6)],
-  [à faire],
-)
+#tests-flux(3, groupe: "lateral")
 
 
 // ------------------------------------------------------------------

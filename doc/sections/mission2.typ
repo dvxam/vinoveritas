@@ -3,8 +3,6 @@
 //
 // Questions encore ouvertes (à trancher avant le rendu) :
 //   - plage IP du réseau de l'école (chevauchement avec 10.50.0.0/16 ?)
-//   - latence réelle entre la France et le serveur de Sydney (ping),
-//     pour « Choix du serveur »
 // Tranché : DHCP des postes sur pfSense, sans bail réservé ; Wazuh 4.14
 // tourne sur Debian 13 (option -i de l'assistant).
 //
@@ -130,7 +128,7 @@
 
 
 // ------------------------------------------------------------------
-== Zones de confiance et segmentation
+== Zones de confiance et segmentation <m2-zones>
 // ------------------------------------------------------------------
 // Colonnes : Zone | VLAN | Réseau | Contenu | Confiance | Justification
 #tableau(
@@ -243,70 +241,73 @@ matrice (#section(<m2-flux>)) sont ouverts.
 // ------------------------------------------------------------------
 == Interconnexion hyperviseur, Open vSwitch et pfSense
 // ------------------------------------------------------------------
-=== Choix du serveur
+=== Choix de l'hôte <m2-hote>
 
 Le sujet prévoit VMware Workstation. Mon ordinateur est un Mac à
 processeur ARM, et ni pfSense ni Windows Server n'existent en version ARM
-officielle : j'ai donc loué un serveur dédié chez OVH pour faire tourner la
-maquette.
+officielle : la maquette tourne donc sur une machine virtuelle de Google
+Cloud, qui sert d'hyperviseur grâce à la virtualisation imbriquée.
 
 #tableau(
   (auto, 1fr),
   ([Élément], [Valeur]),
 
-  [Offre],      [KS-3 (gamme Kimsufi d'OVH)],
-  [Processeur], [Intel Xeon E3-1245 v5, 4 cœurs / 8 threads],
-  [Mémoire],    [64 Go ECC],
-  [Disques],    [2 × 2 To (HDD SATA), en RAID logiciel],
-  [Système],    [Debian 13, avec QEMU/KVM et libvirt],
+  [Fournisseur], [Google Cloud (Compute Engine), région `europe-west9` (Paris)],
+  [Machine],     [`n2-highmem-8` : 8 vCPU (Intel), 64 Go de mémoire],
+  [Disque],      [250 Go (`pd-balanced`)],
+  [Système],     [Debian 13, avec QEMU/KVM et libvirt ; virtualisation
+                  imbriquée activée],
+  [Accès],       [Aucune adresse publique ; SSH par IAP uniquement ; Cockpit
+                  par un tunnel SSH],
 )
 
-Toute la configuration est décrite en langage Terraform et déployée avec
-OpenTofu :
-- le serveur dédié lui-même, par l'API d'OVH ;
-- puis les réseaux et les VM, par libvirt sur le serveur.
+Toute la configuration est décrite sous forme de code :
+- *OpenTofu* crée la VM hôte dans Google Cloud, avec son réseau, sa
+  sortie Internet (Cloud NAT) et son pare-feu ;
+- *Ansible* y installe libvirt et Cockpit, une console web pour voir les
+  VM et ouvrir leur écran ;
+- puis OpenTofu crée les réseaux et les VM du labo dans libvirt.
 
 *Pourquoi il convient au TP* :
-- *64 Go de RAM* : les huit VM tournent en même temps, ce qu'exigent les
-  tests de flux entre zones (mission~3). Les trois Windows et Wazuh
-  (SIEM01) sont les plus gourmands.
-- *Virtualisation matérielle directe* : KVM tourne sur la machine
-  physique, pas dans une autre VM.
-- *2 × 2 To* : assez de place pour les disques des VM, les ISO et les
-  snapshots.
-- *Allumé en permanence* : SIEM01 peut collecter les journaux sans
-  interruption, et la maquette ne dépend pas de mon ordinateur.
-- *Reconstructible* : tout étant décrit dans OpenTofu, une VM ou la
-  maquette entière se recrée à l'identique.
+- *64 Go de RAM* : les huit VM tournent en même temps (environ 26 Go), ce
+  qu'exigent les tests de flux entre zones (mission~3).
+- *Rien d'exposé sur Internet* : l'hôte n'a pas d'adresse publique. Il
+  sort par Cloud NAT, et le seul accès entrant est SSH par IAP, le service
+  de Google qui authentifie le compte avant d'ouvrir le tunnel. Le pare-feu
+  du réseau refuse tout le reste.
+- *Indépendant du réseau de l'école* : la maquette ne demande aucune
+  modification du réseau de l'établissement, comme l'exige le sujet.
+- *Reconstructible* : tout étant décrit dans OpenTofu et Ansible, l'hôte,
+  une VM ou la maquette entière se recrée à l'identique.
+- *Dans l'Union européenne* : sans conséquence pour une maquette aux
+  données fictives, mais c'est aussi là que resteraient les données RH de
+  Vino Veritas, soumises au RGPD.
 
 *Défauts* :
-- *Il est en Australie (Sydney)* : c'est ce qui le rendait moins cher que
-  les offres équivalentes en Europe, et c'est pour cela que je l'ai
-  choisi. En contrepartie, la latence depuis la France est d'environ
-  300~ms #todo[latence mesurée avec `ping`] : les consoles et le RDP
-  réagissent avec un temps de retard. Les tests n'en souffrent pas, car
-  les flux testés circulent entre les VM, à l'intérieur du serveur.
-- *Disques durs, sans SSD* : les installations et les mises à jour de
-  Windows sont lentes, surtout quand plusieurs VM écrivent en même temps.
-- *Processeur ancien (2015)* : 4 cœurs suffisent pour une maquette, mais
-  pas pour faire travailler les huit VM à plein en même temps.
-- *Joignable depuis Internet* : contrairement à VMware sur un PC, l'accès
-  doit être protégé. Je n'administre le serveur que par un tunnel
-  WireGuard.
-- *Hors de l'Union européenne* : sans conséquence ici, la maquette ne
-  contenant que des données fictives. Une vraie infrastructure de Vino
-  Veritas, avec des données RH soumises au RGPD, resterait sur site ou
-  dans l'UE.
+- *Virtualisation imbriquée* : les VM du labo tournent dans une VM. Elles
+  sont plus lentes que sur une machine physique, surtout les installations
+  et les mises à jour de Windows.
+- *Payant à l'heure* : l'hôte est arrêté entre les séances de travail.
+  Pendant ce temps, SIEM01 ne collecte rien : la détection (mission~7) se
+  démontre maquette allumée.
+- *Tunnel IAP* : son débit est limité. SSH et Ansible n'en souffrent pas,
+  mais les consoles des VM et le RDP réagissent avec un temps de retard.
+  Les tests n'en dépendent pas : les flux testés circulent entre les VM, à
+  l'intérieur de l'hôte.
+- *Un seul disque* : recréer l'hôte efface toute la maquette, qui doit
+  alors être reconstruite.
 
-Comme l'hyperviseur VMware du sujet, ce serveur ne fait que porter la
+#preuve("host-verify.txt", [Contrôles de l'hôte : KVM, libvirt et Cockpit])
+
+Comme l'hyperviseur VMware du sujet, cet hôte ne fait que porter la
 maquette : ce n'est pas un actif de Vino Veritas.
 
 === Équivalence avec VMware
 
-Le sujet demande de valider comment OVS s'intègre à VMware. Sur le
-serveur, le principe est le même, seuls les noms changent : un réseau
+Le sujet demande de valider comment OVS s'intègre à VMware. Sur
+l'hôte, le principe est le même, seuls les noms changent : un réseau
 libvirt isolé (un pont sans adresse, sans DHCP ni sortie) joue le rôle
-d'un « LAN Segment » de VMware, et le réseau `nat` du serveur celui du
+d'un « LAN Segment » de VMware, et le réseau `nat` de l'hôte celui du
 réseau de l'école.
 
 - OVS tourne dans une *VM Debian 13 dédiée* (`openvswitch-switch`) ;
@@ -338,7 +339,7 @@ réseau de l'école.
 
 
 // ------------------------------------------------------------------
-== Plan d'adressage IP
+== Plan d'adressage IP <m2-ip>
 // ------------------------------------------------------------------
 // Colonnes : Machine | Rôle | VLAN | Adresse IP | Masque | Passerelle | DNS
 #tableau(
@@ -658,7 +659,7 @@ rouge : flux refusés.
 
 
 // ------------------------------------------------------------------
-== Justification de la segmentation (lien avec la mission~1)
+== Justification de la segmentation (lien avec la mission~1) <m2-justification>
 // ------------------------------------------------------------------
 #tableau(
   (3.8cm, 2.2cm, 1fr),
