@@ -17,5 +17,5 @@ ansible/secrets/
 # macOS
 .DS_Store
 
-# Report outputs (mise run doc:pdf, doc:md)
-doc/build/
+# Report outputs (mise run report:pdf, report:md)
+report/build/

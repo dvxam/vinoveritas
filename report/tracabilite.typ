@@ -73,7 +73,7 @@
     panic("données de traçabilité incohérentes :\n" + erreurs.map(e => "  - " + e).join("\n"))
   }
 
-  // Mode strict (mise run doc:check) : chaque mesure a au moins un test réussi
+  // Mode strict (mise run report:check) : chaque mesure a au moins un test réussi
   if sys.inputs.at("strict", default: "false") == "true" {
     let a-tester = mesures.filter(m => not m.at("acceptee", default: false))
     let manquantes = a-tester.filter(m => not tests.any(t => m.id in t.mesures and t.statut == "ok"))

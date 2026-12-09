@@ -9,7 +9,7 @@
 //   page-titre(infos)   page de titre
 //
 // Polices fournies dans fonts/ (Source Sans 3, Source Code Pro) :
-// compiler avec --font-path fonts (tâches mise doc:*).
+// compiler avec --font-path fonts (tâches mise report:*).
 // ==================================================================
 
 #let taille = 10.5pt

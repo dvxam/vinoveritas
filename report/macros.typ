@@ -122,10 +122,10 @@
 
 
 // ------------------------------------------------------------------
-// Fichiers présents dans doc/captures et doc/preuves.
+// Fichiers présents dans report/captures et report/preuves.
 //
 // Typst ne sait pas tester l'existence d'un fichier : la tâche
-// `mise run doc:index` (lancée avant chaque compilation) en écrit la
+// `mise run report:index` (lancée avant chaque compilation) en écrit la
 // liste dans build/fichiers.json.
 // ------------------------------------------------------------------
 #let fichiers = json("build/fichiers.json")
@@ -141,7 +141,7 @@
 // ------------------------------------------------------------------
 // Captures d'écran : #capture("m3-01-libvirt-reseaux.png", [Réseaux libvirt])
 //
-// Affiche doc/captures/<fichier> s'il existe, sinon un cadre « à
+// Affiche report/captures/<fichier> s'il existe, sinon un cadre « à
 // compléter ». Non flottante : la capture reste à l'endroit où elle est
 // citée.
 // ------------------------------------------------------------------
@@ -157,7 +157,7 @@
 // ------------------------------------------------------------------
 // Preuves tirées du labo : #preuve("host-verify.txt", [Contrôles de l'hôte])
 //
-// Affiche tel quel doc/preuves/<fichier>, la sortie d'une commande
+// Affiche tel quel report/preuves/<fichier>, la sortie d'une commande
 // enregistrée par une tâche mise (`mise run host:proof`…), sinon un cadre
 // « à compléter ».
 // ------------------------------------------------------------------
