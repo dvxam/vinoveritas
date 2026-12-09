@@ -43,9 +43,7 @@ resource "google_compute_instance" "host" {
   network_interface {
     subnetwork = google_compute_subnetwork.host.id
 
-    access_config {
-      nat_ip = google_compute_address.host.address
-    }
+    # No access_config: no public address (outbound through Cloud NAT, network.tf)
   }
 
   shielded_instance_config {
@@ -64,10 +62,15 @@ resource "google_compute_instance" "host" {
     ssh-keys               = "${var.ssh_user}:${trimspace(file(pathexpand(var.ssh_public_key_path)))}"
     block-project-ssh-keys = "true"
     enable-oslogin         = "false"
+    startup-script         = local.startup_script # Tailscale (tailscale.tf)
   }
 
   # Changing the machine type stops the VM instead of failing
   allow_stopping_for_update = true
 
-  depends_on = [google_project_iam_member.host]
+  depends_on = [
+    google_project_iam_member.host,
+    google_secret_manager_secret_iam_member.host_reads_tailscale,
+    google_compute_router_nat.lab, # the startup script downloads Tailscale
+  ]
 }
