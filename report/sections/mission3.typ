@@ -232,8 +232,9 @@ sont réalisés en mission~7, et `ansible/scripts/trigger-events.sh` génère
 des flux refusés (SMB, LDAP, MS-SQL depuis ADMIN01 et scan de ports) pour
 vérifier leur remontée dans Wazuh.
 
-#capture("m3-16-test-autorise.png", [Exemple de test autorisé])
-#capture("m3-17-test-refuse.png", [Exemple de test refusé])
+#capture("m3-16-tests-admin01.png", [Tests depuis ADMIN01 : IP `10.50.10.10/24`
+  (sans lien `nat`), flux autorisés F13/T14 et F14, DNS pfSense refusé F19/T23,
+  Ansible installé ; preuve complète en #ref(<preuve-admin>)])
 #capture("m3-18-pfsense-logs.png", [Blocage dans les journaux de pfSense])
 #capture("m3-19-nmap-wan.png", [Scan depuis le réseau de l'« école »])
 #capture("m3-20-pfsense-verify.png", [Contrôles automatiques])

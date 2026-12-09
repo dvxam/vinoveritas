@@ -31,6 +31,10 @@ orchestrées depuis #gh-fichier("mise.toml").
   [#gh-dossier("infra/3-pfsense")],
   [#gh-fichier("infra/3-pfsense/ansible/roles/media/tasks/verify.yml", texte: [`media`]),
    #gh-fichier("infra/3-pfsense/ansible/roles/pfsense/tasks/verify.yml", texte: [`pfsense`])],
+
+  [4 — ADMIN01],
+  [#gh-dossier("infra/4-admin")],
+  [#gh-fichier("infra/4-admin/ansible/roles/admin01/tasks/verify.yml", texte: [`admin01`])],
 )
 
 // ------------------------------------------------------------------
@@ -212,6 +216,14 @@ rôles #gh-fichier("infra/3-pfsense/ansible/roles/media/tasks/verify.yml", texte
 
 #preuve("pfsense-verify.txt", [Contrôles de pfSense : interfaces, services,
   règles, NAT sortant]) <preuve-pfsense>
+
+== Étape 4 — ADMIN01
+
+Playbook #gh-fichier("infra/4-admin/ansible/admin.yml") (`--tags verify`),
+rôle #gh-fichier("infra/4-admin/ansible/roles/admin01/tasks/verify.yml", texte: [`admin01`]).
+
+#preuve("admin-verify.txt", [Contrôles d'ADMIN01 : réseau, APT HTTPS, SSH,
+  outils et flux F13/F14/T23]) <preuve-admin>
 
 #todo[extraits de journaux et sorties des étapes suivantes (DC01, FS01, CLIENT01, SIEM01)]
 

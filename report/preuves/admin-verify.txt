@@ -1,0 +1,62 @@
+/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+
+PLAY [Configure ADMIN01] *******************************************************
+
+PLAY [Check ADMIN01] ***********************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [admin01]
+
+TASK [Check ADMIN01] ***********************************************************
+included: admin01 for admin01
+
+TASK [admin01 : Read IPv4 addresses] *******************************************
+ok: [admin01]
+
+TASK [admin01 : ADMIN01 has its address in VLAN 10 and no interface on the nat network] ***
+ok: [admin01]
+
+TASK [admin01 : Read the default IPv4 route] ***********************************
+ok: [admin01]
+
+TASK [admin01 : The default route goes through pfSense (ADMIN gateway)] ********
+ok: [admin01]
+
+TASK [admin01 : Read the APT sources] ******************************************
+ok: [admin01]
+
+TASK [admin01 : APT sources use HTTPS towards SORTIE_ADMIN mirrors] ************
+ok: [admin01]
+
+TASK [admin01 : Read the effective SSH server configuration] *******************
+ok: [admin01]
+
+TASK [admin01 : SSH accepts keys only] *****************************************
+ok: [admin01]
+
+TASK [admin01 : Check that the administration tools are installed] *************
+ok: [admin01] => (item=ansible)
+ok: [admin01] => (item=git)
+ok: [admin01] => (item=nc)
+ok: [admin01] => (item=dig)
+ok: [admin01] => (item=curl)
+ok: [admin01] => (item=jq)
+
+TASK [admin01 : Check that python3-winrm is importable] ************************
+ok: [admin01]
+
+TASK [admin01 : Check allowed management flows from ADMIN01 (F13, F14)] ********
+ok: [admin01] => (item=F13 pfSense SSH (10.50.10.1:22))
+ok: [admin01] => (item=F13 pfSense HTTPS (10.50.10.1:443))
+ok: [admin01] => (item=F14 OVS SSH (10.50.10.2:22))
+
+TASK [admin01 : Try DNS on pfSense (F19 is reserved for OVS and BACKUP01, T23)] ***
+ok: [admin01]
+
+TASK [admin01 : pfSense refuses DNS queries from ADMIN01 (F19, T23)] ***********
+ok: [admin01]
+
+PLAY RECAP *********************************************************************
+admin01                    : ok=15   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
