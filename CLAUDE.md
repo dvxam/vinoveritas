@@ -1,0 +1,20 @@
+# Instructions pour Claude — vinoveritas
+
+Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS) : le rapport et le labo qui le met en œuvre. Il reprend, **étape par étape**, les dépôts `vinoveritas-book` (rapport) et `vinoveritas-lab` (labo sur serveur OVH).
+
+## Règles
+
+- **Migration progressive** : ne reprendre des anciens dépôts que l'étape demandée. Ne pas copier en bloc ; réécrire proprement ce qui est repris.
+- **Langues** : documentation (README, journal, rapport) en français ; code, noms de ressources, variables, commentaires et messages de commit en anglais.
+- **Labo sur Google Cloud**, projet `vinoveritas-1312`, région `europe-west9`. L'ancien serveur OVH n'est plus utilisé.
+- **OpenTofu** (pas Terraform), état dans le bucket GCS `vinoveritas-1312-tofu-state`, un préfixe par dossier.
+- **Dossiers numérotés** dans l'ordre de lancement (`infra/1-host`, puis les suivants).
+- **Rien de sensible versionné** : `*.tfvars`, état, secrets Ansible restent hors Git.
+- **Accès** : pas de port d'administration ouvert sur Internet (SSH par IAP ; WireGuard ensuite).
+- Ne rien inventer sur l'environnement réel : poser la question.
+
+## Contexte fictif et identifiants
+
+Ceux du rapport (`vinoveritas-book/CLAUDE.md`) : domaine `vinoveritas.local`, adressage `10.50.0.0/16`, VLAN 10 ADMIN, 20 SERVEURS, 30 POSTES, 40 SAUVEGARDE ; identifiants A, D, M, R, F/X stables.
+
+Plages réservées, à ne pas chevaucher : `10.50.0.0/16` (labo), `10.99.0.0/24` (tunnel WireGuard), `192.168.206.0/24` (réseau nat libvirt), `10.10.0.0/24` (sous-réseau GCP de l'hôte).

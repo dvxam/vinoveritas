@@ -1,0 +1,18 @@
+# OpenTofu: state and local values are never versioned
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.auto.tfvars
+*.tfplan
+crash.log
+.env
+
+# Keep the provider lock files
+!.terraform.lock.hcl
+
+# Ansible secrets
+ansible/secrets/
+
+# macOS
+.DS_Store
