@@ -71,7 +71,7 @@ mise tasks
 | `mise run host:ansible` | Étape 1, Ansible : configure la VM hôte (libvirt, Cockpit) |
 | `mise run host:verify` | Étape 1 : contrôles en lecture seule |
 | `mise run host:forget-key` | Étape 1 : oublie la clé d'hôte SSH de la VM, après l'avoir recréée |
-| `mise run ssh` | SSH sur la VM hôte |
+| `mise run ssh` | SSH sur la VM hôte (avec une commande en argument : la lance sur la VM) |
 | `mise run cockpit` | Tunnel vers Cockpit |
 | `mise run start`, `mise run stop` | Démarre ou arrête la VM hôte |
 
@@ -109,15 +109,15 @@ mise run host:apply
 
 Committer ensuite le fichier `.terraform.lock.hcl` créé par `tofu init`.
 
-Enfin, pour un `ssh lab-vm-host` ordinaire (dont se serviront libvirt et Ansible), ajouter à `~/.ssh/config` le bloc donné, depuis `infra/1-host/tofu/`, par :
+La connexion SSH par IAP est décrite une seule fois, dans `infra/1-host/ssh_config` : les tâches mise (`ssh -F`) et l'inventaire Ansible s'en servent, sans rien demander à `~/.ssh/config`. Pour un `ssh lab-vm-host` ordinaire, l'inclure en tête de `~/.ssh/config` (chemin du dépôt à adapter) :
 
-```bash
-tofu output -raw ssh_config
+```
+Include ~/Code/iris/vinoveritas/infra/1-host/ssh_config
 ```
 
 SSH accepte d'office la clé d'hôte d'une VM qu'il ne connaît pas encore (`StrictHostKeyChecking accept-new`) : IAP a déjà authentifié l'instance. Il refuse en revanche une clé qui a changé : après avoir recréé la VM, lancer `mise run host:forget-key`.
 
-Puis l'intérieur de la VM (l'inventaire passe lui-même par IAP, sans dépendre de `~/.ssh/config`) :
+Puis l'intérieur de la VM :
 
 ```bash
 mise run host:ansible
@@ -128,7 +128,7 @@ mise run host:ansible
 Une seule fois, un mot de passe pour le compte `debian` (Cockpit ne se connecte que par mot de passe ; SSH reste en clé seule) :
 
 ```bash
-ssh -t lab-vm-host sudo passwd debian
+mise run ssh sudo passwd debian
 ```
 
 Puis, à chaque fois, le tunnel :
@@ -147,7 +147,7 @@ Contrôles en lecture seule de libvirt (KVM présent, `virsh` sans `sudo`) et de
 mise run host:verify
 ```
 
-Connexion : `mise run ssh` (sans le bloc dans `~/.ssh/config` : `tofu output -raw ssh_command` depuis `infra/1-host/tofu/`).
+Connexion : `mise run ssh` (ou `tofu output -raw ssh_command` depuis `infra/1-host/tofu/`, qui passe par `gcloud compute ssh`).
 
 ## Coût
 

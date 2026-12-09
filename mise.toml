@@ -30,11 +30,11 @@ run = "ssh-keygen -R lab-vm-host"
 
 [tasks.ssh]
 description = "SSH to the host VM through IAP"
-run = "ssh lab-vm-host"
+run = "ssh -t -F {{config_root}}/infra/1-host/ssh_config lab-vm-host"
 
 [tasks.cockpit]
 description = "Tunnel to Cockpit, then open https://localhost:9090"
-run = "ssh -N -L 9090:127.0.0.1:9090 lab-vm-host"
+run = "ssh -F {{config_root}}/infra/1-host/ssh_config -N -L 9090:127.0.0.1:9090 lab-vm-host"
 
 [tasks.start]
 description = "Start the host VM"

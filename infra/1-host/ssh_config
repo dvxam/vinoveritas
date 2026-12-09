@@ -1,0 +1,7 @@
+# SSH to the host VM through IAP. Used by the mise tasks (ssh -F) and the Ansible
+# inventory; include it from ~/.ssh/config for a plain "ssh lab-vm-host".
+# accept-new: IAP already authenticates the instance, and a re-created VM has a new host key.
+Host lab-vm-host
+  User debian
+  StrictHostKeyChecking accept-new
+  ProxyCommand gcloud compute start-iap-tunnel lab-vm-host 22 --listen-on-stdin --project=vinoveritas-1312 --zone=europe-west9-a --verbosity=warning
