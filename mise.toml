@@ -1,5 +1,7 @@
 [tools]
 opentofu = "1.11.1"
+# Installs ansible-core, with its own Python (>= 3.13, newer than the macOS one)
+uv = "0.13.13"
 ansible-core = "2.22.1"
 
 [tasks."host:plan"]

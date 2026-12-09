@@ -51,7 +51,7 @@ flowchart LR
 
 ## Prérequis (Mac)
 
-- [mise](https://mise.jdx.dev) (`brew install mise`, puis l'[activer dans le shell](https://mise.jdx.dev/getting-started.html)). Depuis le dépôt, `mise install` installe les versions d'OpenTofu et d'Ansible fixées dans `mise.toml`.
+- [mise](https://mise.jdx.dev) (`brew install mise`, puis l'[activer dans le shell](https://mise.jdx.dev/getting-started.html)). Depuis le dépôt, `mise install` installe les versions d'OpenTofu et d'Ansible fixées dans `mise.toml`. Ansible passe par uv, lui aussi installé par mise, qui télécharge le Python qu'il faut (3.13 au moins ; celui de macOS est trop ancien) : ni pipx ni Python à installer à part.
 - Le [SDK gcloud](https://cloud.google.com/sdk/docs/install), installé à part : SSH par IAP s'en sert aussi hors du dépôt.
 - Un compte Google avec les droits sur le projet (propriétaire, ou au moins administrateur Compute, IAM et Service Usage, et utilisateur de tunnel IAP).
 - Une clé SSH `~/.ssh/id_ed25519.pub` (autre chemin : `ssh_public_key_path` dans `terraform.tfvars`).
