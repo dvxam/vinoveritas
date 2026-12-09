@@ -94,6 +94,28 @@ La CI GitHub Actions (`.github/workflows/doc.yml`) compile le PDF et le Markdown
 
 Les captures d'écran se rangent dans `doc/captures/` ; leur nom s'ajoute à la liste `captures-presentes` de `macros.typ` (Typst ne sait pas tester si un fichier existe).
 
+## Versions et changelog
+
+Versions en [semver](https://semver.org/lang/fr/), changelog généré par [release-please](https://github.com/googleapis/release-please) (`.github/workflows/release.yml`) à partir des messages de commit, écrits en [Conventional Commits](https://www.conventionalcommits.org/fr/) :
+
+| Préfixe | Effet sur la version (avant 1.0.0) | Section du changelog |
+|---|---|---|
+| `feat:` | mineure (0.1.0 → 0.2.0) | Nouveautés |
+| `fix:` | correctif (0.1.0 → 0.1.1) | Corrections |
+| `docs:` | correctif | Rapport et documentation |
+| `feat!:` ou `BREAKING CHANGE:` | mineure tant qu'on est en 0.x, majeure ensuite | — |
+| `ci:`, `chore:`, `refactor:` | aucun | masqués |
+
+Une portée précise ce qui change : `feat(doc): …` pour le rapport, `feat(host): …` pour l'étape 1.
+
+Fonctionnement :
+
+1. Les pull requests sont fusionnées par **squash** : leur titre devient le commit lu par release-please. Le workflow `pr-title.yml` vérifie qu'il suit Conventional Commits.
+2. À chaque fusion sur la branche par défaut, release-please tient à jour une pull request de version : prochain numéro, `CHANGELOG.md`, `version.txt`.
+3. Fusionner cette pull request crée le tag (`v0.1.0`…) et la release GitHub, à laquelle la CI attache le rapport (`rapport-v0.1.0.pdf` et `.md`).
+
+Réglages du dépôt, à faire une fois dans *Settings* : *Actions → General → Allow GitHub Actions to create and approve pull requests* (sans quoi release-please ne peut pas ouvrir sa pull request), et dans *General → Pull Requests*, n'autoriser que le *squash merge*, avec le titre de la pull request comme message.
+
 ## Premier lancement
 
 Une seule fois : connexion, puis bucket de l'état OpenTofu (un `backend` ne peut pas le créer lui-même).
