@@ -1,12 +1,19 @@
 // ==================================================================
 // Mission 3 -- Sécurisation réseau
 //
+// État : étape 2 du labo GCP faite (réseaux libvirt et OVS) ; pfSense et
+// les tests de flux décrivent la cible (étape 3), pas encore réalisée.
+// Version précédente (labo OVH) : report/archive/ovh/.
+//
 // Questions encore ouvertes (à trancher avant le rendu) :
 //   - tests SIEM01 (F23 à F26) reportés en mission 7
+//   - version de pfSense
+//   - accès du poste de l'administrateur à ADMIN01, sans lien nat
+//     temporaire
 // Tranché : les réseaux libvirt laissent passer les trames 802.1Q ;
 // DHCP des postes sur pfSense, sans bail réservé ; fichiers .link nommés
-// 10-<segment>.link ; SSH de pfSense pas encore en « Public Key Only »
-// (écarts, fin de section).
+// 10-<segment>.link ; pas de lien nat temporaire pour les VM créées après
+// pfSense.
 //
 // Captures : fonction #capture(fichier, légende) (macros.typ). Tant que le
 // fichier n'est pas rangé dans report/captures, un cadre « à compléter »
@@ -34,7 +41,7 @@ Tout est décrit sous forme de code, puis appliqué par des outils :
 - *OpenTofu* crée les réseaux et les VM (dossiers numérotés de `infra/` :
   `2-network/` pour les réseaux et la VM OVS) ;
 - *Ansible* configure l'intérieur des machines : OVS (`network.yml`),
-  pfSense (`pfsense.yml`).
+  puis pfSense et les autres VM aux étapes suivantes.
 
 Chaque rôle Ansible a un fichier `verify.yml` qui contrôle le résultat sans
 rien modifier. Relancer un playbook sans qu'il change rien (`changed=0`)
@@ -86,39 +93,33 @@ resource "libvirt_network" "segment" {
 }
 ```
 
-Chaque carte réseau a une *adresse MAC fixe* (`02:50:00:00:<VLAN>:<machine>`,
-par exemple `02:50:00:00:20:10` pour DC01). Elle ne change pas quand une VM
-est reconstruite : les fichiers `.link` d'OVS, qui nomment ses cartes
+Chaque carte d'OVS a une *adresse MAC fixe* (`02:50:00:00:01:<port>`,
+par exemple `02:50:00:00:01:20` pour la carte `seg-dc`). Elle ne change pas
+quand la VM est reconstruite : les fichiers `.link`, qui nomment les cartes
 d'après leur MAC, restent valables.
 
-Ordre de création :
-+ OpenTofu : réseaux, pool de disques et VM OVS
-  (`mise run network:apply`), puis les autres VM ;
-+ *installation des systèmes* :
-  - les VM Debian (ADMIN01, OVS, SIEM01) démarrent sur l'image cloud de
-    Debian~13, configurée par cloud-init (nom, adresses, clé SSH) ;
-  - les VM Windows (DC01, FS01, CLIENT01) s'installent sans intervention
-    (fichier `autounattend.xml`) ;
-  - pfSense est installé à la console, avec le minimum pour qu'Ansible
-    prenne la suite (WAN, VLAN~10, SSH) ;
-+ démarrer pfSense, puis OVS, puis les autres machines ;
-+ *configuration par Ansible*, lancé depuis ADMIN01 vers les machines
-  Windows (à travers pfSense, F11), et depuis le poste de l'administrateur
-  vers OVS et pfSense.
+Ordre de création, une étape du labo à la fois (dossiers numérotés de
+`infra/`) :
++ réseaux libvirt, pool de disques et VM OVS ;
++ pfSense, installé à la console avec le minimum pour qu'Ansible prenne la
+  suite (WAN, VLAN~10, SSH) ; il fournit ensuite le routage, le NAT
+  sortant, le DHCP des postes et le relais DNS ;
++ ADMIN01, seul point d'entrée vers les zones (F11) ;
++ DC01, puis FS01, puis CLIENT01 ;
++ SIEM01, puis l'envoi des journaux de pfSense et les agents Wazuh ;
++ BACKUP01.
 
-*Liens temporaires.* Tant que pfSense ne route pas encore la zone ADMIN
-vers Internet, trois VM Debian gardent une carte sur le réseau `nat` :
-- *ADMIN01* (`192.168.206.10`) : installation des paquets, et accès depuis
-  le poste de l'administrateur ;
-- *OVS* (`192.168.206.2`) : premier passage de `network.yml`, qui crée justement
-  l'interface `mgmt` par laquelle OVS est administré ensuite ;
-- *SIEM01* (`192.168.206.30`) : téléchargement de Wazuh.
+Les VM Debian (OVS, ADMIN01, SIEM01, BACKUP01) démarrent sur l'image cloud
+de Debian~13, configurée par cloud-init (nom, adresses, clé SSH). Les VM
+Windows (DC01, FS01, CLIENT01) s'installent sans intervention.
 
-Sur ces trois machines, une route vers `10.50.0.0/16` passe par pfSense :
-le trafic vers les autres zones traverse bien le pare-feu, même pendant
-cette phase. Les VM Windows n'ont aucune carte temporaire : elles ne sont
-joignables que par leur segment, donc par pfSense. Les liens temporaires
-sont retirés à la fin (test T22).
+*Lien temporaire d'OVS.* OVS est créé avant pfSense : il garde une carte
+sur le réseau `nat` (`192.168.206.2`), par laquelle Ansible le configure
+et qui reçoit les paquets. C'est justement ce premier passage qui crée
+l'interface `mgmt`, par laquelle OVS est administré ensuite. Ce lien est
+retiré une fois pfSense en place (test T22). Les VM créées après pfSense
+n'ont aucune carte sur `nat` : elles sortent par pfSense dès leur
+création, et ne sont joignables que par leur segment.
 
 Seule la carte WAN de pfSense est sur le réseau `nat` de façon durable :
 c'est l'équivalent du réseau de l'école.
@@ -196,7 +197,7 @@ systemd-networkd), avec une route vers `10.50.0.0/16` par pfSense
 
 Contrôle (`verify.yml` du rôle `ovs`) : chaque carte est un port actif de
 `br0` avec son VLAN, le trunk n'en a pas, `mgmt` est un port interne du
-VLAN~10 avec son adresse. Vérifié aussi après un redémarrage de la VM. Le même playbook
+VLAN~10 avec son adresse, SSH n'accepte que les clés. Vérifié aussi après un redémarrage de la VM. Le même playbook
 contrôle les réseaux sur l'hôte : tous actifs et démarrés avec lui, `nat`
 en NAT, aucune adresse de l'hôte sur les segments.
 
@@ -212,15 +213,10 @@ en NAT, aucune adresse de l'hôte sur les segments.
 // ------------------------------------------------------------------
 == Déploiement de pfSense
 // ------------------------------------------------------------------
-pfSense CE 2.7.2 (dernière version CE publiée en ISO). La console n'a
-servi qu'au minimum : WAN, VLAN~10 sur `em1`, adresse `10.50.10.1`, SSH.
-Tout le reste est fait par le rôle Ansible `pfsense` (collection
-`pfsensible.core`), à partir des données de `ansible/host_vars/pfsense.yml`,
-reprises de la mission~2. Les adresses n'y sont pas écrites : elles
-viennent de `ansible/group_vars/all/network.yml`, qui reprend le plan
-d'adressage de la mission~2 et sert à toutes les machines (inventaire,
-pfSense, OVS, DNS de DC01, agents Wazuh). Une adresse ne s'écrit donc
-qu'à un seul endroit.
+pfSense CE #todo[version]. La console ne sert qu'au minimum : WAN, VLAN~10
+sur `em1`, adresse `10.50.10.1`, SSH. Tout le reste est fait par Ansible, à
+partir de la matrice des flux et du plan d'adressage de la mission~2,
+écrits sous forme de données.
 
 #tableau(
   (auto, auto, auto, auto, 1fr),
@@ -239,22 +235,6 @@ qu'à un seul endroit.
   [SAUVEGARDE], [em1.40], [40], [`10.50.40.1/24`],
   [Passerelle de la zone SAUVEGARDE],
 )
-
-```yaml
-# group_vars/all/network.yml
-zones:
-  admin: { vlan: 10, network: 10.50.10.0/24, gateway: 10.50.10.1 }
-  serveurs: { vlan: 20, network: 10.50.20.0/24, gateway: 10.50.20.1 }
-  ...
-
-# host_vars/pfsense.yml
-pfsense_zones:
-  - { name: ADMIN, vlan: "{{ zones.admin.vlan }}",
-      address: "{{ zones.admin.gateway }}" }
-  - { name: SERVEURS, vlan: "{{ zones.serveurs.vlan }}",
-      address: "{{ zones.serveurs.gateway }}" }
-  ...
-```
 
 Services activés sur pfSense :
 - *DHCP* sur POSTES uniquement : plage `10.50.30.100`–`.199`, DNS
@@ -292,10 +272,9 @@ Principes :
 - *Les flux refusés (X1 à X8) n'ont pas de règle à eux* : aucune règle ne
   les autorise, donc ils tombent sur le blocage par défaut. Aucune règle
   large (« tout vers tout ») n'existe : les règles « allow all » créées par
-  la console sont supprimées par le rôle.
-- *Règles temporaires* (F21, F22) : créées désactivées ; un playbook les
-  active le temps d'une intervention, puis les désactive
-  (`pfsense_temporary.yml -e rule=F21 -e enabled=true|false`).
+  la console sont supprimées par Ansible.
+- *Règles temporaires* (F21, F22) : créées désactivées ; une commande les
+  active le temps d'une intervention, puis les désactive.
 - *Alias* pour garder des règles lisibles :
 
 #tableau(
@@ -323,16 +302,6 @@ Principes :
 Cela bloque aussi l'accès au réseau de l'école, qui est en adresses
 privées : les machines internes ne peuvent pas joindre les équipements de
 l'établissement.
-
-Les règles sont des données, une ligne par flux (`host_vars/pfsense.yml`) :
-
-```yaml
-pfsense_rules:
-  - { name: F7 SMB FS01, interface: POSTES, protocol: tcp,
-      source: NET:POSTES, destination: FS01, port: 445 }
-  - { name: F21 WinRM POSTES (temporary), interface: ADMIN, protocol: tcp,
-      source: NET:ADMIN, destination: NET:POSTES, port: 5986, disabled: true }
-```
 
 #capture("m3-08-pfsense-alias.png", [Alias])
 
@@ -449,8 +418,8 @@ sécurité pendant la construction (#section(<m3-acces>)).
   [Refus par défaut],
 )
 
-Les règles sont en place, mais BACKUP01 n'existe pas encore : elles ne sont
-pas testées.
+BACKUP01 est créé en dernier : ces règles ne sont testées qu'à ce
+moment-là.
 
 #capture("m3-12-regles-sauvegarde.png", [Règles de l'interface SAUVEGARDE])
 
@@ -467,8 +436,8 @@ pas testées.
 
 === Contrôle de la configuration
 
-Le rôle `pfsense` vérifie lui-même ce qu'il a posé (`verify.yml`, en
-lecture seule) :
+Comme chaque étape du labo, la configuration de pfSense a son contrôle en
+lecture seule, qui vérifie que :
 - chaque zone a son adresse de passerelle ;
 - le serveur DHCP et le résolveur DNS tournent ;
 - chaque règle active de la matrice est chargée, et ni F21, ni F22, ni les
@@ -476,10 +445,10 @@ lecture seule) :
 - les quatre zones sortent par le NAT du WAN ;
 - les journaux partent vers SIEM01.
 
-Un second contrôle (`verify_from_admin.yml`) se fait depuis ADMIN01, donc
-à travers les règles : l'administration de pfSense (22, 443) est ouverte,
-son DNS est fermé à ADMIN01 (seul OVS y a droit). Second lancement du
-playbook : aucun changement.
+Un second contrôle se fait depuis ADMIN01, donc à travers les règles :
+l'administration de pfSense (22, 443) est ouverte, son DNS est fermé à
+ADMIN01 (seul OVS y a droit). Un second lancement de la configuration ne
+doit rien changer.
 
 
 // ------------------------------------------------------------------
@@ -495,9 +464,9 @@ playbook : aucun changement.
   [F13, X2],
 
   [SSH de pfSense],
-  [Activé, depuis ADMIN uniquement ; clés SSH des seuls postes qui lancent
-   Ansible. Le mot de passe est encore accepté (« Public Key Only » pas
-   coché)],
+  [Activé, depuis ADMIN uniquement ; connexion par clé seulement
+   (« Public Key Only »), avec les clés des seuls postes qui lancent
+   Ansible],
   [F13],
 
   [Comptes pfSense],
@@ -506,8 +475,8 @@ playbook : aucun changement.
   [—],
 
   [SSH d'OVS],
-  [Connexion par clé uniquement (`PasswordAuthentication no`, vérifié avec
-   `sshd -T`) ; une fois le lien temporaire retiré, `mgmt` est sa seule
+  [Connexion par clé uniquement (`PasswordAuthentication no`, vérifié par
+   `mise run network:verify`) ; une fois le lien temporaire retiré, `mgmt` est sa seule
    adresse IP, donc SSH n'est joignable que par le VLAN~10],
   [F14],
 
@@ -536,11 +505,7 @@ Commandes utilisées : `Test-NetConnection <ip> -Port <port>` sous Windows,
 // Données : data/tests.yaml (mission 3)
 #tests-flux(3)
 
-Les tests vers SIEM01 (F23 à F26) sont faits en mission~7. Le script
-`ansible/scripts/trigger-events.sh` produit aussi des flux refusés (SMB,
-LDAP et MS-SQL depuis ADMIN01 vers DC01 et FS01, balayage de ports) pour
-les retrouver dans les journaux et dans le tableau de bord « Réseau » de
-Wazuh.
+Les tests vers SIEM01 (F23 à F26) sont faits en mission~7.
 
 #capture("m3-16-test-autorise.png", [Exemple de test autorisé])
 #capture("m3-17-test-refuse.png", [Exemple de test refusé])
@@ -553,7 +518,7 @@ Wazuh.
 == Communications latérales <m3-lateral>
 // ------------------------------------------------------------------
 - *Entre zones* : tout passe par pfSense et suit les règles ci-dessus. Les
-  tests T5 à T12 montrent qu'un poste ne joint ni les ports
+  tests T5 à T12 doivent montrer qu'un poste ne joint ni les ports
   d'administration des serveurs, ni la zone ADMIN, ni les sauvegardes.
 - *À l'intérieur d'une zone*, pfSense ne voit pas le trafic :
   - DC01, FS01 et SIEM01 se joignent librement dans le VLAN~20 (les agents
@@ -596,9 +561,8 @@ Limites :
 - le contenu HTTPS n'est pas inspecté. Un poste peut donc envoyer un
   fichier vers un site externe (R7). Pistes : proxy filtrant (Squid sur
   pfSense) et alertes sur les volumes sortants dans SIEM01 (mission~7) ;
-- tant que les liens temporaires existent, ADMIN01, OVS et SIEM01 sortent
-  sur Internet par le réseau `nat`, sans passer par pfSense
-  (#section(<m3-reseaux>)).
+- tant que son lien temporaire existe, OVS sort sur Internet par le
+  réseau `nat`, sans passer par pfSense (#section(<m3-reseaux>)).
 
 
 // ------------------------------------------------------------------
@@ -610,10 +574,9 @@ Limites :
   taille: petit,
   marge: 4pt,
 
-  [Liens temporaires d'ADMIN01, OVS et SIEM01 encore en place, avec la
-   route par défaut],
-  [Leur sortie Internet contourne pfSense],
-  [Faire sortir les zones par pfSense, retirer les liens, test T22],
+  [Lien temporaire d'OVS sur le réseau `nat`, avec la route par défaut],
+  [Sa sortie Internet contourne pfSense],
+  [Le retirer une fois pfSense en place, test T22],
 
   [Flux refusés sans règle explicite],
   [Rien de moins bloqué, mais les journaux citent la règle par défaut au
@@ -630,19 +593,15 @@ Limites :
    ports)],
   [La désactiver une fois la construction terminée],
 
-  [Compte `admin` sur pfSense, `root` sur OVS],
+  [Compte `admin` sur pfSense, `debian` sur OVS],
   [Pas de traçabilité par personne],
   [Comptes nominatifs, comme sur l'AD (R5)],
-
-  [SSH de pfSense accepte le mot de passe],
-  [Une attaque par mot de passe reste possible depuis la zone ADMIN],
-  [Cocher « Public Key Only » (à ajouter au rôle `pfsense`) ; mot de passe
-   aléatoire en attendant],
 
   [Certificat WinRM des serveurs non vérifié par Ansible],
   [Une machine qui usurperait DC01 dans la zone ADMIN ne serait pas
    détectée],
-  [Copier les certificats sur ADMIN01 (`ansible_winrm_ca_trust_path`)],
+  [Copier les certificats des serveurs sur ADMIN01, pour qu'Ansible les
+   vérifie],
 
   [Pas d'ICMP vers pfSense (absent de la matrice)],
   [`ping` de la passerelle échoue, diagnostic moins simple],

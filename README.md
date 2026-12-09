@@ -14,8 +14,14 @@ Le labo tourne maintenant sur **Google Cloud** (projet `vinoveritas-1312`) : une
 ```
 report/         rapport du TP en Typst : document de référence
   rapport_tp_windows.typ   mise en page, page de titre, inclusion des sections
+  charte.typ               charte graphique (polices, couleurs, titres, tableaux, schémas)
   macros.typ               fonctions partagées (tableaux, niveaux de risque, captures)
-  sections/                une section par fichier (contexte, mission1 à mission8, annexes)
+  sections/                une section par fichier (synthese, contexte, mission1 à mission8, annexes)
+  data/                    risques, mesures et tests (YAML)
+  tracabilite.typ          tableaux tirés de data/, contrôles de cohérence
+  captures/, preuves/      captures d'écran et sorties des contrôles du labo
+  fonts/                   Source Sans 3 et Source Code Pro
+  archive/ovh/             missions 3 à 5 telles qu'elles décrivaient l'ancien labo OVH (non compilées)
 infra/
   bin/lab-ssh   ssh par IAP, avec les options de mise.toml, pour les outils qui demandent une commande ssh
   modules/      modules OpenTofu communs aux étapes (debian_vm : VM Debian 13 configurée par cloud-init)
@@ -27,7 +33,23 @@ infra/
     ansible/    Open vSwitch dans la VM OVS ; contrôles des réseaux sur l'hôte
 ```
 
-Chaque étape de `infra/` sépare ce qu'OpenTofu crée (`tofu/`) de ce qu'Ansible configure (`ansible/`). À venir, au fil des étapes : les autres VM du labo.
+Chaque étape de `infra/` sépare ce qu'OpenTofu crée (`tofu/`) de ce qu'Ansible configure (`ansible/`).
+
+## Étapes du labo
+
+Le labo est reconstruit entièrement sur Google Cloud, une étape après l'autre. Les résultats de l'ancien labo OVH ne sont plus utilisés.
+
+| Étape | Contenu | Pourquoi à ce moment-là | Mission | État |
+|---|---|---|---|---|
+| 1 | VM hôte sur GCP (KVM/libvirt, Cockpit) | Porte tout le labo | 2 | Fait |
+| 2 | Réseaux libvirt et VM Open vSwitch | Toutes les VM s'y branchent ; valide les VLAN sous virtualisation imbriquée | 2-3 | Fait |
+| 3 | pfSense | Étape la plus risquée (installation à la console). Fournit ensuite le routage, le NAT sortant, le DHCP des postes et le relais DNS : les VM suivantes sortent par lui dès leur création, sans lien `nat` temporaire | 3 | À faire |
+| 4 | ADMIN01 | Poste d'administration, seul point d'entrée vers les zones (F11) : avant les machines Windows | 3 | À faire |
+| 5 | DC01 | Domaine et DNS, dont dépendent FS01 et CLIENT01 | 4 | À faire |
+| 6 | FS01 | Membre du domaine ; ses partages s'appuient sur les groupes AD | 5 | À faire |
+| 7 | CLIENT01 | A besoin du DHCP de pfSense et du domaine ; règle temporaire F21 | 6 | À faire |
+| 8 | SIEM01, syslog de pfSense, agents Wazuh | Les agents arrivent quand toutes les machines existent | 7 | À faire |
+| 9 | BACKUP01 | Sauvegarde FS01 et DC01, donc après eux | 5 (sauvegarde et restauration) | À faire |
 
 ## Architecture (étape 1)
 

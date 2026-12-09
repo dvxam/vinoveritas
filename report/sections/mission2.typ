@@ -1,8 +1,7 @@
 // ==================================================================
 // Mission 2 -- Conception de l'architecture
 //
-// Questions encore ouvertes (à trancher avant le rendu) :
-//   - plage IP du réseau de l'école (chevauchement avec 10.50.0.0/16 ?)
+// Questions encore ouvertes : aucune.
 // Tranché : DHCP des postes sur pfSense, sans bail réservé ; Wazuh 4.14
 // tourne sur Debian 13 (option -i de l'assistant).
 //
@@ -110,8 +109,6 @@
 // ------------------------------------------------------------------
 == Hypothèses de départ
 // ------------------------------------------------------------------
-#todo[architecture 2 couches]
-
 - *Adressage et nom de domaine* : `10.50.0.0/16` et `vinoveritas.local` ;
 - *Machines* :
   - imposées par le sujet :
@@ -173,6 +170,43 @@
 
 Principe : *par défaut tout est interdit* entre zones. Seuls les flux de la
 matrice (#section(<m2-flux>)) sont ouverts.
+
+
+// ------------------------------------------------------------------
+== Architecture en deux couches <m2-couches>
+// ------------------------------------------------------------------
+Le modèle hiérarchique classique d'un réseau d'entreprise compte trois
+couches :
+- le *cœur* : l'épine dorsale rapide qui relie les bâtiments ou les sites ;
+- la *distribution* : le routage entre les VLAN et le filtrage, qui
+  regroupe plusieurs commutateurs d'accès ;
+- l'*accès* : les commutateurs où se branchent les postes et les serveurs.
+
+Vino Veritas n'a qu'un site, une trentaine de postes et un seul
+commutateur : une couche de distribution n'aurait rien à regrouper.
+L'architecture retenue a donc *deux couches* (cœur et distribution
+fusionnés, « collapsed core ») :
+
+#tableau(
+  (auto, auto, 1fr),
+  ([Couche], [Équipement], [Rôle]),
+  taille: petit,
+
+  [Cœur et distribution], [pfSense],
+  [Routage entre les VLAN, filtrage entre les zones, sortie vers
+   Internet],
+  [Accès], [Open vSwitch],
+  [Un port par machine, placé dans le VLAN de sa zone ; un seul lien en
+   trunk vers pfSense],
+)
+
+Tout le trafic entre zones remonte donc à pfSense, qui l'autorise ou le
+refuse selon la matrice des flux (#section(<m2-flux>)) : c'est ce qui
+permet un filtrage explicite en un seul point. Si l'entreprise grandit (un
+commutateur d'accès pour le chai, un deuxième site), on ajoute des
+commutateurs d'accès reliés en trunk à OVS, sans changer les zones ni les
+règles ; une vraie couche de distribution ne deviendrait utile qu'avec
+plusieurs bâtiments.
 
 
 // ------------------------------------------------------------------
@@ -729,7 +763,7 @@ rouge : flux refusés.
   [Pare-feu local de SIEM01 (nftables) : seulement les ports de l'agent, et
    la console et SSH depuis ADMIN01],
 
-  [SIEM01 unique et gourmand en mémoire (4 à 8~Go)],
+  [SIEM01 unique et gourmand en mémoire (8~Go)],
   [S'il tombe, les journaux restent sur chaque machine mais ne sont plus
    analysés],
   [Accepté dans le cadre du TP],

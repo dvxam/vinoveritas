@@ -1,6 +1,10 @@
 // ==================================================================
 // Mission 5 -- Serveur de fichiers
 //
+// État : cible (étape 6 du labo GCP, pas encore réalisée). La sauvegarde
+// par BACKUP01 (étape 9) est traitée ici, section Disponibilité.
+// Version précédente (labo OVH) : report/archive/ovh/.
+//
 // Questions encore ouvertes (à trancher avant le rendu) :
 //   - valider la matrice des droits
 //   - sous-dossier Comptabilite\Fournisseurs (R12)
@@ -11,7 +15,8 @@
 //   - partages dans la console « Gestion de l'ordinateur » de FS01
 //   - onglet Sécurité d'un partage (NTFS) et permissions de partage
 //   - appartenances d'un groupe DL_ dans « Utilisateurs et ordinateurs AD »
-//   - exécution de file_shares.yml (ok / changed) et de sa vérification
+//   - exécution de la configuration des partages (ok / changed) et de son
+//     contrôle
 // ==================================================================
 #import "../macros.typ": *
 #import "../tracabilite.typ": *
@@ -105,21 +110,9 @@ Les comptes, eux, sont dans une sous-OU par service
 service : voir la mission~4. Les OU ne donnent aucun droit sur les
 fichiers ; seuls les groupes en donnent.
 
-Les appartenances sont posées en remplaçant la liste entière
-(`members.set`) : la matrice est la seule source. Un service retiré de la
+Les appartenances sont posées en remplaçant la liste entière : la matrice est la seule source. Un service retiré de la
 matrice perd son accès au prochain passage, et un ajout à la main est
 défait.
-
-```yaml
-- name: One read-write group per share
-  microsoft.ad.group:
-    name: "DL_{{ item.name }}_RW"
-    scope: domainlocal
-    path: "OU=Groupes,DC=vinoveritas,DC=local"
-    members:
-      set: "{{ item.rw | map('regex_replace', '^', 'GG_') | list }}"
-  loop: "{{ shares }}"
-```
 
 
 // ------------------------------------------------------------------
@@ -156,17 +149,8 @@ défait.
   total : un utilisateur ne peut pas changer les droits ni prendre
   possession). « Lecture seule » correspond à *Lecture et exécution*.
 
-La matrice est écrite une seule fois, sous forme de données, et lue par les
-deux rôles (groupes sur DC01, partages sur FS01) :
-
-```yaml
-shares:
-  - { name: RH, data: "D1, dossiers du personnel, salaires", rw: [RH] }
-  - { name: Comptabilite, data: "D2, factures, paie, RIB fournisseurs",
-      rw: [Comptabilite], ro: [Direction] }
-  - { name: Logistique, data: "D5, commandes, stocks, livraisons",
-      rw: [Logistique], ro: [Commercial, Direction] }
-```
+La matrice est écrite une seule fois, sous forme de données, et sert à la
+fois aux groupes sur DC01 et aux partages sur FS01.
 
 
 // ------------------------------------------------------------------
@@ -206,8 +190,8 @@ commercial qui parcourt `\\FS01` ne voit même pas le partage RH.
   flux F7 passe par pfSense et OVS. Un client qui ne sait pas chiffrer est
   refusé (`RejectUnencryptedAccess`).
 - *SMB~1 désactivé* : vieux protocole sans chiffrement, exploité par
-  WannaCry (R1). Il l'est déjà par défaut sur Windows Server 2022
-  (constaté sur FS01) ; le rôle le force quand même, au cas où il serait
+  WannaCry (R1). Il l'est déjà par défaut sur Windows Server 2022 ;
+  Ansible le force quand même, au cas où il serait
   réactivé.
 
 

@@ -13,6 +13,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 | `report/data/*.yaml` | Risques, mesures et tests (`risques.yaml`, `mesures.yaml`, `tests.yaml`) |
 | `report/tracabilite.typ` | Tableaux tirés des données, contrôles de cohérence |
 | `report/captures/`, `report/preuves/` | Captures d'écran et sorties des contrôles du labo |
+| `report/archive/ovh/` | Missions 3 à 5 et tests tels qu'ils décrivaient l'ancien labo OVH : référence non compilée, dont les résultats ne sont plus valables |
 | `report/fonts/` | Source Sans 3 et Source Code Pro, passées à Typst par `--font-path fonts` |
 | `infra/1-host/` | Étape 1 : VM hôte du labo sur GCP (`tofu/`, `ansible/`) |
 | `infra/2-network/` | Étape 2 : réseaux libvirt (`nat`, segments isolés) et VM Open vSwitch (`tofu/`, `ansible/`) |

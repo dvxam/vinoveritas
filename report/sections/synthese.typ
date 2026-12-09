@@ -33,8 +33,8 @@ clients, des tarifs et des données RH, intégrité des RIB fournisseurs.
   données restaurées depuis BACKUP01 (#section(<m1-plan>)).
 
 *Avancement des tests.* #avancement.reussis tests réussis sur
-#avancement.tests ; #avancement.a-prouver faits dont la preuve reste à
-joindre ; #avancement.echecs en échec. #avancement.mesures-validees mesures
+#avancement.tests ; preuve encore à joindre : #avancement.a-prouver ; en
+échec : #avancement.echecs. #avancement.mesures-validees mesures
 sur #avancement.mesures sont vérifiées par au moins un test réussi. Le
 détail, risque par risque, est dans la matrice de traçabilité
 (#section(<m8-tracabilite>)).

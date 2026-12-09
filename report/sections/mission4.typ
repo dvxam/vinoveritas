@@ -1,6 +1,9 @@
 // ==================================================================
 // Mission 4 -- Active Directory et identités
 //
+// État : cible (étapes 5 et 7 du labo GCP, pas encore réalisées).
+// Version précédente (labo OVH) : report/archive/ovh/.
+//
 // Questions encore ouvertes (à trancher avant le rendu) :
 //   - Administrator : le renommer, ou le désactiver une fois Ansible passé
 //     sur un compte adm- dédié ?
@@ -20,7 +23,7 @@ DC01 (Windows Server 2022) s'installe sans intervention : nom, adresse
 fixe `10.50.20.10/24`, mot de passe d'Administrator et WinRM en HTTPS sont
 posés par le fichier `autounattend.xml`. Le pare-feu Windows n'ouvre WinRM
 qu'au réseau ADMIN (`10.50.10.0/24`). Le reste est fait par Ansible depuis
-ADMIN01 (flux F11), rôle `dc01` :
+ADMIN01 (flux F11) :
 
 #tableau(
   (2.8cm, 1fr, 1fr),
@@ -60,22 +63,12 @@ ADMIN01 (flux F11), rôle `dc01` :
   [Les consoles AD et GPO s'utilisent en RDP depuis ADMIN01 (F11)],
 )
 
-```yaml
-- name: Create the forest and promote DC01
-  microsoft.ad.domain:
-    dns_domain_name: vinoveritas.local
-    domain_netbios_name: VINOVERITAS
-    safe_mode_password: "{{ windows_admin_password }}"
-    install_dns: true
-    reboot: true
-```
-
 Les enregistrements fixes portent l'adresse des machines dans leur zone,
 jamais celle de leur lien temporaire : `ssh ovs` depuis ADMIN01 mène à
 l'interface `mgmt` d'OVS (F14). ADMIN01 utilise DC01 comme DNS (F12), avec
 `vinoveritas.local` en suffixe de recherche.
 
-Contrôle (`verify.yml` du rôle `dc01`) : DC01 est contrôleur du domaine ;
+Contrôle en lecture seule : DC01 est contrôleur du domaine ;
 il résout un nom du domaine et un nom Internet (par le redirecteur) ;
 chaque machine hors du domaine a son adresse dans les zones.
 
@@ -86,17 +79,16 @@ chaque machine hors du domaine a son adresse dans les zones.
 == Unités d'organisation
 // ------------------------------------------------------------------
 #tableau(
-  (auto, 1fr, auto),
-  ([OU], [Contenu], [Créée par]),
+  (auto, 1fr),
+  ([OU], [Contenu]),
   taille: petit,
 
   [`Utilisateurs`],
   [Une sous-OU par service : Direction, RH, Comptabilite, Informatique,
    Commercial, Logistique],
-  [`ad_users`],
-  [`Administrateurs`], [Comptes d'administration `adm-`],        [`ad_users`],
-  [`Groupes`],         [Groupes d'accès `GG_` et `DL_` (mission~5)], [`ad_groups`],
-  [`Postes`],          [Postes de travail (CLIENT01)],           [`client01.yml`],
+  [`Administrateurs`], [Comptes d'administration `adm-`],
+  [`Groupes`],         [Groupes d'accès `GG_` et `DL_` (mission~5)],
+  [`Postes`],          [Postes de travail (CLIENT01)],
 )
 
 Les comptes d'administration sont dans une OU à part : une GPO pourra leur
@@ -120,7 +112,7 @@ lier de GPO.
 // ------------------------------------------------------------------
 Un compte nominatif par personne (R3 : fin du compte partagé). Identifiant
 `prenom.nom`, sans accent, 20~caractères au plus (limite de l'identifiant
-Windows, vérifiée par le playbook, `adm-` compris). Chaque compte est rangé
+Windows, vérifiée par Ansible, `adm-` compris). Chaque compte est rangé
 dans l'OU de son service et membre du groupe global de son service
 (`GG_<service>`), qui lui donne ses droits sur les partages (mission~5).
 
@@ -146,22 +138,14 @@ dans l'OU de son service et membre du groupe global de son service
   [`lucas.chevalier`], [Lucas Chevalier], [Logistique],   [Chef de chai],
 )
 
-Chaque personne est une ligne de données ; le rôle `ad_users` en déduit le
-compte, son OU et son groupe :
-
-```yaml
-users:
-  - { login: claire.martin, first: Claire, last: Martin,
-      department: Comptabilite, title: Responsable comptable }
-  - { login: thomas.bernard, first: Thomas, last: Bernard,
-      department: Informatique, title: Responsable informatique, admin: true }
-```
+Chaque personne est une ligne de données, dont Ansible déduit le compte,
+son OU et son groupe.
 
 *Mot de passe initial* : aléatoire (24~caractères), différent pour chaque
 compte, à changer à la première connexion. Il est créé sur ADMIN01, dans un
 fichier par compte lisible par son seul propriétaire, et n'est jamais
 versionné. Seul un nouveau compte reçoit un mot de passe expiré : relancer
-le playbook ne touche pas au mot de passe qu'un utilisateur a déjà choisi.
+la configuration ne touche pas au mot de passe qu'un utilisateur a déjà choisi.
 
 #capture("m4-03-comptes.png", [Comptes d'un service])
 
@@ -178,7 +162,7 @@ Les membres du service Informatique ont deux comptes :
 Un courriel piégé ouvert avec le compte de travail ne donne donc pas les
 droits d'administrateur du domaine. `Domain Admins` ne contient que
 `Administrator` (utilisé par Ansible) et les comptes `adm-`
-(`adm-thomas.bernard`, `adm-lea.girard`) : c'est vérifié par le playbook
+(`adm-thomas.bernard`, `adm-lea.girard`) : c'est vérifié par Ansible
 (constat de l'audit : utilisateurs administrateurs).
 
 
@@ -192,7 +176,7 @@ sans réglage sur le poste. WinRM n'est ouvert qu'au réseau ADMIN, et
 pfSense ne le laisse passer que pendant l'intervention (règle temporaire
 F21).
 
-Rôle `client01`, depuis ADMIN01 :
+Configuration par Ansible, depuis ADMIN01 :
 + création de l'OU `Postes` sur DC01 ;
 + jonction au domaine, directement dans l'OU `Postes` ;
 + groupe Administrateurs local réduit à `Administrator` et
@@ -201,19 +185,11 @@ Rôle `client01`, depuis ADMIN01 :
   administrateurs, mesures 1 et 2, R1, R2) ;
 + agent Wazuh (mission~7, F23).
 
-```yaml
-- name: Only Administrator and Domain Admins in the local Administrators group
-  ansible.windows.win_group_membership:
-    name: Administrators
-    members: [Administrator, VINOVERITAS\Domain Admins]
-    state: pure
-```
-
-Contrôle (`verify.yml` du rôle `client01`) : membre du domaine, dans l'OU
+Contrôle en lecture seule : membre du domaine, dans l'OU
 `Postes` ; adresse et DNS reçus du DHCP, DNS = DC01 ; seuls les membres
 prévus dans les administrateurs locaux.
 
-Déroulé : activer F21, lancer `client01.yml`, désactiver F21 (tests T15 et
+Déroulé : activer F21, configurer CLIENT01, désactiver F21 (tests T15 et
 T16 de la mission~3).
 
 #capture("m4-04-client01-domaine.png", [Poste joint au domaine])
