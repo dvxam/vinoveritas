@@ -1,0 +1,107 @@
+- name: Create the local secrets directory
+  ansible.builtin.file:
+    path: "{{ dc01_secrets_dir }}"
+    state: directory
+    mode: "0700"
+  delegate_to: localhost
+  become: false
+
+# 24-character password guaranteed to satisfy Windows complexity (upper, lower, digit, symbol)
+# using characters safe in XML and PowerShell.
+- name: Generate the DC01 Administrator password if absent
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import os, secrets, string, sys
+        path = sys.argv[1]
+        if os.path.exists(path) and os.path.getsize(path) > 0:
+            sys.exit(0)
+        symbols = "!@#%^*_-+="
+        rng = secrets.SystemRandom()
+        chars = [
+            secrets.choice(string.ascii_uppercase),
+            secrets.choice(string.ascii_lowercase),
+            secrets.choice(string.digits),
+            secrets.choice(symbols),
+        ]
+        alphabet = string.ascii_letters + string.digits + symbols
+        chars += [secrets.choice(alphabet) for _ in range(20)]
+        rng.shuffle(chars)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write("".join(chars) + "\n")
+        print("CREATED")
+      - "{{ dc01_admin_password_file }}"
+  delegate_to: localhost
+  become: false
+  register: media_admin_password_gen
+  changed_when: "'CREATED' in media_admin_password_gen.stdout"
+
+- name: Read the DC01 Administrator password
+  ansible.builtin.set_fact:
+    dc01_admin_password: "{{ lookup('ansible.builtin.file', dc01_admin_password_file) | trim }}"
+  no_log: true
+
+- name: Create the media directory
+  ansible.builtin.file:
+    path: "{{ media_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Create the unattended staging directory
+  ansible.builtin.file:
+    path: "{{ media_unattend_dir }}"
+    state: directory
+    mode: "0700"
+
+- name: Look for the Windows Server 2022 ISO
+  ansible.builtin.stat:
+    path: "{{ media_dir }}/{{ media_windows_iso }}"
+    get_checksum: false
+  register: media_windows
+
+# Downloaded directly by the host via Cloud NAT, not through the IAP tunnel
+- name: Download the Windows Server 2022 Evaluation ISO
+  ansible.builtin.get_url:
+    url: "{{ media_windows_iso_url }}"
+    checksum: "{{ media_windows_iso_checksum | default(omit, true) }}"
+    dest: "{{ media_dir }}/{{ media_windows_iso }}"
+    mode: "0644"
+    timeout: 60
+  when: not media_windows.stat.exists
+
+- name: Render the unattended installation files
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ media_unattend_dir }}/{{ item }}"
+    mode: "0600"
+  loop:
+    - autounattend.xml
+    - setup-winrm.ps1
+  register: media_unattend_files
+  no_log: true
+
+- name: Look for the unattended ISO
+  ansible.builtin.stat:
+    path: "{{ media_unattend_iso }}"
+    get_checksum: false
+  register: media_unattend
+
+# -J -R: Joliet + Rock Ridge keep exact filenames (autounattend.xml, setup-winrm.ps1) in Windows PE.
+# mv gives the rebuilt ISO a new inode if a VM still holds the previous one open.
+- name: Build the unattended ISO
+  ansible.builtin.shell: >-
+    xorriso -as mkisofs -quiet -J -R -V UNATTEND -o {{ media_unattend_iso }}.part {{ media_unattend_dir }}
+    && mv {{ media_unattend_iso }}.part {{ media_unattend_iso }}
+  when: media_unattend_files is changed or not media_unattend.stat.exists
+  changed_when: true
+
+# Group kvm: readable by libvirt-qemu and by the admin account (member of kvm) during verify
+- name: Set permissions on the unattended ISO
+  ansible.builtin.file:
+    path: "{{ media_unattend_iso }}"
+    owner: root
+    group: kvm
+    mode: "0640"

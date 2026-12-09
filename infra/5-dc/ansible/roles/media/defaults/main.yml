@@ -1,0 +1,18 @@
+# Installation media, next to the base images of step 1 and pfSense media of step 3
+media_dir: /var/lib/libvirt/images/media
+
+# Windows Server 2022 Evaluation ISO (same filename in ../../../tofu/variables.tf).
+# Override media_windows_iso_url / media_windows_locale for a French ISO if desired.
+media_windows_iso: win2022-eval.iso
+media_windows_iso_url: "https://go.microsoft.com/fwlink/p/?LinkID=2195280&clcid=0x409&culture=en-us&country=US"
+media_windows_iso_checksum: "" # optional, e.g. "sha256:..."
+
+# Index 2 = Windows Server 2022 Standard Evaluation (Desktop Experience) across ISO languages
+media_windows_image_index: 2
+media_windows_locale: en-US
+media_dc01_hostname: DC01
+media_dc01_timezone: Romance Standard Time
+
+# Unattended answer ISO: staging files and resulting ISO
+media_unattend_dir: "{{ media_dir }}/dc01-unattend"
+media_unattend_iso: "{{ media_dir }}/dc01-unattend.iso"

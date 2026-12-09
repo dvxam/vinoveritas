@@ -2,7 +2,7 @@
 opentofu = "1.11.1"
 # Installs ansible-core, with its own Python (>= 3.13, newer than the macOS one)
 uv = "0.13.13"
-ansible-core = "2.22.1"
+ansible-core = { version = "2.22.1", uvx_args = "--with pywinrm" }
 typst = "0.15.1"
 pandoc = "3.14"
 
@@ -203,13 +203,86 @@ run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand
 description = "Step 4: forget the host key of ADMIN01, after re-creating it"
 run = "ssh-keygen -R 10.50.10.10"
 
+[tasks."dc:media"]
+description = "Step 5: download the Windows Server 2022 ISO and build the unattended ISO on the host"
+dir = "infra/5-dc/ansible"
+run = "ansible-playbook media.yml"
+
+[tasks."dc:plan"]
+description = "Step 5: show what tofu would change in libvirt"
+dir = "infra/5-dc/tofu"
+run = ["tofu init -input=false", "tofu plan"]
+
+[tasks."dc:apply"]
+description = "Step 5: create or update the DC01 VM"
+dir = "infra/5-dc/tofu"
+run = ["tofu init -input=false", "tofu apply"]
+
+# Opens a local SSH port-forward on ADMIN01 (127.0.0.1:15986 -> 10.50.20.10:5986) so WinRM enters
+# pfSense from NET:ADMIN (F11), and closes the tunnel cleanly on exit.
+[tasks."dc:ansible"]
+description = "Step 5: promote DC01 (AD DS, DNS, NTP) and create OUs and AD users via ADMIN01 (F11)"
+dir = "infra/5-dc/ansible"
+run = '''
+set -eu
+ansible-galaxy collection install -r requirements.yml -p collections
+sock=$(mktemp -u /tmp/dc01-winrm.XXXXXX)
+cleanup() { ssh -S "$sock" -O exit 10.50.10.10 2>/dev/null || true; rm -f "$sock"; }
+trap cleanup EXIT
+ssh -fN -M -S "$sock" -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+  -o User=debian -o StrictHostKeyChecking=accept-new \
+  -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2" \
+  -L 127.0.0.1:15986:10.50.20.10:5986 10.50.10.10
+ansible-playbook dc.yml
+'''
+
+[tasks."dc:verify"]
+description = "Step 5: read-only checks of the installation media, DC01 and Active Directory"
+dir = "infra/5-dc/ansible"
+run = '''
+set -eu
+ansible-galaxy collection install -r requirements.yml -p collections
+sock=$(mktemp -u /tmp/dc01-winrm.XXXXXX)
+cleanup() { ssh -S "$sock" -O exit 10.50.10.10 2>/dev/null || true; rm -f "$sock"; }
+trap cleanup EXIT
+ssh -fN -M -S "$sock" -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+  -o User=debian -o StrictHostKeyChecking=accept-new \
+  -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2" \
+  -L 127.0.0.1:15986:10.50.20.10:5986 10.50.10.10
+ansible-playbook dc.yml --tags verify
+'''
+
+[tasks."dc:proof"]
+description = "Step 5: run the DC01 checks and save their output as a report proof"
+dir = "infra/5-dc/ansible"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+ansible-galaxy collection install -r requirements.yml -p collections > /dev/null || exit 1
+sock=$(mktemp -u /tmp/dc01-winrm.XXXXXX)
+cleanup() { ssh -S "$sock" -O exit 10.50.10.10 2>/dev/null || true; rm -f "$sock"; }
+trap cleanup EXIT
+ssh -fN -M -S "$sock" -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+  -o User=debian -o StrictHostKeyChecking=accept-new \
+  -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2" \
+  -L 127.0.0.1:15986:10.50.20.10:5986 10.50.10.10 || exit 1
+proof={{config_root}}/report/preuves/dc-verify.txt
+ansible-playbook dc.yml --tags verify > "$proof" 2>&1
+status=$?
+cat "$proof"
+exit $status
+'''
+
+[tasks."dc:up"]
+description = "Step 5: media, apply, configure DC01 and AD, then check and save the proof"
+run = [{ task = "dc:media" }, { task = "dc:apply" }, { task = "dc:ansible" }, { task = "dc:proof" }]
+
 [tasks."lab:up"]
 description = "Every step in order, stopping at the first failure"
-run = [{ task = "host:up" }, { task = "network:up" }, { task = "pfsense:up" }, { task = "admin:up" }]
+run = [{ task = "host:up" }, { task = "network:up" }, { task = "pfsense:up" }, { task = "admin:up" }, { task = "dc:up" }]
 
 [tasks."lab:proof"]
 description = "Run the checks of every step and save their output as report proofs"
-run = [{ task = "host:proof" }, { task = "network:proof" }, { task = "pfsense:proof" }, { task = "admin:proof" }]
+run = [{ task = "host:proof" }, { task = "network:proof" }, { task = "pfsense:proof" }, { task = "admin:proof" }, { task = "dc:proof" }]
 
 [tasks.ssh]
 description = "SSH to the host VM through IAP"
