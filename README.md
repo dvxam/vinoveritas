@@ -98,7 +98,7 @@ La CI GitHub Actions (`.github/workflows/doc.yml`) compile le PDF et le Markdown
 
 ### Charte graphique
 
-La mise en page est choisie à la compilation (`--input style=…`) parmi les chartes de `doc/styles/` : `classique` (par défaut, allure LaTeX), `bordeaux` et `marine` (même typographie, avec un accent de couleur) et `bouteille` (police Caladea, vert bouteille). `doc/charte.typ` fait le choix ; chaque charte fournit ses couleurs et tailles (`jetons`, y compris celles des schémas), ses règles de page et de titres, et sa page de titre. Les polices qui ne sont pas fournies avec Typst (JetBrains Mono, Caladea, sous licence libre) sont dans `doc/fonts/`.
+La mise en page est choisie à la compilation (`--input style=…`) parmi les chartes de `doc/styles/` : `marine` (par défaut), `classique` (allure LaTeX), `bordeaux` (même typographie, accent bordeaux) et `bouteille` (police Caladea, vert bouteille). `doc/charte.typ` fait le choix ; chaque charte fournit ses couleurs et tailles (`jetons`, y compris celles des schémas), ses règles de page et de titres, et sa page de titre. Les polices qui ne sont pas fournies avec Typst (JetBrains Mono, Caladea, sous licence libre) sont dans `doc/fonts/`.
 
 ### Risques, mesures et tests
 

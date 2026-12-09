@@ -28,6 +28,9 @@
   "a-faire":   [à faire],
   "ko":        [*Échec*],
 )
+#let statuts-texte = (
+  "ok": "OK", "a-prouver": "fait, preuve à joindre", "a-faire": "à faire", "ko": "en échec",
+)
 
 // Texte des fichiers de données : balisage Typst (`code`, _italique_, #partage)
 #let balisage(texte) = eval(str(texte), mode: "markup", scope: (partage: partage))
@@ -66,14 +69,29 @@
       if m not in ids-mesures { erreurs.push(nom + " : mesure inconnue " + str(m)) }
     }
   }
+  if erreurs.len() > 0 {
+    panic("données de traçabilité incohérentes :\n" + erreurs.map(e => "  - " + e).join("\n"))
+  }
+
+  // Mode strict (mise run doc:check) : chaque mesure a au moins un test réussi
   if sys.inputs.at("strict", default: "false") == "true" {
-    for m in mesures.filter(m => not m.at("acceptee", default: false)) {
-      if not tests.any(t => m.id in t.mesures and t.statut == "ok") {
-        erreurs.push("mesure " + str(m.id) + " : aucun test réussi")
+    let a-tester = mesures.filter(m => not m.at("acceptee", default: false))
+    let manquantes = a-tester.filter(m => not tests.any(t => m.id in t.mesures and t.statut == "ok"))
+    if manquantes.len() > 0 {
+      let ligne(m) = {
+        let ts = tests.filter(t => m.id in t.mesures)
+        let detail = if ts.len() == 0 { "aucun test prévu" } else {
+          ts.map(t => "M" + str(t.mission) + " " + t.id + " " + statuts-texte.at(t.statut)).join(" ; ")
+        }
+        "  - mesure " + str(m.id) + " (" + m.risques.join(", ") + ") : " + detail
       }
+      panic(
+        str(manquantes.len()) + " mesures sur " + str(a-tester.len())
+          + " n'ont encore aucun test réussi :\n"
+          + manquantes.map(ligne).join("\n")
+      )
     }
   }
-  if erreurs.len() > 0 { panic("données de traçabilité : " + erreurs.join(" ; ")) }
 }
 
 

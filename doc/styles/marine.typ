@@ -4,12 +4,25 @@
 // ==================================================================
 #import "commun.typ": schema, numero-titre
 
+// Police du texte : à choisir. --input police=… permet de comparer
+// (taille d'œil différente : chaque police a sa taille de corps)
+#let polices = (
+  "New Computer Modern": 11pt,
+  "Source Serif 4": 10.5pt,
+  "IBM Plex Serif": 10pt,
+  "Literata": 10pt,
+  "Crimson Pro": 12pt,
+  "Source Sans 3": 10.5pt,
+)
+#let police = sys.inputs.at("police", default: "New Computer Modern")
+#let taille = polices.at(police)
+
 #let marine = rgb("#1B2A41")
 #let accent = rgb("#2F5D8A")
 #let gris   = rgb("#5F6B7A")
 
 #let jetons = (
-  tailles: (normal: 11pt, petit: 10pt, tres-petit: 9pt, minuscule: 8pt),
+  tailles: (normal: taille, petit: taille - 1pt, tres-petit: taille - 2pt, minuscule: taille - 3pt),
   niveaux: (
     faible: rgb("#D3E8C8"), moyen: rgb("#F8E9A6"),
     eleve: rgb("#F6CB98"), critique: rgb("#EBA3A3"),
@@ -52,7 +65,8 @@
     },
     footer: context align(center, text(size: 9pt, fill: gris, counter(page).display())),
   )
-  set text(font: "New Computer Modern", size: 11pt)
+  set text(font: police, size: taille)
+  show raw: set text(font: "IBM Plex Mono") if police == "IBM Plex Serif"
   set par(justify: true, leading: 0.58em, spacing: 1.15em, first-line-indent: 0pt)
   show strong: set text(fill: marine)
 
@@ -87,7 +101,7 @@
     it.body
   })
   show heading.where(level: 3): it => block(above: 1.2em, below: 0.8em, sticky: true,
-    text(size: 11pt, weight: "bold", it.body))
+    text(size: taille, weight: "bold", it.body))
 
   show outline.entry.where(level: 1): it => block(above: 1.1em, text(weight: "bold", fill: marine,
     link(it.element.location(), it.indented(text(fill: accent, it.prefix()), {

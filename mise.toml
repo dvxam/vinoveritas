@@ -42,8 +42,11 @@ description = "Step 1: run the host checks and save their output as a report pro
 dir = "infra/1-host/ansible"
 env = { ANSIBLE_NOCOLOR = "1" }
 run = '''
-set -o pipefail
-ansible-playbook host.yml --tags verify | tee {{config_root}}/doc/preuves/host-verify.txt
+proof={{config_root}}/doc/preuves/host-verify.txt
+ansible-playbook host.yml --tags verify > "$proof" 2>&1
+status=$?
+cat "$proof"
+exit $status
 '''
 
 [tasks."host:forget-key"]
@@ -95,7 +98,14 @@ run = "typst watch --font-path fonts rapport_tp_windows.typ build/rapport.pdf"
 description = "Report: fail if a measure has no passed test (strict traceability)"
 depends = ["doc:index"]
 dir = "doc"
-run = "typst compile --font-path fonts --input strict=true rapport_tp_windows.typ build/rapport.pdf"
+# Keep Typst's message, drop the source excerpt that follows it
+run = '''
+if ! out=$(typst compile --font-path fonts --input strict=true rapport_tp_windows.typ build/rapport.pdf 2>&1); then
+  printf '%s\n' "$out" | sed -e 's/^error: panicked with: //' -e '/┌─/,$d'
+  exit 1
+fi
+echo "Toutes les mesures ont au moins un test réussi."
+'''
 
 [tasks."doc:styles"]
 description = "Report: compile one PDF per style (doc/build/rapport-<style>.pdf)"
