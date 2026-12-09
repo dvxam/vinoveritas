@@ -123,7 +123,12 @@ sont retirés à la fin (test T22).
 Seule la carte WAN de pfSense est sur le réseau `nat` de façon durable :
 c'est l'équivalent du réseau de l'école.
 
-#capture("m3-01-libvirt-reseaux.png", [Réseaux libvirt])
+Dans Cockpit, la page des réseaux de l'hôte montre `nat` en NAT et les
+sept segments isolés, tous actifs. Le réseau `default`, que le paquet
+libvirt crée à l'installation, reste inactif : aucune VM n'y est branchée.
+
+#capture("m3-01-libvirt-reseaux.png", [Réseaux libvirt dans Cockpit : `nat`
+  en NAT, segments isolés])
 #capture("m3-02-libvirt-pfsense-cartes.png", [Cartes réseau de pfSense])
 
 
@@ -197,6 +202,8 @@ en NAT, aucune adresse de l'hôte sur les segments.
 
 #preuve("network-verify.txt", [Contrôles des réseaux libvirt et d'Open vSwitch])
 
+#capture("m3-03a-cockpit-ovs.png", [VM OVS en marche dans Cockpit, avec le
+  pool de disques et les réseaux de l'hôte])
 #capture("m3-03-libvirt-ovs-cartes.png", [Cartes réseau d'OVS])
 #capture("m3-04-ovs-vsctl-show.png", [Configuration d'OVS])
 

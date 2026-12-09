@@ -301,6 +301,9 @@ Toute la configuration est décrite sous forme de code :
 
 #preuve("host-verify.txt", [Contrôles de l'hôte : KVM, libvirt et Cockpit])
 
+#capture("m2-01-cockpit-hote.png", [L'hôte dans Cockpit : machine Compute
+  Engine, 8 vCPU, 63 Gio de mémoire])
+
 Comme l'hyperviseur VMware du sujet, cet hôte ne fait que porter la
 maquette : ce n'est pas un actif de Vino Veritas.
 
