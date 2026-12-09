@@ -14,6 +14,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS) : l
 - **Accès** : pas d'adresse publique ni de port ouvert sur Internet. SSH par IAP seulement ; le reste (libvirt, Ansible, consoles) passe par ce SSH.
 - **Code peu commenté** : un commentaire seulement quand le code ne dit pas le pourquoi.
 - **Contrôles** : chaque rôle Ansible a un `tasks/verify.yml` en lecture seule, lancé par un play marqué `verify` à la fin du playbook.
+- **Rapport en Typst** (`doc/`), document de référence : le contenu s'y travaille directement, en français (texte et commentaires). Les brouillons et le LaTeX de `vinoveritas-book` ne sont plus la source.
 - Ne rien inventer sur l'environnement réel : poser la question.
 
 ## Contexte fictif et identifiants

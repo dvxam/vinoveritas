@@ -12,13 +12,17 @@ Le labo tourne maintenant sur **Google Cloud** (projet `vinoveritas-1312`) : une
 ## Structure
 
 ```
+doc/            rapport du TP en Typst : document de référence
+  rapport_tp_windows.typ   mise en page, page de titre, inclusion des sections
+  macros.typ               fonctions partagées (tableaux, niveaux de risque, captures)
+  sections/                une section par fichier (contexte, mission1 à mission8, annexes)
 infra/
   1-host/       VM hôte du labo sur GCP
     tofu/       ressources GCP : réseau, Cloud NAT, pare-feu, VM (OpenTofu, provider google)
     ansible/    configuration de l'intérieur de la VM : libvirt, Cockpit (Ansible)
 ```
 
-Chaque étape de `infra/` sépare ce qu'OpenTofu crée (`tofu/`) de ce qu'Ansible configure (`ansible/`). À venir, au fil des étapes : les réseaux et VM du labo, puis le rapport.
+Chaque étape de `infra/` sépare ce qu'OpenTofu crée (`tofu/`) de ce qu'Ansible configure (`ansible/`). À venir, au fil des étapes : les réseaux et VM du labo.
 
 ## Architecture (étape 1)
 
@@ -74,8 +78,19 @@ mise tasks
 | `mise run ssh` | SSH sur la VM hôte (avec une commande en argument : la lance sur la VM) |
 | `mise run cockpit` | Tunnel vers Cockpit |
 | `mise run start`, `mise run stop` | Démarre ou arrête la VM hôte |
+| `mise run doc:pdf` | Rapport : compile `doc/build/rapport.pdf` |
+| `mise run doc:watch` | Rapport : recompile le PDF à chaque modification |
+| `mise run doc:md` | Rapport : exporte `doc/build/rapport.md` |
 
 Les arguments en plus vont à la dernière commande de la tâche, par exemple `mise run host:ansible --check --diff`.
+
+## Rapport
+
+Le rapport est écrit en [Typst](https://typst.app), dans `doc/` : c'est le document de référence. Les brouillons Markdown et la version LaTeX de `vinoveritas-book` ne sont plus tenus à jour. Les fichiers produits vont dans `doc/build/`, ignoré par Git.
+
+Typst n'exporte pas en Markdown : `doc:md` passe par son export HTML, encore expérimental (`--features html`), puis par pandoc. Les tableaux et le texte sortent bien ; les titres, la table des matières et les schémas (cetz) moins, parce que leur mise en page est faite pour le PDF.
+
+Les captures d'écran se rangent dans `doc/captures/` ; leur nom s'ajoute à la liste `captures-presentes` de `macros.typ` (Typst ne sait pas tester si un fichier existe).
 
 ## Premier lancement
 

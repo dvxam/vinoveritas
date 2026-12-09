@@ -3,6 +3,8 @@ opentofu = "1.11.1"
 # Installs ansible-core, with its own Python (>= 3.13, newer than the macOS one)
 uv = "0.13.13"
 ansible-core = "2.22.1"
+typst = "0.15.1"
+pandoc = "3.14"
 
 # Read by gcloud: no --project nor --zone in the commands below
 [env]
@@ -57,3 +59,23 @@ run = "gcloud compute instances start lab-vm-host"
 [tasks.stop]
 description = "Stop the host VM (the disk is still billed)"
 run = "gcloud compute instances stop lab-vm-host"
+
+[tasks."doc:pdf"]
+description = "Report: compile doc/build/rapport.pdf"
+dir = "doc"
+run = ["mkdir -p build", "typst compile rapport_tp_windows.typ build/rapport.pdf"]
+
+[tasks."doc:watch"]
+description = "Report: recompile the PDF on every change"
+dir = "doc"
+run = ["mkdir -p build", "typst watch rapport_tp_windows.typ build/rapport.pdf"]
+
+# Typst has no Markdown export: HTML (experimental), then pandoc
+[tasks."doc:md"]
+description = "Report: export doc/build/rapport.md (through HTML and pandoc)"
+dir = "doc"
+run = [
+  "mkdir -p build",
+  "typst compile --features html rapport_tp_windows.typ build/rapport.html",
+  "pandoc --from html --to gfm --wrap=none build/rapport.html --output build/rapport.md",
+]
