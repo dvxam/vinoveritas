@@ -14,8 +14,9 @@
 //   - exécution de file_shares.yml (ok / changed) et de sa vérification
 // ==================================================================
 #import "../macros.typ": *
+#import "../tracabilite.typ": *
 
-= Mission 5 -- Serveur de fichiers
+= Mission 5 -- Serveur de fichiers <m5>
 
 
 // ------------------------------------------------------------------
@@ -122,7 +123,7 @@ défait.
 
 
 // ------------------------------------------------------------------
-== Matrice des droits
+== Matrice des droits <m5-droits>
 // ------------------------------------------------------------------
 #tableau(
   (auto, 2.6cm, 2.6cm, 1fr),
@@ -235,29 +236,5 @@ BACKUP01 et test de restauration]
 // ------------------------------------------------------------------
 == Tests
 // ------------------------------------------------------------------
-#tableau(
-  (auto, 1fr, 2.8cm, 3.4cm),
-  ([\#], [Test], [Résultat attendu], [Résultat]),
-  centre: (0,),
-  taille: petit,
-
-  [T1], [`verify.yml` des rôles `ad_groups` et `file_shares` : membres de
-         chaque `DL_`, partages, droits de partage exacts, NTFS sans
-         Everyone / Users / Authenticated Users / Domain Users,
-         chiffrement, ABE, SMB~1],
-        [Tout en `ok`],
-        [Partages, chiffrement, ABE et droits constatés sur FS01 ; capture
-         du contrôle à faire],
-  [T2], [Relance de `file_shares.yml`],
-        [Aucun changement (`changed=0`)],      [à faire],
-  [T3], [`camille.petit` (Commercial) : ouvrir #partage("Commercial"),
-         créer un fichier],
-        [Autorisé],                            [à faire],
-  [T4], [Même compte : ouvrir #partage("RH")],
-        [Refusé, et partage invisible (ABE)],  [à faire],
-  [T5], [`helene.garnier` (Direction) : modifier un fichier de
-         #partage("Comptabilite")],
-        [Refusé (lecture seule)],              [à faire],
-  [T6], [Copie de fichier capturée sur le réseau],
-        [Contenu chiffré (SMB~3)],             [à faire],
-)
+// Données : data/tests.yaml (mission 5)
+#tests-mission(5)

@@ -123,6 +123,7 @@
 #outline(depth: 2)
 #pagebreak()
 
+#include "sections/synthese.typ"
 #include "sections/contexte.typ"
 #include "sections/mission1.typ"
 #include "sections/mission2.typ"

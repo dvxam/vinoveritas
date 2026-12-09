@@ -37,6 +37,15 @@ description = "Step 1: read-only checks of the host VM"
 dir = "infra/1-host/ansible"
 run = "ansible-playbook host.yml --tags verify"
 
+[tasks."host:proof"]
+description = "Step 1: run the host checks and save their output as a report proof"
+dir = "infra/1-host/ansible"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+set -o pipefail
+ansible-playbook host.yml --tags verify | tee {{config_root}}/doc/preuves/host-verify.txt
+'''
+
 [tasks."host:forget-key"]
 description = "Step 1: forget the host key of the VM, after re-creating it"
 run = "ssh-keygen -R lab-vm-host"
@@ -60,22 +69,40 @@ run = "gcloud compute instances start lab-vm-host"
 description = "Stop the host VM (the disk is still billed)"
 run = "gcloud compute instances stop lab-vm-host"
 
+# Typst cannot test whether a file exists: list doc/captures and doc/preuves
+[tasks."doc:index"]
+description = "Report: list the screenshots and proofs present (doc/build/fichiers.json)"
+dir = "doc"
+run = '''
+mkdir -p build
+list() { ls "$1" 2>/dev/null | sed 's/.*/"&"/' | paste -s -d, -; }
+printf '{"captures": [%s], "preuves": [%s]}\n' "$(list captures)" "$(list preuves)" > build/fichiers.json
+'''
+
 [tasks."doc:pdf"]
 description = "Report: compile doc/build/rapport.pdf"
+depends = ["doc:index"]
 dir = "doc"
-run = ["mkdir -p build", "typst compile rapport_tp_windows.typ build/rapport.pdf"]
+run = "typst compile rapport_tp_windows.typ build/rapport.pdf"
 
 [tasks."doc:watch"]
 description = "Report: recompile the PDF on every change"
+depends = ["doc:index"]
 dir = "doc"
-run = ["mkdir -p build", "typst watch rapport_tp_windows.typ build/rapport.pdf"]
+run = "typst watch rapport_tp_windows.typ build/rapport.pdf"
+
+[tasks."doc:check"]
+description = "Report: fail if a measure has no passed test (strict traceability)"
+depends = ["doc:index"]
+dir = "doc"
+run = "typst compile --input strict=true rapport_tp_windows.typ build/rapport.pdf"
 
 # Typst has no Markdown export: HTML (experimental), then pandoc
 [tasks."doc:md"]
 description = "Report: export doc/build/rapport.md (through HTML and pandoc)"
+depends = ["doc:index"]
 dir = "doc"
 run = [
-  "mkdir -p build",
   "typst compile --features html rapport_tp_windows.typ build/rapport.html",
   "pandoc --from html --to gfm --wrap=none build/rapport.html --output build/rapport.md",
 ]

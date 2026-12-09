@@ -73,6 +73,7 @@ mise tasks
 | `mise run host:plan` | Étape 1, OpenTofu : ce qui changerait sur GCP |
 | `mise run host:apply` | Étape 1, OpenTofu : crée ou met à jour la VM hôte |
 | `mise run host:ansible` | Étape 1, Ansible : configure la VM hôte (libvirt, Cockpit) |
+| `mise run host:proof` | Étape 1 : contrôles, sortie enregistrée comme preuve du rapport |
 | `mise run host:verify` | Étape 1 : contrôles en lecture seule |
 | `mise run host:forget-key` | Étape 1 : oublie la clé d'hôte SSH de la VM, après l'avoir recréée |
 | `mise run ssh` | SSH sur la VM hôte (avec une commande en argument : la lance sur la VM) |
@@ -81,6 +82,8 @@ mise tasks
 | `mise run doc:pdf` | Rapport : compile `doc/build/rapport.pdf` |
 | `mise run doc:watch` | Rapport : recompile le PDF à chaque modification |
 | `mise run doc:md` | Rapport : exporte `doc/build/rapport.md` |
+| `mise run doc:check` | Rapport : échoue si une mesure n'a aucun test réussi |
+| `mise run doc:index` | Rapport : liste les captures et les preuves présentes (lancée par les tâches `doc:*`) |
 
 Les arguments en plus vont à la dernière commande de la tâche, par exemple `mise run host:ansible --check --diff`.
 
@@ -92,7 +95,30 @@ Typst n'exporte pas en Markdown : `doc:md` passe par son export HTML, encore exp
 
 La CI GitHub Actions (`.github/workflows/doc.yml`) compile le PDF et le Markdown à chaque push qui touche `doc/` ou `mise.toml`, et les publie en artefact `rapport` sur la page de l'exécution (onglet Actions). On peut aussi la lancer à la main (« Run workflow »).
 
-Les captures d'écran se rangent dans `doc/captures/` ; leur nom s'ajoute à la liste `captures-presentes` de `macros.typ` (Typst ne sait pas tester si un fichier existe).
+### Risques, mesures et tests
+
+Les risques, les mesures et les tests ne sont pas écrits dans les sections, mais dans `doc/data/` :
+
+| Fichier | Contenu |
+|---|---|
+| `risques.yaml` | Risques R1… : menace, actifs, vraisemblance et impact |
+| `mesures.yaml` | Mesures, par ordre de priorité : risques traités, actions, risque résiduel |
+| `tests.yaml` | Tests de chaque mission : commande, résultat attendu, statut (`ok`, `a-prouver`, `a-faire`, `ko`), mesures vérifiées |
+
+`doc/tracabilite.typ` en tire les tableaux du rapport (matrice des risques, plan de traitement, tests des missions 3 à 5, cahier de recette et matrice de traçabilité de la mission 8, avancement de la synthèse). La compilation échoue si les données se contredisent : identifiant en double, risque ou mesure inconnu, risque sans mesure (sauf risque accepté), statut inconnu. `mise run doc:check` ajoute la règle du sujet, « chaque mesure doit être testée » : elle échoue tant qu'une mesure n'a aucun test réussi. Elle sert avant le rendu ; la CI ne la lance pas.
+
+### Captures et preuves
+
+Typst ne sait pas tester si un fichier existe : `doc:index` liste `doc/captures/` et `doc/preuves/` dans `doc/build/fichiers.json`. Une capture ou une preuve absente s'affiche comme un cadre « à compléter ».
+
+- **Captures** : les images se rangent dans `doc/captures/`, et s'affichent avec `#capture("fichier.png", [légende])`.
+- **Preuves** : la sortie des contrôles du labo, enregistrée par une tâche mise, puis affichée telle quelle avec `#preuve("fichier.txt", [légende])`. Pour l'étape 1 :
+
+```bash
+mise run host:proof
+```
+
+Elle lance les mêmes contrôles que `host:verify` et écrit leur sortie dans `doc/preuves/host-verify.txt`, à committer.
 
 ## Versions et changelog
 

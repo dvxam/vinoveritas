@@ -123,27 +123,57 @@
 
 
 // ------------------------------------------------------------------
-// Captures d'écran : #capture("m3-01-libvirt-reseaux.png", [Réseaux libvirt])
+// Fichiers présents dans doc/captures et doc/preuves.
 //
-// Affiche doc/captures/<fichier> si son nom figure dans la liste
-// ci-dessous, sinon un cadre « à compléter ». Typst ne sait pas tester
-// l'existence d'un fichier : ajouter le nom à la liste quand l'image est
-// rangée dans doc/captures/. Non flottante : la capture reste à
-// l'endroit où elle est citée.
+// Typst ne sait pas tester l'existence d'un fichier : la tâche
+// `mise run doc:index` (lancée avant chaque compilation) en écrit la
+// liste dans build/fichiers.json.
 // ------------------------------------------------------------------
-#let captures-presentes = (
-  // "m3-01-libvirt-reseaux.png",
+#let fichiers = json("build/fichiers.json")
+
+// Cadre « à compléter » à la place d'un fichier absent
+#let manquant(chemin, corps) = rect(
+  width: 90%, height: 2cm, stroke: 0.4pt, align(center + horizon)[
+    #todo[#corps] \
+    #text(size: tres-petit, raw(chemin))
+  ],
 )
 
+// ------------------------------------------------------------------
+// Captures d'écran : #capture("m3-01-libvirt-reseaux.png", [Réseaux libvirt])
+//
+// Affiche doc/captures/<fichier> s'il existe, sinon un cadre « à
+// compléter ». Non flottante : la capture reste à l'endroit où elle est
+// citée.
+// ------------------------------------------------------------------
 #let capture(fichier, legende) = figure(
-  if fichier in captures-presentes {
+  if fichier in fichiers.captures {
     image("captures/" + fichier, width: 100%)
   } else {
-    rect(width: 90%, height: 2cm, stroke: 0.4pt, align(center + horizon)[
-      #todo[capture : #legende] \
-      #text(size: tres-petit, raw("captures/" + fichier))
-    ])
+    manquant("captures/" + fichier)[capture : #legende]
   },
+  caption: legende,
+)
+
+// ------------------------------------------------------------------
+// Preuves tirées du labo : #preuve("host-verify.txt", [Contrôles de l'hôte])
+//
+// Affiche tel quel doc/preuves/<fichier>, la sortie d'une commande
+// enregistrée par une tâche mise (`mise run host:proof`…), sinon un cadre
+// « à compléter ».
+// ------------------------------------------------------------------
+#let preuve(fichier, legende) = figure(
+  if fichier in fichiers.preuves {
+    block(
+      width: 100%, inset: 6pt, stroke: 0.4pt,
+      align(left, text(size: tres-petit,
+        raw(read("preuves/" + fichier), block: true))),
+    )
+  } else {
+    manquant("preuves/" + fichier)[preuve : #legende]
+  },
+  kind: raw,
+  supplement: [Preuve],
   caption: legende,
 )
 
