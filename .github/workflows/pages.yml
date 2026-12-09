@@ -1,0 +1,101 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "report/**"
+      - "mise.toml"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      MISE_TASK_RUN_AUTO_INSTALL: "false"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: jdx/mise-action@v3
+        with:
+          install_args: typst
+
+      - name: Cache the Typst packages (cetz)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/typst/packages
+          key: typst-packages-${{ hashFiles('report/**/*.typ') }}
+          restore-keys: typst-packages-
+
+      - name: Build PDF and HTML
+        run: |
+          mise run report:pdf
+          cd report
+          typst compile --font-path fonts --features html rapport_tp_windows.typ build/rapport.html
+
+      - name: Assemble GitHub Pages site
+        run: |
+          mkdir -p _site
+          cp report/build/rapport.pdf _site/rapport.pdf
+          cp -r report/captures _site/captures
+          python3 - <<'PY'
+          import pathlib, re
+
+          html = pathlib.Path("report/build/rapport.html").read_text(encoding="utf-8")
+          style = """
+          <style>
+            :root { --marine: #1B2A41; --accent: #2F5D8A; --gris: #5F6B7A; }
+            body { max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem 4rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; color: #1f2937; }
+            .topbar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; padding: 0.9rem 1.2rem; margin-bottom: 2rem; background: #F3F5F8; border-left: 4px solid var(--accent); border-radius: 4px; }
+            .topbar strong { color: var(--marine); }
+            .topbar a.btn { background: var(--accent); color: #fff; text-decoration: none; padding: 0.45rem 0.9rem; border-radius: 4px; font-weight: 600; }
+            .topbar a.btn:hover { background: var(--marine); }
+            h1, h2, h3 { color: var(--marine); }
+            a { color: var(--accent); }
+            table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.92rem; }
+            th, td { border-bottom: 1px solid #d1d5db; padding: 0.45rem 0.6rem; text-align: left; vertical-align: top; }
+            th { border-top: 2px solid var(--marine); border-bottom: 1.5px solid var(--marine); color: var(--marine); }
+            pre { background: #F5F7FA; border-left: 3px solid var(--accent); padding: 0.75rem 1rem; overflow-x: auto; font-size: 0.85rem; }
+            img, svg { max-width: 100%; height: auto; }
+          </style>
+          """
+          topbar = """
+          <div class="topbar">
+            <div><strong>Vino Veritas</strong> — Sécurisation d'une infrastructure Windows</div>
+            <div>
+              <a class="btn" href="rapport.pdf">Télécharger le PDF</a>
+              &nbsp;
+              <a href="https://github.com/dvxam/vinoveritas">Dépôt GitHub</a>
+            </div>
+          </div>
+          """
+          html = re.sub(r"</head>", style + "\n</head>", html, count=1, flags=re.I)
+          html = re.sub(r"(<body[^>]*>)", r"\1\n" + topbar, html, count=1, flags=re.I)
+          pathlib.Path("_site/index.html").write_text(html, encoding="utf-8")
+          PY
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
