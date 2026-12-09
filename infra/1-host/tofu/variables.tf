@@ -21,7 +21,7 @@ variable "zone" {
 # --- Network ----------------------------------------------------------------------
 
 variable "subnet_cidr" {
-  description = "Subnet of the host VM. Must not overlap the lab (10.50.0.0/16), the Tailscale range (100.64.0.0/10) or the libvirt nat network (192.168.206.0/24)"
+  description = "Subnet of the host VM. Must not overlap the lab (10.50.0.0/16), or the libvirt nat network (192.168.206.0/24)"
   type        = string
   default     = "10.10.0.0/24"
 }
@@ -77,16 +77,3 @@ variable "ssh_public_key_path" {
   default     = "~/.ssh/id_ed25519.pub"
 }
 
-# --- Tailscale --------------------------------------------------------------------
-
-variable "tailscale_secret_id" {
-  description = "Secret Manager secret holding the Tailscale auth key (created by hand, see README.md)"
-  type        = string
-  default     = "tailscale-auth-key"
-}
-
-variable "tailscale_tag" {
-  description = "Tailscale tag of the host VM: must be declared in the tailnet policy (tagOwners)"
-  type        = string
-  default     = "tag:lab-host"
-}

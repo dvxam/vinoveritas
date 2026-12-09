@@ -10,11 +10,11 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS) : l
 - **OpenTofu** (pas Terraform), état dans le bucket GCS `vinoveritas-1312-tofu-state`, un préfixe par dossier.
 - **Dossiers numérotés** dans l'ordre de lancement (`infra/1-host`, puis les suivants). Dans chaque étape, `tofu/` pour les ressources créées par OpenTofu et `ansible/` pour la configuration à l'intérieur des machines.
 - **Rien de sensible versionné** : `*.tfvars`, état, secrets Ansible restent hors Git.
-- **Accès** : pas d'adresse publique ni de port ouvert sur Internet. Tailscale pour l'administration, SSH par IAP en secours. Secrets (clé Tailscale…) dans Secret Manager, jamais dans le code ni l'état.
+- **Accès** : pas d'adresse publique ni de port ouvert sur Internet. SSH par IAP seulement ; le reste (libvirt, Ansible, consoles) passe par ce SSH.
 - Ne rien inventer sur l'environnement réel : poser la question.
 
 ## Contexte fictif et identifiants
 
 Ceux du rapport (`vinoveritas-book/CLAUDE.md`) : domaine `vinoveritas.local`, adressage `10.50.0.0/16`, VLAN 10 ADMIN, 20 SERVEURS, 30 POSTES, 40 SAUVEGARDE ; identifiants A, D, M, R, F/X stables.
 
-Plages réservées, à ne pas chevaucher : `10.50.0.0/16` (labo), `100.64.0.0/10` (Tailscale), `192.168.206.0/24` (réseau nat libvirt), `10.10.0.0/24` (sous-réseau GCP de l'hôte).
+Plages réservées, à ne pas chevaucher : `10.50.0.0/16` (labo), `192.168.206.0/24` (réseau nat libvirt), `10.10.0.0/24` (sous-réseau GCP de l'hôte).
