@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/dvxam/vinoveritas/compare/v1.1.0...v1.2.0) (2026-12-09)
+
+### Features
+
+* **pfsense:** add step 3 pfSense deployment and update report ([#8](https://github.com/dvxam/vinoveritas/issues/8)) ([8dc5d03](https://github.com/dvxam/vinoveritas/commit/8dc5d03247c498eead0cc7ce5280065580afbcfb))
+
 ## [1.1.0](https://github.com/dvxam/vinoveritas/compare/v1.0.0...v1.1.0) (2026-12-09)
 
 ### Features
