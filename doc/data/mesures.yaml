@@ -1,0 +1,106 @@
+# Plan de traitement de la mission 1 : une mesure par ligne, numérotée dans
+# l'ordre de priorité (« mesure 7 » dans le texte = id 7). Les actions sont
+# du balisage Typst.
+- id: 1
+  risques: [R2]
+  actions:
+    - Retrait des droits administrateur des utilisateurs
+    - segmentation en VLAN avec filtrage pfSense
+    - mot de passe différent sur chaque machine
+    - pare-feu Windows actif
+  residuel: Faible
+- id: 2
+  risques: [R1]
+  actions:
+    - Utilisateurs non administrateurs et droits minimaux sur le serveur de fichiers
+    - antivirus et mises à jour
+    - sauvegardes hors ligne
+    - serveur touché réinstallé par scripts plutôt que nettoyé
+  residuel: Moyen
+- id: 3
+  risques: [R6]
+  actions:
+    - Remplacement du disque USB par le serveur de sauvegarde BACKUP01 (Debian, hors domaine), qui vient chercher les données
+    - test de restauration avant novembre
+  residuel: Faible
+- id: 4
+  risques: [R3]
+  actions:
+    - Comptes nominatifs pour chaque collaborateur, suppression du compte partagé
+    - politique de mots de passe robuste
+    - sensibilisation au phishing
+  residuel: "Moyen : un mot de passe peut encore être volé par phishing"
+- id: 5
+  risques: [R4]
+  actions:
+    - Migration du NAS vers FS01 (un partage par service)
+    - un groupe AD par service (par exemple `GG_Comptabilite`, membre de `DL_Comptabilite_RW`), seul à recevoir les droits sur le partage de son service
+    - matrice des droits
+  residuel: Faible
+- id: 6
+  risques: [R15]
+  actions:
+    - Mises à jour Windows planifiées
+    - suivi des versions de pfSense et interface d'administration fermée côté WAN
+  residuel: Moyen
+- id: 7
+  risques: [R5]
+  actions:
+    - Comptes admin dédiés, séparés des comptes de travail
+    - les comptes admin du domaine ne peuvent pas ouvrir de session sur les postes de travail
+    - administration uniquement depuis ADMIN01
+    - MFA à l'ouverture de session sur ADMIN01
+  residuel: Faible
+- id: 8
+  risques: [R12]
+  actions:
+    - Procédure pour tout changement de RIB (organisationnel)
+    - droits en écriture sur le fichier fournisseurs limités
+    - audit des modifications du fichier fournisseurs, avec alertes dans le SIEM (SIEM01)
+    - sensibilisation des équipes
+  residuel: "Moyen : repose en partie sur le respect de la procédure"
+- id: 9
+  risques: [R8]
+  actions:
+    - Snapshot et sauvegarde de l'état système du DC
+    - reconstruction du serveur par scripts, puis restauration de l'état système
+    - procédure testée
+  residuel: Moyen
+- id: 10
+  risques: [R7]
+  actions:
+    - Cloisonnement des fichiers par service
+    - filtrage sortant pfSense
+    - audit des accès aux fichiers
+    - journalisation des flux sortants, centralisée et analysée dans le SIEM (SIEM01)
+  residuel: "Moyen : exfiltration encore possible par un utilisateur légitime"
+- id: 11
+  risques: [R9]
+  actions:
+    - Sauvegardes des fichiers
+  residuel: Faible
+- id: 12
+  risques: [R10]
+  actions:
+    - Export de la configuration pfSense, rangé avec les scripts
+    - OVS reconfiguré par scripts
+    - snapshots des VM
+    - procédure de remise en service testée
+  residuel: "Moyen : pas de redondance"
+- id: 13
+  risques: [R11]
+  actions:
+    - Chiffrement au repos sur le volume de données du serveur de fichiers
+    - chiffrement des sauvegardes
+  residuel: Faible
+- id: 14
+  risques: [R14]
+  actions:
+    - "Copie des sauvegardes et des scripts hors site : l'infrastructure peut être reconstruite sur du matériel neuf"
+  residuel: Faible pour les données ; moyen pour la disponibilité
+# Risque accepté : pas d'action, donc pas de test attendu
+- id: 15
+  risques: [R13]
+  acceptee: true
+  actions: []
+  residuel: Moyen

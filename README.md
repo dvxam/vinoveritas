@@ -12,13 +12,17 @@ Le labo tourne maintenant sur **Google Cloud** (projet `vinoveritas-1312`) : une
 ## Structure
 
 ```
+doc/            rapport du TP en Typst : document de référence
+  rapport_tp_windows.typ   mise en page, page de titre, inclusion des sections
+  macros.typ               fonctions partagées (tableaux, niveaux de risque, captures)
+  sections/                une section par fichier (contexte, mission1 à mission8, annexes)
 infra/
   1-host/       VM hôte du labo sur GCP
     tofu/       ressources GCP : réseau, Cloud NAT, pare-feu, VM (OpenTofu, provider google)
     ansible/    configuration de l'intérieur de la VM : libvirt, Cockpit (Ansible)
 ```
 
-Chaque étape de `infra/` sépare ce qu'OpenTofu crée (`tofu/`) de ce qu'Ansible configure (`ansible/`). À venir, au fil des étapes : les réseaux et VM du labo, puis le rapport.
+Chaque étape de `infra/` sépare ce qu'OpenTofu crée (`tofu/`) de ce qu'Ansible configure (`ansible/`). À venir, au fil des étapes : les réseaux et VM du labo.
 
 ## Architecture (étape 1)
 
@@ -69,13 +73,74 @@ mise tasks
 | `mise run host:plan` | Étape 1, OpenTofu : ce qui changerait sur GCP |
 | `mise run host:apply` | Étape 1, OpenTofu : crée ou met à jour la VM hôte |
 | `mise run host:ansible` | Étape 1, Ansible : configure la VM hôte (libvirt, Cockpit) |
+| `mise run host:proof` | Étape 1 : contrôles, sortie enregistrée comme preuve du rapport |
 | `mise run host:verify` | Étape 1 : contrôles en lecture seule |
 | `mise run host:forget-key` | Étape 1 : oublie la clé d'hôte SSH de la VM, après l'avoir recréée |
 | `mise run ssh` | SSH sur la VM hôte (avec une commande en argument : la lance sur la VM) |
 | `mise run cockpit` | Tunnel vers Cockpit |
 | `mise run start`, `mise run stop` | Démarre ou arrête la VM hôte |
+| `mise run doc:pdf` | Rapport : compile `doc/build/rapport.pdf` |
+| `mise run doc:watch` | Rapport : recompile le PDF à chaque modification |
+| `mise run doc:md` | Rapport : exporte `doc/build/rapport.md` |
+| `mise run doc:check` | Rapport : échoue si une mesure n'a aucun test réussi |
+| `mise run doc:index` | Rapport : liste les captures et les preuves présentes (lancée par les tâches `doc:*`) |
 
 Les arguments en plus vont à la dernière commande de la tâche, par exemple `mise run host:ansible --check --diff`.
+
+## Rapport
+
+Le rapport est écrit en [Typst](https://typst.app), dans `doc/` : c'est le document de référence. Les brouillons Markdown et la version LaTeX de `vinoveritas-book` ne sont plus tenus à jour. Les fichiers produits vont dans `doc/build/`, ignoré par Git.
+
+Typst n'exporte pas en Markdown : `doc:md` passe par son export HTML, encore expérimental (`--features html`), puis par pandoc. Les tableaux et le texte sortent bien ; les titres, la table des matières et les schémas (cetz) moins, parce que leur mise en page est faite pour le PDF.
+
+La CI GitHub Actions (`.github/workflows/doc.yml`) compile le PDF et le Markdown à chaque push qui touche `doc/` ou `mise.toml`, et les publie en artefact `rapport` sur la page de l'exécution (onglet Actions). On peut aussi la lancer à la main (« Run workflow »).
+
+### Risques, mesures et tests
+
+Les risques, les mesures et les tests ne sont pas écrits dans les sections, mais dans `doc/data/` :
+
+| Fichier | Contenu |
+|---|---|
+| `risques.yaml` | Risques R1… : menace, actifs, vraisemblance et impact |
+| `mesures.yaml` | Mesures, par ordre de priorité : risques traités, actions, risque résiduel |
+| `tests.yaml` | Tests de chaque mission : commande, résultat attendu, statut (`ok`, `a-prouver`, `a-faire`, `ko`), mesures vérifiées |
+
+`doc/tracabilite.typ` en tire les tableaux du rapport (matrice des risques, plan de traitement, tests des missions 3 à 5, cahier de recette et matrice de traçabilité de la mission 8, avancement de la synthèse). La compilation échoue si les données se contredisent : identifiant en double, risque ou mesure inconnu, risque sans mesure (sauf risque accepté), statut inconnu. `mise run doc:check` ajoute la règle du sujet, « chaque mesure doit être testée » : elle échoue tant qu'une mesure n'a aucun test réussi. Elle sert avant le rendu ; la CI ne la lance pas.
+
+### Captures et preuves
+
+Typst ne sait pas tester si un fichier existe : `doc:index` liste `doc/captures/` et `doc/preuves/` dans `doc/build/fichiers.json`. Une capture ou une preuve absente s'affiche comme un cadre « à compléter ».
+
+- **Captures** : les images se rangent dans `doc/captures/`, et s'affichent avec `#capture("fichier.png", [légende])`.
+- **Preuves** : la sortie des contrôles du labo, enregistrée par une tâche mise, puis affichée telle quelle avec `#preuve("fichier.txt", [légende])`. Pour l'étape 1 :
+
+```bash
+mise run host:proof
+```
+
+Elle lance les mêmes contrôles que `host:verify` et écrit leur sortie dans `doc/preuves/host-verify.txt`, à committer.
+
+## Versions et changelog
+
+Versions en [semver](https://semver.org/lang/fr/), changelog généré par [release-please](https://github.com/googleapis/release-please) (`.github/workflows/release.yml`) à partir des messages de commit, écrits en [Conventional Commits](https://www.conventionalcommits.org/fr/) :
+
+| Préfixe | Effet sur la version (avant 1.0.0) | Section du changelog |
+|---|---|---|
+| `feat:` | mineure (0.1.0 → 0.2.0) | Nouveautés |
+| `fix:` | correctif (0.1.0 → 0.1.1) | Corrections |
+| `docs:` | correctif | Rapport et documentation |
+| `feat!:` ou `BREAKING CHANGE:` | mineure tant qu'on est en 0.x, majeure ensuite | — |
+| `ci:`, `chore:`, `refactor:` | aucun | masqués |
+
+Une portée précise ce qui change : `feat(doc): …` pour le rapport, `feat(host): …` pour l'étape 1.
+
+Fonctionnement :
+
+1. Les pull requests sont fusionnées par **squash** : leur titre devient le commit lu par release-please. Le workflow `pr-title.yml` vérifie qu'il suit Conventional Commits.
+2. À chaque fusion sur la branche par défaut, release-please tient à jour une pull request de version : prochain numéro, `CHANGELOG.md`, `version.txt`.
+3. Fusionner cette pull request crée le tag (`v0.1.0`…) et la release GitHub, à laquelle la CI attache le rapport (`rapport-v0.1.0.pdf` et `.md`).
+
+Réglages du dépôt, à faire une fois dans *Settings* : *Actions → General → Allow GitHub Actions to create and approve pull requests* (sans quoi release-please ne peut pas ouvrir sa pull request), et dans *General → Pull Requests*, n'autoriser que le *squash merge*, avec le titre de la pull request comme message.
 
 ## Premier lancement
 

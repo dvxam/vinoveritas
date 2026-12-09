@@ -6,6 +6,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS) : l
 
 - **Migration progressive** : ne reprendre des anciens dépôts que l'étape demandée. Ne pas copier en bloc ; réécrire proprement ce qui est repris.
 - **Langues** : documentation (README, journal, rapport) en français ; code, noms de ressources, variables, commentaires et messages de commit en anglais.
+- **Commits et titres de pull request en Conventional Commits** (`feat(doc): …`, `fix(host): …`, `ci: …`) : release-please en tire la version semver et `CHANGELOG.md`. Ne jamais modifier `CHANGELOG.md`, `version.txt` ni `.release-please-manifest.json` à la main.
 - **Labo sur Google Cloud**, projet `vinoveritas-1312`, région `europe-west9`. L'ancien serveur OVH n'est plus utilisé.
 - **OpenTofu** (pas Terraform), état dans le bucket GCS `vinoveritas-1312-tofu-state`, un préfixe par dossier.
 - **Dossiers numérotés** dans l'ordre de lancement (`infra/1-host`, puis les suivants). Dans chaque étape, `tofu/` pour les ressources créées par OpenTofu et `ansible/` pour la configuration à l'intérieur des machines.
@@ -14,6 +15,8 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS) : l
 - **Accès** : pas d'adresse publique ni de port ouvert sur Internet. SSH par IAP seulement ; le reste (libvirt, Ansible, consoles) passe par ce SSH.
 - **Code peu commenté** : un commentaire seulement quand le code ne dit pas le pourquoi.
 - **Contrôles** : chaque rôle Ansible a un `tasks/verify.yml` en lecture seule, lancé par un play marqué `verify` à la fin du playbook.
+- **Rapport en Typst** (`doc/`), document de référence : le contenu s'y travaille directement, en français (texte et commentaires). Les brouillons et le LaTeX de `vinoveritas-book` ne sont plus la source.
+- **Risques, mesures et tests** dans `doc/data/*.yaml`, jamais en tableau dans les sections : `doc/tracabilite.typ` génère les tableaux et vérifie la cohérence. Les preuves du labo vont dans `doc/preuves/`, enregistrées par une tâche mise.
 - Ne rien inventer sur l'environnement réel : poser la question.
 
 ## Contexte fictif et identifiants
