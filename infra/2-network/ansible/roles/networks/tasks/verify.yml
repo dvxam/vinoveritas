@@ -1,7 +1,7 @@
 # Networks created by ../tofu: read-only checks on the host
 - name: Read the libvirt networks
   ansible.builtin.command: virsh --connect qemu:///system net-info {{ item }}
-  loop: "{{ ['nat'] + ovs_cards | map(attribute='link') }}"
+  loop: "{{ ['nat'] + hostvars['ovs'].ovs_cards | map(attribute='link') }}"
   register: networks_info
   changed_when: false
 
@@ -30,7 +30,7 @@
 
 - name: Read the addresses of the segment bridges
   ansible.builtin.command: ip -brief address show dev {{ item.link }}
-  loop: "{{ ovs_cards }}"
+  loop: "{{ hostvars['ovs'].ovs_cards }}"
   loop_control:
     label: "{{ item.link }}"
   register: networks_segment_addresses

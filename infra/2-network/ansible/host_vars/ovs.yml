@@ -11,8 +11,6 @@ ovs_cards:
 
 # Internal port of the bridge, to administer OVS from the ADMIN zone (flow F14)
 ovs_mgmt:
-  address: 10.50.10.2/24
-  vlan: 10
-  gateway: 10.50.10.1 # pfSense, towards the other zones
-
-lab_network: 10.50.0.0/16
+  address: "{{ ips.ovs }}/24"
+  vlan: "{{ zones.admin.vlan }}"
+  gateway: "{{ zones.admin.gateway }}" # pfSense, towards the other zones

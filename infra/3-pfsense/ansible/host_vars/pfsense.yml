@@ -1,18 +1,15 @@
 # pfSense configuration, taken from the report (Mission 2: zones, addressing, flow matrix).
 # The bootstrap ISO only set the minimum: WAN = em0 (DHCP), ADMIN = em1.10 with its address, SSH by key.
 
-# The admin account's shell is pfSense's console menu: send each module as a file, not on stdin
-ansible_pipelining: false
-
 pfsense_hostname: pfsense
-pfsense_domain: vinoveritas.local
+pfsense_domain: "{{ lab_domain }}"
 pfsense_timezone: Europe/Paris
 
 # Random password of the web interface, created on the first run, kept out of Git
 pfsense_admin_password_file: "{{ playbook_dir }}/secrets/pfsense-admin-password"
 
 # --- Zones: one VLAN per zone on the trunk, one interface each ----------------------
-# ADMIN is the bootstrap's LAN. WAN and trunk cards: group_vars/all.yml.
+# ADMIN is the bootstrap's LAN. WAN and trunk cards: ../../ansible/group_vars/all.yml.
 pfsense_zones:
   - { name: ADMIN, vlan: "{{ zones.admin.vlan }}", address: "{{ zones.admin.gateway }}" }
   - { name: SERVEURS, vlan: "{{ zones.serveurs.vlan }}", address: "{{ zones.serveurs.gateway }}" }
