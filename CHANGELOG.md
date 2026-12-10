@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/dvxam/vinoveritas/compare/v1.5.0...v1.6.0) (2026-12-10)
+
+### Features
+
+* **docs:** integrate styled Typst report natively in MkDocs Material ([#14](https://github.com/dvxam/vinoveritas/issues/14)) ([57d3a3e](https://github.com/dvxam/vinoveritas/commit/57d3a3e6d7b3f68059462b49f358ae22f072d745))
+
 ## [1.5.0](https://github.com/dvxam/vinoveritas/compare/v1.4.0...v1.5.0) (2026-12-09)
 
 ### Features
