@@ -75,3 +75,263 @@
   gap: 0.65rem;
   margin-top: 0.9rem;
 }
+
+/* Report overview hero card */
+.vv-report-hero {
+  border-left: 4px solid var(--vv-accent);
+  background: linear-gradient(135deg, #f3f5f8 0%, #ffffff 100%);
+  border-radius: 0.4rem;
+  padding: 1.4rem 1.6rem;
+  margin: 1rem 0 1.75rem;
+  box-shadow: 0 1px 3px rgba(27, 42, 65, 0.08);
+}
+
+[data-md-color-scheme="slate"] .vv-report-hero {
+  background: linear-gradient(135deg, rgba(47, 93, 138, 0.2) 0%, rgba(27, 42, 65, 0.32) 100%);
+  border-left-color: #6ea4d6;
+  box-shadow: none;
+}
+
+.vv-report-hero p {
+  margin: 0.25rem 0;
+}
+
+.vv-hero-eyebrow {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--vv-accent);
+  font-weight: 600;
+}
+
+[data-md-color-scheme="slate"] .vv-hero-eyebrow {
+  color: #7eb2e0;
+}
+
+.vv-hero-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--vv-marine);
+  line-height: 1.25;
+}
+
+[data-md-color-scheme="slate"] .vv-hero-title {
+  color: #eef4fa;
+}
+
+.vv-hero-subtitle {
+  font-style: italic;
+  color: var(--vv-grey);
+}
+
+[data-md-color-scheme="slate"] .vv-hero-subtitle {
+  color: #b4c2d1;
+}
+
+.vv-hero-authors {
+  font-size: 0.85rem;
+  color: var(--vv-grey);
+  margin-top: 0.5rem;
+}
+
+[data-md-color-scheme="slate"] .vv-hero-authors {
+  color: #a7b6c6;
+}
+
+/* Compact chapter strip */
+.vv-chapter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  font-size: 0.8rem;
+  color: var(--vv-grey);
+  background-color: var(--vv-zebra);
+  border-left: 3px solid var(--vv-accent);
+  border-radius: 0.25rem;
+  padding: 0.45rem 0.85rem;
+  margin: 0.5rem 0 1.4rem;
+}
+
+.vv-chapter-bar p {
+  margin: 0;
+}
+
+[data-md-color-scheme="slate"] .vv-chapter-bar {
+  background-color: rgba(47, 93, 138, 0.14);
+  border-left-color: #6ea4d6;
+  color: #b4c2d1;
+}
+
+/* Test progress bar (from tracabilite.typ) */
+.vv-progress {
+  margin: 1rem 0 1.35rem;
+}
+
+.vv-progress-bar {
+  display: flex;
+  width: 100%;
+  height: 0.6rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background-color: #cfd8dc;
+}
+
+.vv-seg-ok {
+  background-color: #2e7d32;
+}
+
+.vv-seg-prouver {
+  background-color: #e08a00;
+}
+
+.vv-seg-ko {
+  background-color: #b3261e;
+}
+
+.vv-seg-faire {
+  background-color: #cfd8dc;
+}
+
+[data-md-color-scheme="slate"] .vv-seg-faire,
+[data-md-color-scheme="slate"] .vv-progress-bar {
+  background-color: #3a4654;
+}
+
+.vv-progress-label {
+  font-size: 0.82rem;
+  color: var(--vv-grey);
+  margin: 0.4rem 0 0;
+}
+
+[data-md-color-scheme="slate"] .vv-progress-label {
+  color: #b4c2d1;
+}
+
+/* Risk severity badges, heatmap cells, and network flow chips */
+.vv-badge,
+.vv-flux,
+.vv-heatmap {
+  display: inline-block;
+  border-radius: 0.25rem;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.82em;
+  line-height: 1.35;
+  color: #1b2a41;
+  font-weight: 500;
+}
+
+.vv-heatmap {
+  display: block;
+  text-align: center;
+  padding: 0.35rem 0.45rem;
+}
+
+.vv-critique {
+  background-color: #eba3a3;
+}
+
+.vv-eleve {
+  background-color: #f6cb98;
+}
+
+.vv-moyen {
+  background-color: #f8e9a6;
+}
+
+.vv-faible {
+  background-color: #d3e8c8;
+}
+
+.vv-autorise {
+  background-color: #c8e6c9;
+}
+
+.vv-limite {
+  background-color: #fff59d;
+}
+
+.vv-refuse {
+  background-color: #ffcdd2;
+}
+
+[data-md-color-scheme="slate"] .vv-badge,
+[data-md-color-scheme="slate"] .vv-flux,
+[data-md-color-scheme="slate"] .vv-heatmap {
+  color: #111827;
+}
+
+.vv-risk-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem;
+  margin: 0.65rem 0 1.25rem;
+}
+
+.vv-risk-map table td {
+  vertical-align: middle;
+}
+
+/* Screenshots and CeTZ vector diagrams */
+.vv-figure {
+  margin: 1.4rem 0;
+  padding: 0.75rem;
+  border: 1px solid rgba(27, 42, 65, 0.14);
+  border-radius: 0.4rem;
+  background-color: #fafbfc;
+  text-align: center;
+}
+
+[data-md-color-scheme="slate"] .vv-figure {
+  border-color: rgba(255, 255, 255, 0.12);
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.vv-figure p {
+  margin: 0;
+}
+
+.vv-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 0.25rem;
+}
+
+.vv-schema img {
+  background-color: #ffffff;
+  padding: 0.65rem;
+  border-radius: 0.3rem;
+}
+
+.vv-capture img {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vv-capture a:hover img {
+  box-shadow: 0 4px 14px rgba(27, 42, 65, 0.18);
+}
+
+.vv-figure figcaption {
+  margin-top: 0.65rem;
+  font-size: 0.84rem;
+  color: var(--vv-grey);
+  text-align: center;
+}
+
+[data-md-color-scheme="slate"] .vv-figure figcaption {
+  color: #b4c2d1;
+}
+
+/* Inline pending note marker */
+.vv-todo {
+  color: #b3261e;
+  font-style: italic;
+}
+
+[data-md-color-scheme="slate"] .vv-todo {
+  color: #f28b82;
+}

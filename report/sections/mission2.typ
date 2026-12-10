@@ -175,9 +175,20 @@ matrice (#section(<m2-flux>)) sont ouverts.
 //   - colonne centrale x = 0 : réseau externe, pfSense, Open vSwitch ;
 //   - une zone par colonne, centrée en x = -6, -2, 2, 6, de 3,7 cm de large ;
 //   - le bus d'OVS (y = -5.3) passe au-dessus des cadres des zones (y = -6).
+// En export HTML, Typst rend un schéma CeTZ en SVG via html.frame
+#let schema-cetz(corps) = context if target() == "html" {
+  html.frame({
+    set text(font: "Source Sans 3", size: petit)
+    show raw: set text(font: "Source Code Pro")
+    corps
+  })
+} else {
+  set text(size: petit)
+  corps
+}
+
 #figure(
-  {
-    set text(size: petit)
+  schema-cetz(
     cetz.canvas({
       import cetz.draw: *
 
@@ -228,7 +239,7 @@ matrice (#section(<m2-flux>)) sont ouverts.
         line((x, -5.3), (x, -6), stroke: 0.8pt)
       }
     })
-  },
+  ),
   caption: [Schéma logique de l'infrastructure de Vino Veritas],
 ) <m2-schema>
 
@@ -380,8 +391,7 @@ d'ensemble (vert : permanents ; orange pointillé : temporaires ; rouge :
 refusés).
 
 #figure(
-  {
-    set text(size: petit)
+  schema-cetz(
     cetz.canvas({
       decor-flux()
 
@@ -421,14 +431,13 @@ refusés).
         style: temporaire)
       etiquette((0, -6.35), ancre: "north")[F22 (temporaire)]
     })
-  },
+  ),
   caption: [Flux ouverts entre les zones (vert : permanents ; orange :
     temporaires)],
 ) <m2-flux-ouverts>
 
 #figure(
-  {
-    set text(size: petit)
+  schema-cetz(
     cetz.canvas({
       decor-flux(avec-ovs: false)
 
@@ -467,7 +476,7 @@ refusés).
       croix(6.0, -4.4)
       etiquette((2.2, -5.85), ancre: "north")[X7 : tout]
     })
-  },
+  ),
   caption: [Flux explicitement refusés (X1 à X8)],
 ) <m2-flux-refuses>
 

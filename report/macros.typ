@@ -36,7 +36,11 @@
 // ------------------------------------------------------------------
 // Marqueur de contenu à rédiger : #todo[...]
 // ------------------------------------------------------------------
-#let todo(corps) = text(fill: red, emph[[À compléter : #corps]])
+#let todo(corps) = context if target() == "html" {
+  html.elem("span", attrs: (class: "vv-todo"), [À compléter : #corps])
+} else {
+  text(fill: red, emph[[À compléter : #corps]])
+}
 
 
 // ------------------------------------------------------------------
@@ -78,7 +82,13 @@
   taille: auto,
   marge: 6pt,
   ..cellules,
-) = {
+) = context if target() == "html" {
+  table(
+    columns: colonnes,
+    table.header(..entete),
+    ..cellules,
+  )
+} else {
   let t = charte.jetons.tableau
   // Texte des cellules aligné à gauche, sans justification
   set par(justify: false)
@@ -110,15 +120,21 @@
 // À placer directement parmi les cellules d'un #tableau.
 // ------------------------------------------------------------------
 // Niveaux de risque : couleur et libellé
-#let faible   = table.cell(fill: risque-faible)[Faible]
-#let moyen    = table.cell(fill: risque-moyen)[Moyen]
-#let eleve    = table.cell(fill: risque-eleve)[Élevé]
-#let critique = table.cell(fill: risque-critique)[*Critique*]
+#let badge-html(classe, corps) = context if target() == "html" {
+  html.elem("span", attrs: (class: classe), corps)
+} else {
+  corps
+}
+
+#let faible   = table.cell(fill: risque-faible, badge-html("vv-badge vv-faible")[Faible])
+#let moyen    = table.cell(fill: risque-moyen, badge-html("vv-badge vv-moyen")[Moyen])
+#let eleve    = table.cell(fill: risque-eleve, badge-html("vv-badge vv-eleve")[Élevé])
+#let critique = table.cell(fill: risque-critique, badge-html("vv-badge vv-critique")[*Critique*])
 
 // Matrice des flux : #autorise[AD et SMB], #limite[SSH (temporaire)], #refuse
-#let autorise(corps) = table.cell(fill: flux-autorise, corps)
-#let limite(corps)   = table.cell(fill: flux-limite, corps)
-#let refuse          = table.cell(fill: flux-refuse)[Refusé]
+#let autorise(corps) = table.cell(fill: flux-autorise, badge-html("vv-flux vv-autorise", corps))
+#let limite(corps)   = table.cell(fill: flux-limite, badge-html("vv-flux vv-limite", corps))
+#let refuse          = table.cell(fill: flux-refuse, badge-html("vv-flux vv-refuse")[Refusé])
 
 
 // ------------------------------------------------------------------
@@ -131,12 +147,20 @@
 #let fichiers = json("build/fichiers.json")
 
 // Cadre « à compléter » à la place d'un fichier absent
-#let manquant(chemin, corps) = rect(
-  width: 90%, height: 2cm, stroke: 0.4pt, align(center + horizon)[
-    #todo[#corps] \
-    #text(size: tres-petit, raw(chemin))
-  ],
-)
+#let manquant(chemin, corps) = context if target() == "html" {
+  html.elem("div", attrs: (class: "vv-missing", "data-path": chemin), {
+    html.elem("strong")[À compléter]
+    [ — #corps ]
+    html.elem("code", chemin)
+  })
+} else {
+  rect(
+    width: 90%, height: 2cm, stroke: 0.4pt, align(center + horizon)[
+      #todo[#corps] \
+      #text(size: tres-petit, raw(chemin))
+    ],
+  )
+}
 
 // ------------------------------------------------------------------
 // Captures d'écran : #capture("m3-01-libvirt-reseaux.png", [Réseaux libvirt])
@@ -147,7 +171,11 @@
 // ------------------------------------------------------------------
 #let capture(fichier, legende) = figure(
   if fichier in fichiers.captures {
-    image("captures/" + fichier, width: 100%)
+    context if target() == "html" {
+      html.elem("img", attrs: (src: "captures/" + fichier, alt: fichier))
+    } else {
+      image("captures/" + fichier, width: 100%)
+    }
   } else {
     manquant("captures/" + fichier)[capture : #legende]
   },
@@ -178,14 +206,19 @@
 // ------------------------------------------------------------------
 #let preuve(fichier, legende) = figure(
   if fichier in fichiers.preuves {
-    block(
-      width: 100%, inset: 6pt, stroke: 0.4pt + charte.gris, breakable: true,
-      {
-        show raw.where(block: true): set text(size: 7pt)
-        show raw.where(block: true): block.with(width: 100%, inset: 0pt, stroke: none)
-        align(left, raw(read("preuves/" + fichier), block: true))
-      },
-    )
+    context if target() == "html" {
+      html.elem("div", attrs: (class: "vv-proof", "data-file": fichier),
+        raw(read("preuves/" + fichier), block: true))
+    } else {
+      block(
+        width: 100%, inset: 6pt, stroke: 0.4pt + charte.gris, breakable: true,
+        {
+          show raw.where(block: true): set text(size: 7pt)
+          show raw.where(block: true): block.with(width: 100%, inset: 0pt, stroke: none)
+          align(left, raw(read("preuves/" + fichier), block: true))
+        },
+      )
+    }
   } else {
     manquant("preuves/" + fichier)[preuve : #legende]
   },

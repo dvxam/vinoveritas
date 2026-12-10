@@ -77,11 +77,13 @@ mise tasks
 | `mise run report:pdf` | Compile `report/build/rapport.pdf` |
 | `mise run report:watch` | Recompile `report/build/rapport.pdf` à chaque modification |
 | `mise run report:check` | Contrôle strict : échoue si une mesure n'a aucun test réussi |
-| `mise run report:md` | Exporte `report/build/rapport.md` (via export HTML expérimental de Typst + Pandoc) |
+| `mise run report:html` | Compile `report/build/rapport.html` (export HTML expérimental de Typst) |
+| `mise run report:md` | Exporte `report/build/rapport.md` (via `report:html` puis Pandoc) |
 
 ## Documentation MkDocs (`docs:*`)
 
 | Tâche | Description |
 |---|---|
-| `mise run docs:serve` | Lance un serveur local MkDocs Material avec rechargement automatique (`uvx`) |
-| `mise run docs:build` | Construit le site statique dans `site/` en mode strict (`mkdocs build --strict`) |
+| `mise run docs:report` | Génère les pages web du rapport (`docs/rapport/`, schémas SVG et captures) depuis Typst |
+| `mise run docs:serve` | Génère le rapport web puis lance un serveur local MkDocs Material avec rechargement automatique (`uvx`) |
+| `mise run docs:build` | Génère le rapport web puis construit le site statique dans `site/` en mode strict (`mkdocs build --strict`) |

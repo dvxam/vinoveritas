@@ -3,7 +3,7 @@
 TP **« Sécurisation d'une infrastructure Windows »** (IRIS) : le rapport Typst et le labo OpenTofu / Ansible sur Google Cloud (KVM/libvirt par virtualisation imbriquée) dans un seul dépôt.
 
 - **[Documentation complète en ligne (MkDocs Material)](https://dvxam.github.io/vinoveritas/)**
-- **[Rapport complet au format PDF](https://dvxam.github.io/vinoveritas/rapport.pdf)** · **[Version HTML](https://dvxam.github.io/vinoveritas/rapport.html)**
+- **[Rapport complet en ligne](https://dvxam.github.io/vinoveritas/rapport/)** · **[Télécharger le PDF](https://dvxam.github.io/vinoveritas/rapport.pdf)**
 
 ## Structure du dépôt
 
