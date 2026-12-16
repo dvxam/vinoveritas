@@ -117,6 +117,7 @@ mise tasks
 |---|---|
 | `mise run lab:up` | Lance toutes les étapes dans l'ordre (`host:up`, `network:up`, `firewall:up`, `admin:up`, `dc:up`, `files:up`, `client:up`), en s'arrêtant à la première erreur |
 | `mise run lab:proof` | Régénère les preuves des étapes 1 à 6 (`host:proof`, `network:proof`, `firewall:proof`, `admin:proof`, `dc:proof`, `files:proof`) ; celle de CLIENT01 demande F21 ouverte (`client:up`) |
+| `mise run lab:down` | Après confirmation (saisie de l'identifiant du projet), détruit toutes les VM et leurs disques dans l'ordre inverse (étapes 7 à 1, hôte GCP compris), supprime les secrets du domaine (`infra/ansible/secrets/`) et oublie les clés d'hôte SSH ; le bucket d'état et les preuves sont conservés |
 | `mise run ssh` | Session SSH sur `lab-vm-host` (avec un argument : exécute la commande à distance) |
 | `mise run cockpit` | Ouvre le tunnel SSH vers Cockpit (`https://localhost:9090`, `Ctrl-C` pour fermer) |
 | `mise run start` | Démarre la VM hôte GCP (`lab-vm-host`) |

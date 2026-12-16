@@ -33,6 +33,7 @@ Prérequis sur Mac : [mise](https://mise.jdx.dev), le [SDK gcloud](https://cloud
 ```bash
 mise install          # Installe opentofu, uv, ansible-core, typst et pandoc
 mise run lab:up       # Déploie les étapes 1 à 7 dans l'ordre et génère les preuves
+mise run lab:down     # Détruit toutes les VM et les secrets du domaine, après confirmation
 mise run report:pdf   # Compile report/build/rapport.pdf
 mise run docs:serve   # Prévisualise la documentation en local
 ```
