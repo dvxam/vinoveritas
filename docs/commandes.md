@@ -25,7 +25,7 @@ mise tasks
 |---|---|
 | `mise run host:plan` | OpenTofu : affiche les changements prévus sur GCP |
 | `mise run host:apply` | OpenTofu : crée ou met à jour la VM hôte (`lab-vm-host`) |
-| `mise run host:ansible` | Ansible : configure l'hôte (libvirt, image Debian de base, Cockpit) |
+| `mise run host:ansible` | Ansible : configure l'hôte (libvirt, images Debian et Ubuntu de base, Cockpit) |
 | `mise run host:verify` | Contrôles en lecture seule sur la VM hôte |
 | `mise run host:proof` | Contrôles + enregistrement dans `report/preuves/host-verify.txt` |
 | `mise run host:up` | Enchaîne `host:apply`, `host:ansible` puis `host:proof` |
@@ -44,26 +44,79 @@ mise tasks
 | `mise run network:ssh` | Ouvre une session SSH sur la VM OVS (rebond par l'hôte) |
 | `mise run network:forget-key` | Supprime la clé d'hôte SSH connue de `192.168.206.2` après recréation |
 
-## Étape 3 — pfSense (`pfsense:*`)
+## Étape 3 — Pare-feu FW01 (`firewall:*`)
 
 | Tâche | Description |
 |---|---|
-| `mise run pfsense:media` | Ansible : télécharge l'ISO pfSense et construit l'ISO `BOOTSTRAP` sur l'hôte |
-| `mise run pfsense:plan` | OpenTofu : affiche les changements prévus dans libvirt |
-| `mise run pfsense:apply` | OpenTofu : crée ou met à jour la VM `pfsense` |
-| `mise run pfsense:ansible` | Ansible : installe `pfsensible.core`, attend SSH puis configure pfSense |
-| `mise run pfsense:verify` | Contrôles en lecture seule des médias et de la configuration pfSense |
-| `mise run pfsense:proof` | Contrôles + enregistrement dans `report/preuves/pfsense-verify.txt` |
-| `mise run pfsense:up` | Enchaîne `pfsense:media`, `pfsense:apply`, `pfsense:ansible` puis `pfsense:proof` |
-| `mise run pfsense:ssh` | Ouvre une session SSH sur pfSense (`admin`, menu console, rebond hôte + OVS) |
-| `mise run pfsense:forget-key` | Supprime la clé d'hôte SSH connue de `10.50.10.1` après recréation |
+| `mise run firewall:plan` | OpenTofu : affiche les changements prévus dans libvirt |
+| `mise run firewall:apply` | OpenTofu : crée ou met à jour la VM `fw01` (Debian, nftables) |
+| `mise run firewall:ansible` | Ansible : configure FW01 (VLAN, nftables, DHCP, DNS, NTP, journaux) |
+| `mise run firewall:verify` | Contrôles en lecture seule de FW01 |
+| `mise run firewall:proof` | Contrôles + enregistrement dans `report/preuves/firewall-verify.txt` |
+| `mise run firewall:up` | Enchaîne `firewall:apply`, `firewall:ansible` puis `firewall:proof` |
+| `mise run firewall:open-f21` | Active la règle temporaire F21 (SSH d'ADMIN vers POSTES) sur FW01 |
+| `mise run firewall:close` | Retire toutes les règles temporaires de FW01 |
+| `mise run firewall:ssh` | Ouvre une session SSH sur FW01 (`debian`) (rebond hôte + OVS) |
+| `mise run firewall:forget-key` | Supprime la clé d'hôte SSH connue de `10.50.10.1` après recréation |
+
+## Étape 4 — ADMIN01 (`admin:*`)
+
+| Tâche | Description |
+|---|---|
+| `mise run admin:plan` | OpenTofu : affiche les changements prévus dans libvirt |
+| `mise run admin:apply` | OpenTofu : crée ou met à jour la VM `admin01` |
+| `mise run admin:ansible` | Ansible : configure ADMIN01 (APT en HTTPS, outils d'administration, durcissement SSH) |
+| `mise run admin:verify` | Contrôles en lecture seule d'ADMIN01 |
+| `mise run admin:proof` | Contrôles + enregistrement dans `report/preuves/admin-verify.txt` |
+| `mise run admin:up` | Enchaîne `admin:apply`, `admin:ansible` puis `admin:proof` |
+| `mise run admin:ssh` | Ouvre une session SSH sur ADMIN01 (rebond hôte + OVS) |
+| `mise run admin:forget-key` | Supprime la clé d'hôte SSH connue de `10.50.10.10` après recréation |
+
+## Étape 5 — DC01, Samba AD (`dc:*`)
+
+| Tâche | Description |
+|---|---|
+| `mise run dc:plan` | OpenTofu : affiche les changements prévus dans libvirt |
+| `mise run dc:apply` | OpenTofu : crée ou met à jour la VM `dc01` (Debian, Samba AD) |
+| `mise run dc:ansible` | Ansible : configure DC01 (Samba AD DC, DNS, NTP, OU, comptes, groupes) |
+| `mise run dc:verify` | Contrôles en lecture seule de DC01 |
+| `mise run dc:proof` | Contrôles + enregistrement dans `report/preuves/dc-verify.txt` |
+| `mise run dc:up` | Enchaîne `dc:apply`, `dc:ansible` puis `dc:proof` |
+| `mise run dc:ssh` | Ouvre une session SSH sur DC01 (rebond hôte + OVS) |
+| `mise run dc:forget-key` | Supprime la clé d'hôte SSH connue de `10.50.20.10` après recréation |
+
+## Étape 6 — FS01, Samba (`files:*`)
+
+| Tâche | Description |
+|---|---|
+| `mise run files:plan` | OpenTofu : affiche les changements prévus dans libvirt |
+| `mise run files:apply` | OpenTofu : crée ou met à jour la VM `fs01` (Debian, Samba) |
+| `mise run files:ansible` | Ansible : configure FS01 (membre du domaine, partages, ACL, chiffrement SMB, audit) |
+| `mise run files:verify` | Contrôles en lecture seule de FS01 |
+| `mise run files:proof` | Contrôles + enregistrement dans `report/preuves/files-verify.txt` |
+| `mise run files:up` | Enchaîne `files:apply`, `files:ansible` puis `files:proof` |
+| `mise run files:ssh` | Ouvre une session SSH sur FS01 (rebond hôte + OVS) |
+| `mise run files:forget-key` | Supprime la clé d'hôte SSH connue de `10.50.20.20` après recréation |
+
+## Étape 7 — CLIENT01, Ubuntu Desktop (`client:*`)
+
+| Tâche | Description |
+|---|---|
+| `mise run client:plan` | OpenTofu : affiche les changements prévus dans libvirt |
+| `mise run client:apply` | OpenTofu : crée ou met à jour la VM `client01` (Ubuntu Desktop) |
+| `mise run client:ansible` | Ansible : configure CLIENT01 (bureau, jonction au domaine, administrateurs locaux, mises à jour), F21 ouverte |
+| `mise run client:verify` | Contrôles en lecture seule de CLIENT01 (F21 ouverte) |
+| `mise run client:proof` | Contrôles + enregistrement dans `report/preuves/client-verify.txt` |
+| `mise run client:up` | Ouvre F21, enchaîne `client:apply`, `client:ansible` et `client:proof`, puis referme F21 même en cas d'échec |
+| `mise run client:ssh` | Ouvre une session SSH sur CLIENT01 (`ubuntu`, F21 ouverte) (rebond hôte + OVS) |
+| `mise run client:forget-key` | Supprime la clé d'hôte SSH connue de `10.50.30.100` après recréation |
 
 ## Orchestration et exploitation du labo
 
 | Tâche | Description |
 |---|---|
-| `mise run lab:up` | Lance toutes les étapes dans l'ordre (`host:up`, `network:up`, `pfsense:up`) |
-| `mise run lab:proof` | Régénère les preuves de toutes les étapes (`host:proof`, `network:proof`, `pfsense:proof`) |
+| `mise run lab:up` | Lance toutes les étapes dans l'ordre (`host:up`, `network:up`, `firewall:up`, `admin:up`, `dc:up`, `files:up`, `client:up`), en s'arrêtant à la première erreur |
+| `mise run lab:proof` | Régénère les preuves des étapes 1 à 6 (`host:proof`, `network:proof`, `firewall:proof`, `admin:proof`, `dc:proof`, `files:proof`) ; celle de CLIENT01 demande F21 ouverte (`client:up`) |
 | `mise run ssh` | Session SSH sur `lab-vm-host` (avec un argument : exécute la commande à distance) |
 | `mise run cockpit` | Ouvre le tunnel SSH vers Cockpit (`https://localhost:9090`, `Ctrl-C` pour fermer) |
 | `mise run start` | Démarre la VM hôte GCP (`lab-vm-host`) |

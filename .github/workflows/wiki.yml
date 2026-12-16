@@ -57,7 +57,12 @@ jobs:
               "architecture.md": "Architecture",
               "labo/etape-1-host.md": "Etape-1-Hote-GCP",
               "labo/etape-2-network.md": "Etape-2-Reseaux-OVS",
-              "labo/etape-3-pfsense.md": "Etape-3-pfSense",
+              "labo/etape-3-firewall.md": "Etape-3-Pare-feu-FW01",
+              "labo/etape-4-admin.md": "Etape-4-ADMIN01",
+              "labo/etape-5-dc.md": "Etape-5-DC01",
+              "labo/etape-6-files.md": "Etape-6-FS01",
+              "labo/etape-7-client.md": "Etape-7-CLIENT01",
+              "plan-migration-linux.md": "Migration-Linux",
               "commandes.md": "Commandes",
               "rapport-et-ci.md": "Rapport-et-CI",
           }
@@ -148,7 +153,12 @@ jobs:
               - **Labo**
                 - [Étape 1 — Hôte GCP](Etape-1-Hote-GCP)
                 - [Étape 2 — Réseaux et OVS](Etape-2-Reseaux-OVS)
-                - [Étape 3 — pfSense](Etape-3-pfSense)
+                - [Étape 3 — Pare-feu FW01](Etape-3-Pare-feu-FW01)
+                - [Étape 4 — ADMIN01](Etape-4-ADMIN01)
+                - [Étape 5 — DC01 (Samba AD)](Etape-5-DC01)
+                - [Étape 6 — FS01 (Samba)](Etape-6-FS01)
+                - [Étape 7 — CLIENT01 (Ubuntu)](Etape-7-CLIENT01)
+              - [Migration Linux](Migration-Linux)
               - [Commandes](Commandes)
               - [Rapport & CI](Rapport-et-CI)
 

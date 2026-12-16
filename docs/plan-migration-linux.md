@@ -1,96 +1,63 @@
-# Plan de migration : pfSense et Windows remplacés par Linux
+# Migration : pfSense et Windows remplacés par Linux
 
-> Document de travail, à valider avant toute modification. Une étape = une pull request.
+!!! info "Statut"
+    **Réalisée dans le code, à déployer et prouver sur le labo.** Le code des étapes 3 à 7 et le rapport ont été réécrits en une seule pull request ; aucune de ces étapes n'a encore été appliquée sur le labo, et les preuves (`report/preuves/*-verify.txt`) restent à produire.
 
 ## Décisions
 
-| Machine | Avant | Après |
+| Machine | Avant (sujet) | Après |
 |---|---|---|
-| Pare-feu / routeur | pfSense | **FW01**, Debian 13 : nftables, Kea (DHCP), Unbound (DNS), rsyslog |
+| Pare-feu / routeur | pfSense | **FW01**, Debian 13 : nftables, Kea (DHCP), Unbound (DNS), chrony (NTP), rsyslog |
 | Contrôleur de domaine | DC01, Windows Server 2022 | **DC01**, Debian 13 : Samba AD DC (`vinoveritas.local`) |
 | Serveur de fichiers | FS01, Windows Server 2022 | **FS01**, Debian 13 : Samba membre du domaine |
-| Poste client | CLIENT01, Windows 11 | **CLIENT01**, Ubuntu Desktop 26.04 LTS : SSSD + ADSys |
+| Poste client | CLIENT01, Windows 11 | **CLIENT01**, Ubuntu Desktop 26.04 LTS : realmd + SSSD |
 
 Inchangés : OVS, ADMIN01, BACKUP01, SIEM01 (Debian 13), adressage, VLAN, identifiants A/D/M/R/F/X/T.
 
-**Écart au sujet, assumé** : le sujet impose Windows (et parle de pfSense). Le rapport doit le dire
-clairement, dans le contexte et en mission 2, avec la justification retenue (à rédiger par l'auteur :
-ne pas l'inventer).
+**Écart au sujet, assumé** : le sujet impose Windows (et parle de pfSense). Le rapport le dit dans le contexte et en mission 2 ; la justification reste à rédiger par l'auteur.
 
-## Ce qui change dans les mesures
+## Correspondance des mesures
 
-| Mesure Windows actuelle | Équivalent Linux | Écart à documenter |
+| Mesure Windows d'origine | Équivalent Linux | Écart documenté |
 |---|---|---|
-| Interface web pfSense (F13 : 443 + 22) | SSH seul depuis ADMIN | F13 réduit au port 22 ; captures pfSense remplacées par `nft list ruleset` |
-| Alias FQDN `SORTIE_ADMIN` | Set nftables alimenté par Unbound ou un timer de résolution | nftables ne résout pas les noms lui-même |
-| Règles temporaires F21, F22 désactivées | Chaîne séparée, activée par variable Ansible | — |
-| Comptes d'admin séparés, Protected Users | Comptes `adm-*`, sudo par groupe AD, SSH restreint | Pas de Protected Users ni de silos (niveau fonctionnel Samba 2008 R2) |
-| LAPS | `root` verrouillé, élévation par groupe AD | Pas de mot de passe local géré : compensation à expliquer |
-| GPO | ADSys sur CLIENT01 (dconf, sudo, scripts) ; Ansible ailleurs | Certaines règles ADSys demandent Ubuntu Pro : **à vérifier** |
-| Pare-feu Windows (T21, mesure « pare-feu Windows actif ») | nftables local sur chaque machine | — |
-| NTFS + partages, AGDLP | ACL Samba (`vfs_acl_xattr`), mêmes groupes AGDLP | — |
-| SMB 3 chiffré | `smb encrypt = required` | — |
-| Audit d'accès aux fichiers | `vfs_full_audit` → rsyslog → Wazuh | — |
+| Interface web pfSense (F13 : 443 + 22) | SSH seul depuis ADMIN | F13 réduit au port 22 ; captures pfSense remplacées par les sorties de contrôle |
+| Alias FQDN `SORTIE_ADMIN` | Ensemble nftables rafraîchi périodiquement sur FW01 | nftables ne résout pas les noms lui-même |
+| Règles temporaires F21, F22 désactivées | Chargées seulement avec `firewall_enable` (`firewall:open-f21`, `firewall:close`) | — |
+| Comptes d'admin séparés, Protected Users | Comptes `adm-*`, refusés à l'ouverture de session sur les postes | Pas de Protected Users ni de silos (niveau fonctionnel de Samba) |
+| LAPS | Aucun compte du domaine dans `sudo` sur le poste | Pas de mot de passe local géré : compensation à expliquer |
+| GPO | Ansible (et ADSys sur Ubuntu, à étudier) | Certaines règles ADSys demandent Ubuntu Pro : à vérifier |
+| Pare-feu Windows | Pare-feu local (nftables) sur chaque machine | — |
+| NTFS + partages, AGDLP | ACL POSIX et accès aux partages par groupes `DL_`, mêmes groupes AGDLP | — |
+| SMB 3 chiffré | Chiffrement imposé par Samba | — |
+| Audit d'accès aux fichiers | `full_audit` de Samba, journal système, SIEM01 | — |
 | BitLocker | LUKS | Déverrouillage au démarrage d'une VM : à décider |
 | Mises à jour Windows | `unattended-upgrades` | — |
-| Journaux d'événements Windows | journald / auditd → agent Wazuh | — |
-| Accès admin RDP + WinRM (F11, port 3389/5986) | SSH (22) | Matrice de flux à revoir |
+| Accès admin RDP + WinRM (F11) | SSH (22) | Matrice de flux revue |
 
-Flux AD (F1 à F6) : pour des clients Linux, retirer 135 et 49152-65535 si les tests le confirment ;
-garder 53, 88, 464, 389, 636, 3268, 445, 123.
+Flux AD (F1 à F6) : pour des clients Linux, la plage RPC (135, 49152–65535) n'est plus ouverte ; restent 53, 88, 464, 389, 3268, 445 et 123.
 
-## Étapes
+## Ce qui a été fait
 
-### 0. Cadrage (docs + rapport, sans labo)
+| Étape | Contenu | Documentation |
+|---|---|---|
+| Cadrage | `AGENTS.md`, contexte, mission 2, données YAML (identifiants inchangés) | — |
+| 3 | `infra/3-firewall` remplace `infra/3-pfsense` (supprimé) | [Étape 3](labo/etape-3-firewall.md) |
+| 4 | ADMIN01 adapté à FW01 et à l'administration par SSH | [Étape 4](labo/etape-4-admin.md) |
+| 5 | `infra/5-dc` : DC01 Samba AD | [Étape 5](labo/etape-5-dc.md) |
+| 6 | `infra/6-files` : FS01 Samba | [Étape 6](labo/etape-6-files.md) |
+| 7 | `infra/7-client` : CLIENT01 Ubuntu Desktop | [Étape 7](labo/etape-7-client.md) |
+| Partagé | Module `debian_vm` (nom de carte, `wait`, `vlans`), image Ubuntu à l'étape 1, inventaire et variables dans `infra/ansible/`, rôle `debian_base` | [Architecture](architecture.md) |
 
-- `AGENTS.md` : machines, « Debian partout sauf CLIENT01 (Ubuntu) », plus de Windows imposé.
-- `report/sections/contexte.typ`, `mission2.typ` : écart au sujet, schéma, tableau des machines,
-  matrice de flux (F11, F13, F1–F6), hypothèses (« cinq machines imposées »).
-- `report/data/*.yaml` : mesures 1, 6, 10…, risques (« Panne de pfSense », « faille Windows »),
-  tests T9, T10, T14, T19, T20, T21, T23 réécrits sans changer leurs identifiants.
+## Reste à faire sur le labo
 
-### 1. `infra/3-firewall` (remplace `infra/3-pfsense`)
-
-- OpenTofu : VM FW01 via `modules/debian_vm`, une carte `nat` (WAN), une carte trunk.
-- Ansible, rôle `firewall` : VLAN sur le trunk (systemd-networkd), nftables (sets = anciens alias,
-  une chaîne par zone d'entrée, politique `drop` journalisée), Kea sur POSTES, Unbound,
-  rsyslog vers SIEM01 ; `tasks/verify.yml` reprenant les contrôles de `pfsense/tasks/verify.yml`.
-- `group_vars/all.yml` : `ips.pfsense` → `ips.fw01`, suppression de `pfsense_*`.
-- `mise.toml` : tâches `firewall:*` à la place de `pfsense:*`, `lab:up` / `lab:proof`.
-- Bascule : détruire la VM pfSense (`pfsense:` OpenTofu destroy, préfixe d'état GCS), puis
-  supprimer `infra/3-pfsense`, `docs/labo/etape-3-pfsense.md`, `report/preuves/pfsense-verify.txt`.
-- Rapport : mission 3 réécrite (43 mentions), captures m3-04a à m3-15 retirées, preuve
-  `firewall-verify.txt`.
-
-### 2. `infra/4-admin` : ajustements
-
-- `verify.yml` et `verify_from_admin.yml` : FW01 au lieu de pfSense, SSH au lieu de WinRM/RDP.
-- Inventaire : entrée `dc01` en WinRM supprimée.
-
-### 3. `infra/5-dc` : DC01 Samba AD
-
-- `samba-tool domain provision`, DNS interne Samba, NTP (chrony + `ntp_signd`).
-- OU, comptes, groupes et comptes `adm-*` déclarés en variables, créés par `samba-tool`.
-- Mission 4 réécrite (installation, OU, comptes, « GPO » → politiques).
-
-### 4. `infra/6-files` : FS01 Samba membre
-
-- Jonction au domaine (`net ads join`), partages, ACL, chiffrement, audit.
-- Mission 5 réécrite (NTFS → ACL Samba, BitLocker → LUKS).
-
-### 5. `infra/7-client` : CLIENT01 Ubuntu Desktop
-
-- Image cloud Ubuntu + `ubuntu-desktop-minimal` (ou autoinstall), jonction `realm join`, ADSys,
-  montage des partages par Kerberos, USBGuard, AppArmor, LUKS.
-- Mission 6 rédigée directement pour Linux.
-
-### 6. Suite inchangée
-
-SIEM01 (mission 7, sources Linux uniquement), BACKUP01, mission 8 et synthèse mises à jour.
+1. Détruire la VM pfSense avec l'ancien code (état OpenTofu sous le préfixe `infra/3-pfsense/tofu` du bucket), puis supprimer ce préfixe.
+2. `mise run firewall:up`, `admin:up`, `dc:up`, `files:up`, `client:up`, dans cet ordre.
+3. Committer les `.terraform.lock.hcl` des nouvelles étapes et les preuves de `report/preuves/`.
+4. Mettre à jour le statut des tests dans `report/data/tests.yaml`, puis `mise run report:check`.
 
 ## Points à trancher par l'auteur
 
 1. Justification de l'écart au sujet, et accord éventuel de l'enseignant.
 2. Ubuntu Pro (gratuit à titre personnel) pour les règles ADSys qui l'exigent, ou non.
 3. LUKS sur des VM : clé au démarrage (console), TPM virtuel, ou mesure non réalisée + compensation.
-4. Type de version pour la PR de l'étape 1 (`feat(firewall)!` ou `feat(firewall)`).
+4. Type de version pour la PR (`feat!` ou `feat`).

@@ -59,7 +59,11 @@ Typst ne permettant pas de tester l'existence d'un fichier sur disque, `mise run
 # Générer une preuve d'étape
 mise run host:proof       # -> report/preuves/host-verify.txt
 mise run network:proof    # -> report/preuves/network-verify.txt
-mise run pfsense:proof    # -> report/preuves/pfsense-verify.txt
+mise run firewall:proof   # -> report/preuves/firewall-verify.txt
+mise run admin:proof      # -> report/preuves/admin-verify.txt
+mise run dc:proof         # -> report/preuves/dc-verify.txt
+mise run files:proof      # -> report/preuves/files-verify.txt
+mise run client:up        # -> report/preuves/client-verify.txt (ouvre puis referme F21)
 
 # Régénérer toutes les preuves du labo
 mise run lab:proof
@@ -86,7 +90,7 @@ Les versions ([semver](https://semver.org/lang/fr/)), les tags, `CHANGELOG.md` e
 | `feat!:` ou `BREAKING CHANGE:` | Majeure (`1.1.0` → `2.0.0`) |
 | `docs:`, `ci:`, `chore:`, `refactor:` | Aucun changement de version |
 
-Une portée précise le domaine touché : `feat(report): …`, `feat(host): …`, `feat(network): …`, `feat(pfsense): …`.
+Une portée précise le domaine touché : `feat(report): …`, `feat(host): …`, `feat(network): …`, `feat(firewall): …`, `feat(dc): …`, `feat(files): …`, `feat(client): …`.
 
 1. Les pull requests visent `main` et sont fusionnées par **squash** : le titre de la PR devient le commit analysé par `semantic-release`.
 2. À chaque fusion sur `main` justifiant une version, `semantic-release` crée le tag `vX.Y.Z`, met à jour `CHANGELOG.md` (ne jamais modifier `CHANGELOG.md` ni les tags à la main) et attache `rapport-vX.Y.Z.pdf` et `rapport-vX.Y.Z.md` à la release.
