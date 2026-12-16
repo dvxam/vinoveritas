@@ -12,6 +12,17 @@
     fail_msg: "{{ file_server_testjoin_check.stdout }}{{ file_server_testjoin_check.stderr }}"
     quiet: true
 
+- name: Read the time sources
+  ansible.builtin.command: chronyc -n sources
+  register: file_server_chrony
+  changed_when: false
+
+- name: The time comes from DC01
+  ansible.builtin.assert:
+    that: ips.dc01 in file_server_chrony.stdout
+    fail_msg: "{{ file_server_chrony.stdout }}"
+    quiet: true
+
 - name: Read the domain accounts seen by winbind
   ansible.builtin.command: wbinfo -u
   register: file_server_wbinfo
@@ -78,7 +89,10 @@
     share_groups: >-
       {{ ['domain admins', 'dl_' ~ item.item.name | lower ~ '_rw']
          + (['dl_' ~ item.item.name | lower ~ '_ro'] if item.item.ro is defined else []) }}
-    named: "{{ share_groups | map('replace', ' ', '\\040') | map('regex_replace', '^(dl_.*_ro)$', 'group:\\1:r-x') | map('regex_replace', '^((?!group:).*)$', 'group:\\1:rwx') | list }}"
+    named: >-
+      {{ share_groups | map('replace', ' ', '\040')
+         | map('regex_replace', '^(dl_.*_ro)$', 'group:\1:r-x')
+         | map('regex_replace', '^((?!group:).*)$', 'group:\1:rwx') | list }}
     expected: "{{ (['user::rwx', 'group::---', 'mask::rwx', 'other::---'] + named) | product(['', 'default:']) | map('reverse') | map('join') | sort }}"
   loop: "{{ file_server_acls_check.results }}"
   loop_control:

@@ -1,15 +1,12 @@
 # Read-only checks of the domain controller
 
-- name: Read the state of samba-ad-dc
-  ansible.builtin.command: systemctl is-active samba-ad-dc
-  register: samba_dc_active
-  changed_when: false
-  failed_when: false
+- name: Read the services
+  ansible.builtin.service_facts:
 
-- name: samba-ad-dc is running
+- name: The samba-ad-dc service is running
   ansible.builtin.assert:
-    that: samba_dc_active.stdout == 'active'
-    fail_msg: "samba-ad-dc: {{ samba_dc_active.stdout }}"
+    that: ansible_facts.services['samba-ad-dc.service'].state | default('absent') == 'running'
+    fail_msg: "samba-ad-dc: {{ ansible_facts.services['samba-ad-dc.service'] | default('absent') }}"
     quiet: true
 
 - name: Read the functional level of the domain
@@ -70,7 +67,8 @@
 
 - name: The password and lockout policy is applied (measure 4)
   ansible.builtin.assert:
-    that: (item.label ~ ': ' ~ item.value) in (samba_dc_policy_check.stdout_lines | map('trim'))
+    that: >-
+      (item.label ~ ': ' ~ item.value) in (samba_dc_policy_check.stdout_lines | map('trim'))
     fail_msg: "{{ samba_dc_policy_check.stdout }}"
     quiet: true
   loop: "{{ samba_dc_password_policy }}"

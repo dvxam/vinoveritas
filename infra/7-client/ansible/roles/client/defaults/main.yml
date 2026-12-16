@@ -1,0 +1,26 @@
+# Only account allowed in the sudo group: the local account created by cloud-init (measure 1, R2)
+client_admin_user: "{{ ansible_user }}"
+
+# Domain groups refused at logon: administration accounts never open a session on a
+# workstation (measure 7, R5)
+client_deny_groups: [domain admins]
+
+# SSH only from the ADMIN zone, through the temporary rule F21 of FW01
+client_admin_network: "{{ zones.admin.network }}"
+
+client_packages:
+  - ubuntu-desktop-minimal
+  - sssd
+  - sssd-ad
+  - sssd-tools
+  - libnss-sss
+  - libpam-sss
+  - realmd
+  - adcli
+  - krb5-user
+  - packagekit
+  - ldap-utils
+  - libsasl2-modules-gssapi-mit
+  - unattended-upgrades
+  - ufw
+  - chrony

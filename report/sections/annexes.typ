@@ -47,7 +47,7 @@ orchestrées depuis #gh-fichier("mise.toml").
 
   [7 — CLIENT01],
   [#gh-dossier("infra/7-client")],
-  [#gh-fichier("infra/ansible/roles/client/tasks/verify.yml", texte: [`client`])],
+  [#gh-fichier("infra/7-client/ansible/roles/client/tasks/verify.yml", texte: [`client`])],
 )
 
 Les rôles communs à plusieurs étapes (`debian_base`, `samba_dc`,
@@ -194,13 +194,18 @@ ad_users:
       service: Informatique, title: Responsable informatique, admin: true }
 ```
 
-Accès refusé aux administrateurs du domaine sur CLIENT01 (configuration
-SSSD posée par le rôle `client`, extrait à revérifier avec le code) :
+Accès refusé aux administrateurs du domaine sur CLIENT01 (modèle SSSD
+#gh-fichier("infra/7-client/ansible/roles/client/templates/sssd.conf.j2"),
+extrait) :
 
 ```ini
-[domain/vinoveritas.local]
+[domain/{{ lab_domain }}]
+id_provider = ad
+use_fully_qualified_names = False
+fallback_homedir = /home/%u
+# Every domain account may log on, except the members of these groups
 access_provider = simple
-simple_deny_groups = domain admins
+simple_deny_groups = {{ client_deny_groups | join(', ') }}
 ```
 
 

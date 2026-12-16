@@ -37,11 +37,30 @@
     regexp: '^{{ ips.fs01 | regex_escape }}\s'
     line: "{{ ips.fs01 }} fs01.{{ lab_domain }} fs01"
 
-- name: Install Samba, winbind and the ACL tools
+- name: Install Samba, winbind, the ACL tools and chrony
   ansible.builtin.apt:
-    name: [samba, winbind, libnss-winbind, libpam-winbind, krb5-user, acl, smbclient]
+    name: [samba, winbind, libnss-winbind, libpam-winbind, krb5-user, acl, smbclient, chrony]
     update_cache: true
     cache_valid_time: 3600
+
+# Kerberos refuses a clock more than 5 minutes off: the time comes from DC01, like the domain's
+- name: Drop the Debian NTP pool (unreachable from SERVEURS)
+  ansible.builtin.lineinfile:
+    path: /etc/chrony/chrony.conf
+    regexp: '^pool '
+    state: absent
+  notify: Restart chrony
+
+- name: Take the time from DC01
+  ansible.builtin.copy:
+    dest: /etc/chrony/conf.d/domain.conf
+    mode: "0644"
+    content: |
+      server {{ ips.dc01 }} iburst
+  notify: Restart chrony
+
+- name: Flush the handlers (chrony), before the join
+  ansible.builtin.meta: flush_handlers
 
 - name: Configure Kerberos for the domain
   ansible.builtin.template:
@@ -113,6 +132,7 @@
     state: directory
     owner: root
     group: root
+    mode: "0770" # the group bits are the ACL mask
   loop: "{{ shares }}"
   loop_control:
     label: "{{ item.name }}"

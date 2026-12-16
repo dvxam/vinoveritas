@@ -1,0 +1,26 @@
+# CLIENT01 sits in the POSTES zone: run with the temporary rule F21 open (mise run client:up)
+- name: Configure CLIENT01
+  hosts: client01
+  become: true
+  gather_facts: false
+  pre_tasks:
+    # Right after tofu apply, cloud-init is still creating the SSH keys and the account
+    - name: Wait for CLIENT01 to accept SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 600
+
+    - name: Gather facts
+      ansible.builtin.setup:
+  roles:
+    - client
+
+# Second play: handlers (sssd) have run
+- name: Check CLIENT01
+  hosts: client01
+  become: true # sssctl and the machine keytab are root only
+  tags: [verify]
+  tasks:
+    - name: Check CLIENT01
+      ansible.builtin.include_role:
+        name: client
+        tasks_from: verify

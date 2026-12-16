@@ -1,0 +1,123 @@
+# CLIENT01: Ubuntu Desktop workstation joined to vinoveritas.local (Mission 4, Mission 6).
+
+- name: Install the desktop and the domain tools
+  ansible.builtin.apt:
+    name: "{{ client_packages }}"
+    update_cache: true
+    cache_valid_time: 3600
+
+# The cloud image boots to a console: start the graphical session instead
+- name: Boot to the graphical session
+  ansible.builtin.command: systemctl set-default graphical.target
+  register: client_default_target
+  changed_when: "'Created symlink' in client_default_target.stderr"
+
+# Measure 6 (R15): security updates installed every day
+- name: Enable the daily security updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+# Kerberos refuses a clock more than 5 minutes off: the time comes from DC01 (F6), the Ubuntu
+# pools (NTS) are not reachable from POSTES
+- name: Drop the Ubuntu NTP pools
+  ansible.builtin.lineinfile:
+    path: /etc/chrony/chrony.conf
+    regexp: '^pool '
+    state: absent
+  notify: Restart chrony
+
+- name: Take the time from DC01
+  ansible.builtin.copy:
+    dest: /etc/chrony/conf.d/domain.conf
+    mode: "0644"
+    content: |
+      server {{ ips.dc01 }} iburst
+  notify: Restart chrony
+
+- name: Flush the handlers (time), before the join
+  ansible.builtin.meta: flush_handlers
+
+- name: Configure Kerberos for the domain
+  ansible.builtin.template:
+    src: krb5.conf.j2
+    dest: /etc/krb5.conf
+    mode: "0644"
+
+- name: Read the joined domains
+  ansible.builtin.command: realm list
+  register: client_realm
+  changed_when: false
+  check_mode: false
+
+# Straight into the Postes OU, where the workstation policies apply (Mission 4)
+- name: Join the domain
+  ansible.builtin.command:
+    argv:
+      - realm
+      - join
+      - --user=Administrator
+      - --computer-ou=OU=Postes,{{ lab_base_dn }}
+      - "{{ lab_domain }}"
+    stdin: "{{ lookup('ansible.builtin.file', ad_admin_password_file) }}"
+  when: >-
+    ('domain-name: ' ~ lab_domain) not in client_realm.stdout
+  changed_when: true
+  no_log: true
+
+- name: Configure sssd (short names, home directories, logon refused to the administrators)
+  ansible.builtin.template:
+    src: sssd.conf.j2
+    dest: /etc/sssd/sssd.conf
+    mode: "0600"
+  notify: Restart sssd
+
+- name: Read the PAM session modules
+  ansible.builtin.command: grep -c pam_mkhomedir /etc/pam.d/common-session
+  register: client_mkhomedir
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Create the home directory at the first logon
+  ansible.builtin.command: pam-auth-update --enable mkhomedir
+  when: client_mkhomedir.stdout | int == 0
+  changed_when: true
+
+# Audit finding: every user was administrator of their workstation
+- name: Read the members of the sudo group
+  ansible.builtin.command: getent group sudo
+  register: client_sudo
+  changed_when: false
+  check_mode: false
+
+- name: Remove every other member from the sudo group
+  ansible.builtin.command:
+    argv: [gpasswd, --delete, "{{ item }}", sudo]
+  loop: "{{ client_sudo.stdout.split(':')[3].split(',') | reject('equalto', '') | reject('equalto', client_admin_user) }}"
+  changed_when: true
+
+# Allow before enable: Ansible itself arrives from the ADMIN zone
+- name: Allow SSH from the ADMIN zone only
+  ansible.builtin.command: ufw allow proto tcp from {{ client_admin_network }} to any port 22 comment 'F21 SSH from ADMIN'
+  register: client_ufw_allow
+  changed_when: "'Skipping' not in client_ufw_allow.stdout"
+
+- name: Read the firewall state
+  ansible.builtin.command: ufw status verbose
+  register: client_ufw
+  changed_when: false
+  check_mode: false
+
+- name: Refuse every other incoming connection
+  ansible.builtin.command: ufw default deny incoming
+  when: "'deny (incoming)' not in client_ufw.stdout"
+  changed_when: true
+
+- name: Turn the firewall on
+  ansible.builtin.command: ufw --force enable
+  when: "'Status: active' not in client_ufw.stdout"
+  changed_when: true

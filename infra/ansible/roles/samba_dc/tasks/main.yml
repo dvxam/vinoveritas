@@ -145,7 +145,10 @@
 
 - name: Apply the password policy
   ansible.builtin.command:
-    argv: "{{ ['samba-tool', 'domain', 'passwordsettings', 'set'] + (samba_dc_password_policy | map(attribute='option') | map('regex_replace', '^', '--') | zip(samba_dc_password_policy | map(attribute='value')) | map('join', '=') | list) }}"
+    argv: >-
+      {{ ['samba-tool', 'domain', 'passwordsettings', 'set']
+         + (samba_dc_password_policy | map(attribute='option') | map('regex_replace', '^', '--')
+            | zip(samba_dc_password_policy | map(attribute='value')) | map('join', '=') | list) }}
   when: >-
     samba_dc_password_policy
     | map(attribute='label') | zip(samba_dc_password_policy | map(attribute='value'))
@@ -166,7 +169,18 @@
 
 - name: Add the missing DNS records
   ansible.builtin.command:
-    argv: [samba-tool, dns, add, 127.0.0.1, "{{ lab_domain }}", "{{ item.item.key }}", A, "{{ item.item.value }}", -U, Administrator, "--password={{ samba_dc_admin_password }}"]
+    argv:
+      - samba-tool
+      - dns
+      - add
+      - 127.0.0.1
+      - "{{ lab_domain }}"
+      - "{{ item.item.key }}"
+      - A
+      - "{{ item.item.value }}"
+      - -U
+      - Administrator
+      - --password={{ samba_dc_admin_password }}
   loop: "{{ samba_dc_dns.results }}"
   loop_control:
     label: "{{ item.item.key }}"
