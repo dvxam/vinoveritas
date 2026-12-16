@@ -354,45 +354,34 @@ run = [
   { task = "dc:proof" }, { task = "files:proof" },
 ]
 
-# Steps 7 to 2 live in libvirt on the host: destroyed first, while the host still runs.
-# If the host VM is already gone, their VMs went with it: only their state is dropped.
+# Only the VMs and their disks: the host, the libvirt networks and the pool stay
 [tasks."lab:down"]
-description = "Destroy every VM (steps 7 to 1) and the domain secrets, after confirmation"
+description = "Destroy every lab VM and its disks (steps 7 to 2), after confirmation"
 raw = true
 dir = "infra"
 run = '''
 set -u
-host=lab-vm-host
-echo "This destroys every lab VM and its disks (CLIENT01, FS01, DC01, ADMIN01, FW01, OVS, $host),"
-echo "the libvirt networks, the GCP network and the domain secrets in infra/ansible/secrets/."
+echo "This destroys CLIENT01, FS01, DC01, ADMIN01, FW01 and OVS, with their disks."
 printf 'Type the project id (%s) to confirm: ' "$CLOUDSDK_CORE_PROJECT"
 read -r answer
 [ "$answer" = "$CLOUDSDK_CORE_PROJECT" ] || { echo "Aborted."; exit 1; }
 
-status=$(gcloud compute instances list --filter="name=$host" --format='value(status)') || exit 1
-if [ -n "$status" ] && [ "$status" != RUNNING ]; then
-  gcloud compute instances start "$host" || exit 1
-fi
-
-for step in 7-client 6-files 5-dc 4-admin 3-firewall 2-network 1-host; do
+for step in 7-client 6-files 5-dc 4-admin 3-firewall 2-network; do
   echo "== $step"
   (
     cd "$step/tofu" && tofu init -input=false >/dev/null || exit 1
-    resources=$(tofu state list) || exit 1
-    [ -n "$resources" ] || { echo "Nothing to destroy."; exit 0; }
-    if [ "$step" != 1-host ] && [ -z "$status" ]; then
-      echo "$resources" | xargs tofu state rm
+    if [ "$step" = 2-network ]; then
+      tofu destroy -auto-approve -input=false -target=module.ovs
     else
       tofu destroy -auto-approve -input=false
     fi
   ) || { echo "Failed at $step: fix it, then run lab:down again."; exit 1; }
 done
 
-rm -rf ansible/secrets
-for ip in lab-vm-host 192.168.206.2 10.50.10.1 10.50.10.10 10.50.20.10 10.50.20.20 10.50.30.100; do
+for ip in 192.168.206.2 10.50.10.1 10.50.10.10 10.50.20.10 10.50.20.20 10.50.30.100; do
   ssh-keygen -R "$ip" >/dev/null 2>&1
 done
-echo "Lab destroyed. The state bucket and the proofs in report/preuves/ are kept."
+echo "Lab VMs destroyed."
 '''
 
 [tasks.ssh]
