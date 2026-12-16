@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/dvxam/vinoveritas/compare/v1.6.0...v1.7.0) (2026-12-16)
+
+### Features
+
+* **infra:** replace pfSense and Windows with FW01, Samba AD and Ubuntu ([#16](https://github.com/dvxam/vinoveritas/issues/16)) ([94604e3](https://github.com/dvxam/vinoveritas/commit/94604e3c7c69b14a6805595aed97d792c57fa51b))
+
 ## [1.6.0](https://github.com/dvxam/vinoveritas/compare/v1.5.0...v1.6.0) (2026-12-10)
 
 ### Features
