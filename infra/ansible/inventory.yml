@@ -13,15 +13,12 @@ all:
       ansible_ssh_common_args: >-
         -o StrictHostKeyChecking=accept-new
         -o ProxyCommand="'{{ lab_ssh }}' -W %h:%p lab-vm-host"
-    pfsense:
-      # ADMIN interface: pfSense is administered from the ADMIN zone (F13). The host has no address
-      # in the lab, so the last hop is OVS, whose management port is in VLAN 10 (step 2).
-      ansible_host: "{{ ips.pfsense }}"
-      ansible_user: admin
-      ansible_python_interpreter: /usr/local/bin/python3.11
-      # The admin account's shell is pfSense's console menu: send each module as a file, not on stdin
-      ansible_pipelining: false
-      # %%h: left for the inner ssh, to OVS. accept-new: mise run pfsense:forget-key after a rebuild.
+    fw01:
+      # ADMIN interface: FW01 is administered from the ADMIN zone only (F13). The host has no
+      # address in the lab, so the last hop is OVS, whose management port is in VLAN 10 (step 2).
+      ansible_host: "{{ ips.fw01 }}"
+      ansible_user: debian
+      # %%h: left for the inner ssh, to OVS. accept-new: mise run firewall:forget-key after a rebuild.
       ansible_ssh_common_args: >-
         -o StrictHostKeyChecking=accept-new
         -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
@@ -36,14 +33,25 @@ all:
         -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
         -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
     dc01:
-      # Reached via an SSH tunnel opened on ADMIN01 (mise.toml) so WinRM enters pfSense
-      # from NET:ADMIN and exercises rule F11 (5986/tcp).
-      ansible_host: "{{ lookup('ansible.builtin.env', 'DC01_WINRM_HOST') | default('127.0.0.1', true) }}"
-      ansible_port: "{{ lookup('ansible.builtin.env', 'DC01_WINRM_PORT') | default(15986, true) | int }}"
-      ansible_user: Administrator
-      ansible_password: "{{ lookup('ansible.builtin.env', 'DC01_ADMIN_PASSWORD') }}"
-      ansible_connection: winrm
-      ansible_winrm_transport: ntlm
-      ansible_winrm_scheme: https
-      # Self-signed certificate created on DC01 (known gap documented in Mission 3)
-      ansible_winrm_server_cert_validation: ignore
+      # SERVEURS zone: from OVS (ADMIN zone) through FW01, flow F11 (SSH)
+      ansible_host: "{{ ips.dc01 }}"
+      ansible_user: debian
+      ansible_ssh_common_args: >-
+        -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
+    fs01:
+      ansible_host: "{{ ips.fs01 }}"
+      ansible_user: debian
+      ansible_ssh_common_args: >-
+        -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
+    client01:
+      # POSTES zone: only while the temporary rule F21 is enabled on FW01 (mise run client:up)
+      ansible_host: "{{ client01_ip }}"
+      ansible_user: ubuntu
+      ansible_ssh_common_args: >-
+        -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"

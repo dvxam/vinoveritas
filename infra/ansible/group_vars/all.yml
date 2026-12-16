@@ -1,10 +1,11 @@
 # Addressing plan and domain of the lab (Mission 2 / Mission 3), shared by every step.
 lab_network: 10.50.0.0/16
 lab_domain: vinoveritas.local
+lab_realm: VINOVERITAS.LOCAL
 lab_netbios: VINOVERITAS
 lab_base_dn: DC=vinoveritas,DC=local
 
-# Zones = VLANs on OVS; gateway = pfSense interface in the zone
+# Zones = VLANs on OVS; gateway = FW01 interface in the zone
 zones:
   admin: { vlan: 10, network: 10.50.10.0/24, gateway: 10.50.10.1 }
   serveurs: { vlan: 20, network: 10.50.20.0/24, gateway: 10.50.20.1 }
@@ -16,9 +17,9 @@ zones:
     dhcp_to: 10.50.30.199
   sauvegarde: { vlan: 40, network: 10.50.40.0/24, gateway: 10.50.40.1 }
 
-# Fixed addresses of the infrastructure. Workstations get theirs from pfSense's DHCP (POSTES).
+# Fixed addresses of the infrastructure. Workstations get theirs from FW01's DHCP (POSTES).
 ips:
-  pfsense: 10.50.10.1
+  fw01: 10.50.10.1
   ovs: 10.50.10.2
   admin01: 10.50.10.10
   dc01: 10.50.20.10
@@ -26,18 +27,55 @@ ips:
   siem01: 10.50.20.30
   backup01: 10.50.40.10
 
-# The nat network (the school network): pfSense's WAN takes an address from its DHCP
+# CLIENT01 only: a DHCP reservation, so that Ansible knows where to find it before it is in
+# the domain DNS. The rules still target the whole POSTES zone, never this address.
+client01_mac: "02:50:00:00:30:10"
+client01_ip: 10.50.30.100
+
+# The nat network (the school network): FW01's WAN takes an address from its DHCP
 nat_network: 192.168.206.0/24
 nat_gateway: 192.168.206.1
 nat_mtu: 1460
 ovs_nat_ip: 192.168.206.2 # temporary card of OVS, the way into the lab (../2-network/tofu/ovs.tf)
 
-# pfSense's cards (../3-pfsense/tofu/pfsense.tf), also read by the bootstrap ISO of the media role.
-# WAN on the nat network, with its MTU: larger frames would not leave the host (GCP network).
-pfsense_wan: { if: em0, mtu: "{{ nat_mtu }}" }
-pfsense_trunk: em1 # 802.1Q trunk towards OVS
+# Cards of FW01, named by cloud-init (../3-firewall/tofu/fw01.tf): WAN on nat, trunk towards OVS,
+# one VLAN interface per zone on the trunk, named after the zone.
+fw01_wan: wan
+fw01_trunk: trunk
 
-# SSH keys allowed on pfSense's admin account: the key of the machine that runs Ansible
-ssh_public_key_path: ~/.ssh/id_ed25519.pub
-pfsense_admin_keys:
-  - "{{ lookup('ansible.builtin.file', ssh_public_key_path | expanduser) }}"
+# Secrets created on the first run, kept out of Git (secrets/ is ignored)
+ad_admin_password_file: "{{ inventory_dir }}/secrets/ad-administrator-password"
+ad_user_password_dir: "{{ inventory_dir }}/secrets/users"
+
+# --- Domain: services, accounts, shares (Mission 4, Mission 5) ----------------------
+# One OU and one global group GG_<service> per service
+ad_services: [Direction, RH, Comptabilite, Informatique, Commercial, Logistique]
+
+# admin: true adds an adm-<login> account, member of Domain Admins (measure 7, R5)
+ad_users:
+  - { login: helene.garnier, first: Hélène, last: Garnier, service: Direction, title: Directrice générale }
+  - { login: paul.lefevre, first: Paul, last: Lefèvre, service: Direction, title: Directeur administratif et financier }
+  - { login: sophie.morel, first: Sophie, last: Morel, service: RH, title: Responsable RH }
+  - { login: julien.fabre, first: Julien, last: Fabre, service: RH, title: Gestionnaire paie }
+  - { login: claire.martin, first: Claire, last: Martin, service: Comptabilite, title: Responsable comptable }
+  - { login: nicolas.roux, first: Nicolas, last: Roux, service: Comptabilite, title: Comptable fournisseurs }
+  - { login: emilie.faure, first: Émilie, last: Faure, service: Comptabilite, title: Comptable clients }
+  - { login: thomas.bernard, first: Thomas, last: Bernard, service: Informatique, title: Responsable informatique, admin: true }
+  - { login: lea.girard, first: Léa, last: Girard, service: Informatique, title: Technicienne systèmes et réseaux, admin: true }
+  - { login: antoine.durand, first: Antoine, last: Durand, service: Commercial, title: Directeur commercial }
+  - { login: camille.petit, first: Camille, last: Petit, service: Commercial, title: Commerciale grands comptes }
+  - { login: hugo.lambert, first: Hugo, last: Lambert, service: Commercial, title: Commercial export }
+  - { login: marc.blanc, first: Marc, last: Blanc, service: Logistique, title: Responsable logistique }
+  - { login: ines.robin, first: Inès, last: Robin, service: Logistique, title: Préparatrice de commandes }
+  - { login: lucas.chevalier, first: Lucas, last: Chevalier, service: Logistique, title: Chef de chai }
+
+# Rights matrix of Mission 5: services with read-write (rw) and read-only (ro) access.
+# DC01 makes the DL_<share>_RW / DL_<share>_RO groups from it, FS01 the shares and their ACLs.
+shares:
+  - { name: Direction, data: "D3, stratégie, contrats, marges", rw: [Direction] }
+  - { name: RH, data: "D1, dossiers du personnel, salaires", rw: [RH] }
+  - { name: Comptabilite, data: "D2, factures, paie, RIB fournisseurs", rw: [Comptabilite], ro: [Direction] }
+  - { name: Informatique, data: "Documentation technique", rw: [Informatique] }
+  - { name: Commercial, data: "D4, fichier clients, tarifs", rw: [Commercial], ro: [Direction] }
+  - { name: Logistique, data: "D5, commandes, stocks, livraisons", rw: [Logistique], ro: [Commercial, Direction] }
+  - { name: Commun, data: "D7, documents communs", rw: [Direction, RH, Comptabilite, Informatique, Commercial, Logistique] }

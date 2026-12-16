@@ -26,6 +26,11 @@ resource "libvirt_volume" "system" {
   }
 }
 
+locals {
+  vlan_parents = distinct([for vlan in values(var.vlans) : vlan.card])
+  card_names   = { for i, card in var.cards : "card${i}" => card.name if card.name != null }
+}
+
 resource "libvirt_cloudinit_disk" "init" {
   name = "${var.name}-cloudinit"
 
@@ -45,9 +50,9 @@ resource "libvirt_cloudinit_disk" "init" {
   })])
 
   # One map per kind of card, because each kind has different keys
-  network_config = yamlencode({
+  network_config = yamlencode(merge({
     version = 2
-    ethernets = merge(
+    ethernets = { for key, card in merge(
       {
         for i, card in var.cards : "card${i}" => {
           match = { macaddress = card.mac }
@@ -71,8 +76,20 @@ resource "libvirt_cloudinit_disk" "init" {
           )
         } if card.ip != null && card.gateway != null
       },
-    )
-  })
+      # Parent of a VLAN, without address of its own
+      {
+        for i, card in var.cards : "card${i}" => {
+          match = { macaddress = card.mac }
+        } if contains(local.vlan_parents, i)
+      },
+    ) : key => merge(card, lookup(local.card_names, key, null) != null ? { set-name = local.card_names[key] } : {}) }
+    }, length(var.vlans) > 0 ? {
+    vlans = { for name, vlan in var.vlans : name => {
+      id        = vlan.id
+      link      = "card${vlan.card}"
+      addresses = [vlan.ip]
+    } }
+  } : {}))
 }
 
 resource "libvirt_volume" "cloudinit" {
@@ -129,7 +146,8 @@ resource "libvirt_domain" "vm" {
       mac    = { address = card.mac }
       source = { network = { network = card.network } }
 
-      wait_for_ip = card.dhcp ? { timeout = 300, source = "lease" } : null
+      # Only libvirt's own DHCP (the nat network) gives a lease that libvirt can read
+      wait_for_ip = card.dhcp && card.wait ? { timeout = 300, source = "lease" } : null
     }]
 
     # Console in Cockpit (Machines page)
