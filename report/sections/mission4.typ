@@ -2,10 +2,11 @@
 // Mission 4 -- Active Directory et identités
 //
 // Questions encore ouvertes (à trancher avant le rendu) :
-//   - Administrator : le renommer, ou le désactiver une fois Ansible passé
-//     sur un compte adm- dédié ?
+//   - Administrator : le désactiver une fois Ansible passé sur un compte
+//     adm- dédié ?
 //   - OU Serveurs pour FS01 ?
-//   - mot de passe DSRM distinct de celui d'Administrator
+//   - ADSys (stratégies de groupe sur Ubuntu) : à étudier, certaines
+//     règles demandent Ubuntu Pro
 // ==================================================================
 #import "../macros.typ": *
 #import "../tracabilite.typ": *
@@ -16,11 +17,11 @@
 // ------------------------------------------------------------------
 == Installation du domaine
 // ------------------------------------------------------------------
-DC01 (Windows Server 2022) s'installe sans intervention : nom, adresse
-fixe `10.50.20.10/24`, mot de passe d'Administrator et WinRM en HTTPS sont
-posés par le fichier `autounattend.xml`. Le pare-feu Windows n'ouvre WinRM
-qu'au réseau ADMIN (`10.50.10.0/24`). Le reste est fait par Ansible depuis
-ADMIN01 (flux F11), rôle `dc01` :
+DC01 est une VM Debian~13 (adresse fixe `10.50.20.10/24`, posée par
+cloud-init). Ansible la configure depuis la zone ADMIN (flux F11, SSH),
+avec le rôle commun `debian_base` (sources APT en HTTPS, SSH par clé
+seule, mises à jour automatiques, pare-feu local nftables) puis le rôle
+`samba_dc`, qui crée le domaine avec `samba-tool domain provision` :
 
 #tableau(
   (2.8cm, 1fr, 1fr),
@@ -28,36 +29,39 @@ ADMIN01 (flux F11), rôle `dc01` :
   taille: petit,
 
   [Forêt et domaine],
-  [`vinoveritas.local`, NetBIOS `VINOVERITAS`],
+  [`vinoveritas.local`, NetBIOS `VINOVERITAS`, royaume Kerberos
+   `VINOVERITAS.LOCAL`],
   [Domaine du contexte],
 
   [Contrôleur],
-  [DC01, seul contrôleur, maître des opérations],
+  [DC01, seul contrôleur, Samba AD (niveau fonctionnel 2008~R2)],
   [Maquette d'un seul site],
 
   [DNS],
-  [Rôle DNS installé avec le domaine ; DC01 utilise son propre DNS
-   (`127.0.0.1`)],
-  [Zone `vinoveritas.local` intégrée à l'AD],
+  [DNS interne de Samba ; DC01 utilise son propre DNS (`127.0.0.1`)],
+  [Zone `vinoveritas.local` intégrée à l'annuaire],
 
   [Redirecteur],
-  [pfSense (`10.50.20.1`) pour les noms hors du domaine],
+  [FW01 (`10.50.20.1`) pour les noms hors du domaine],
   [Les serveurs n'ont pas le droit d'interroger un DNS sur Internet (seul
    443 sort, F10) ; F9],
 
   [Heure],
-  [DC01 (émulateur PDC) prend l'heure de pfSense, et la donne au domaine],
+  [chrony sur DC01 prend l'heure de FW01 et la donne au domaine, en
+   signant les réponses pour les membres (`ntp_signd` de Samba)],
   [Kerberos refuse un écart de plus de 5~minutes ; F9],
 
   [Enregistrements fixes],
-  [`pfsense` `10.50.10.1`, `ovs` `10.50.10.2`, `admin01` `10.50.10.10`,
-   `siem01` `10.50.20.30`],
+  [`fw01` `10.50.10.1`, `ovs` `10.50.10.2`, `admin01` `10.50.10.10`,
+   `siem01` `10.50.20.30`, `backup01` `10.50.40.10`],
   [Machines hors du domaine : elles ne s'inscrivent pas elles-mêmes dans
    le DNS],
 
-  [Bureau à distance],
-  [Activé, ouvert dans le pare-feu Windows au seul réseau ADMIN],
-  [Les consoles AD et GPO s'utilisent en RDP depuis ADMIN01 (F11)],
+  [Administration],
+  [SSH depuis la zone ADMIN seulement (FW01 et pare-feu local) ;
+   `samba-tool` sur DC01, `ldapsearch` et `kinit` depuis ADMIN01],
+  [Pas de console Windows : l'annuaire se gère en ligne de commande et
+   par Ansible (F11)],
 )
 
 Les enregistrements fixes portent l'adresse des machines dans leur zone,
@@ -65,11 +69,14 @@ jamais celle de leur lien temporaire : `ssh ovs` depuis ADMIN01 mène à
 l'interface `mgmt` d'OVS (F14). ADMIN01 utilise DC01 comme DNS (F12), avec
 `vinoveritas.local` en suffixe de recherche.
 
-Contrôle (`verify.yml` du rôle `dc01`) : DC01 est contrôleur du domaine ;
-il résout un nom du domaine et un nom Internet (par le redirecteur) ;
-chaque machine hors du domaine a son adresse dans les zones.
+Le mot de passe d'Administrator est aléatoire, créé au premier passage
+d'Ansible et rangé hors du dépôt (`infra/ansible/secrets/`).
 
-#capture("m4-01-dns.png", [Domaine et DNS])
+Contrôle (`verify.yml` du rôle `samba_dc`) : DC01 est contrôleur du
+domaine ; il résout un nom du domaine et un nom Internet (par le
+redirecteur) ; chaque machine hors du domaine a son adresse dans les zones.
+
+#capture("m4-01-dns.png", [Domaine et DNS (`samba-tool dns query`)])
 
 
 // ------------------------------------------------------------------
@@ -83,26 +90,23 @@ chaque machine hors du domaine a son adresse dans les zones.
   [`Utilisateurs`],
   [Une sous-OU par service : Direction, RH, Comptabilite, Informatique,
    Commercial, Logistique],
-  [`ad_users`],
-  [`Administrateurs`], [Comptes d'administration `adm-`],        [`ad_users`],
-  [`Groupes`],         [Groupes d'accès `GG_` et `DL_` (mission~5)], [`ad_groups`],
-  [`Postes`],          [Postes de travail (CLIENT01)],           [`client01.yml`],
+  [`ad_directory`],
+  [`Administrateurs`], [Comptes d'administration `adm-`],        [`ad_directory`],
+  [`Groupes`],         [Groupes d'accès `GG_` et `DL_` (mission~5)], [`ad_directory`],
+  [`Postes`],          [Postes de travail (CLIENT01)],           [`ad_directory`],
 )
 
-Les comptes d'administration sont dans une OU à part : une GPO pourra leur
-interdire l'ouverture de session sur les postes de travail sans toucher aux
-comptes de travail. Les postes sont aussi dans leur OU : les GPO de
-durcissement des postes la ciblent, sans toucher aux serveurs.
+Les comptes d'administration sont dans une OU à part, et les postes aussi :
+les réglages propres à chacun peuvent les viser sans toucher au reste.
 
-Une OU par service sert à appliquer des GPO propres à un service et à
-déléguer leur gestion, pas à donner des droits : les droits sur les
-fichiers passent par les groupes (mission~5).
+Une OU par service sert à déléguer la gestion d'un service, pas à donner
+des droits : les droits sur les fichiers passent par les groupes
+(mission~5).
 
 DC01 reste dans `Domain Controllers`, l'OU par défaut des contrôleurs. FS01
-est dans `Computers`, le conteneur par défaut, sur lequel on ne peut pas
-lier de GPO.
+est dans `Computers`, le conteneur par défaut.
 
-#capture("m4-02-ou.png", [Unités d'organisation])
+#capture("m4-02-ou.png", [Unités d'organisation (`samba-tool ou list`)])
 
 
 // ------------------------------------------------------------------
@@ -113,16 +117,21 @@ Un compte nominatif par personne (R3 : fin du compte partagé), au format
 représentatifs couvrent les six services : Direction (2), RH (2),
 Comptabilité (3), Informatique (2 + 2 comptes `adm-`), Commercial (3) et
 Logistique (3) — voir #link(<annexe-comptes>)[l'annuaire complet des 15 comptes]
-en #section(<annexe-comptes>). Chaque compte est rangé dans l'OU de son service et membre du groupe global
-`GG_<service>` (mission~5).
+en #section(<annexe-comptes>). Chaque compte est rangé dans l'OU de son
+service et membre du groupe global `GG_<service>` (mission~5).
 
-Le rôle `ad_users` déduit le compte, son OU et son groupe à partir de cette
-liste (extraits Ansible AD et postes en #section(<annexe-ad>)). *Mot de passe initial* : aléatoire (24~caractères), différent pour
-chaque compte, à changer à la première connexion. Il est créé sur ADMIN01,
-dans un fichier par compte lisible par son seul propriétaire, et n'est
-jamais versionné. Seul un nouveau compte reçoit un mot de passe expiré :
-relancer le playbook ne touche pas au mot de passe qu'un utilisateur a déjà
-choisi.
+Le rôle `ad_directory` déduit le compte, son OU et son groupe à partir de
+cette liste, décrite une seule fois dans les variables communes du labo
+(extraits en #section(<annexe-ad>)). *Mot de passe initial* : aléatoire
+(24~caractères), différent pour chaque compte, à changer à la première
+connexion (`--must-change-at-next-login`). Il est créé dans un fichier par
+compte, hors du dépôt, et n'est jamais versionné. Seul un nouveau compte
+reçoit un mot de passe initial : relancer le playbook ne touche pas au mot
+de passe qu'un utilisateur a déjà choisi.
+
+*Politique de mots de passe* (mesure 4), posée par `samba-tool domain
+passwordsettings` : 12~caractères minimum, complexité exigée, historique
+de 12~mots de passe, verrouillage après 5~échecs pendant 15~minutes.
 
 #capture("m4-03-comptes.png", [Comptes d'un service])
 
@@ -139,46 +148,62 @@ Les membres du service Informatique ont deux comptes :
 Un courriel piégé ouvert avec le compte de travail ne donne donc pas les
 droits d'administrateur du domaine. `Domain Admins` ne contient que
 `Administrator` (utilisé par Ansible) et les comptes `adm-`
-(`adm-thomas.bernard`, `adm-lea.girard`) : c'est vérifié par le playbook
-(constat de l'audit : utilisateurs administrateurs).
+(`adm-thomas.bernard`, `adm-lea.girard`) : le playbook retire toute autre
+entrée et le vérifie (constat de l'audit : utilisateurs administrateurs).
+Les membres de `Domain Admins` ne peuvent pas ouvrir de session sur les
+postes (#section(<m4-client01>)).
+
+*Limites de Samba* : le niveau fonctionnel 2008~R2 n'offre ni le groupe
+_Protected Users_ ni les silos d'authentification, qui empêcheraient la
+mise en cache des identifiants d'administration. Compensation : comptes
+`adm-` refusés sur les postes, administration en SSH depuis ADMIN01
+uniquement.
 
 
 // ------------------------------------------------------------------
-== Jonction de CLIENT01
+== Jonction de CLIENT01 <m4-client01>
 // ------------------------------------------------------------------
-CLIENT01 (Windows~11 Entreprise) s'installe sans intervention, comme les
-serveurs, mais reçoit son adresse du DHCP de pfSense (plage
-`10.50.30.100` à `.199`), avec DC01 comme DNS. Il trouve donc le domaine
-sans réglage sur le poste. WinRM n'est ouvert qu'au réseau ADMIN, et
-pfSense ne le laisse passer que pendant l'intervention (règle temporaire
-F21).
+CLIENT01 (Ubuntu Desktop 26.04 LTS) part de l'image cloud d'Ubuntu, sur
+laquelle Ansible installe le bureau. Il reçoit son adresse du DHCP de FW01
+(réservation `10.50.30.100`), avec DC01 comme DNS : il trouve donc le
+domaine sans réglage sur le poste. FW01 ne laisse passer SSH vers les
+postes que pendant l'intervention (règle temporaire F21, ouverte et
+refermée par `mise run client:up`).
 
-Rôle `client01`, depuis ADMIN01 :
-+ création de l'OU `Postes` sur DC01 ;
-+ jonction au domaine, directement dans l'OU `Postes` ;
-+ groupe Administrateurs local réduit à `Administrator` et
-  `VINOVERITAS\Domain Admins` : toute autre entrée est retirée, y compris
-  un utilisateur ajouté à la main (constat de l'audit : utilisateurs
-  administrateurs, mesures 1 et 2, R1, R2) ;
-+ agent Wazuh (mission~7, F23).
+Rôle `client`, depuis la zone ADMIN :
++ jonction au domaine avec `realm join`, directement dans l'OU `Postes` ;
+  ouverture de session par SSSD, dossier personnel créé à la première
+  connexion ;
++ accès refusé aux membres de `Domain Admins` (`access_provider = simple`,
+  `simple_deny_groups`), mesure 7 ;
++ droits d'administration (`sudo`) réservés au compte local d'Ansible :
+  aucun compte du domaine n'est administrateur du poste (constat de
+  l'audit, mesures 1 et 2, R1, R2) ;
++ pare-feu `ufw` (SSH depuis ADMIN seulement) et mises à jour de sécurité
+  automatiques (`unattended-upgrades`).
 
-Contrôle (`verify.yml` du rôle `client01`) : membre du domaine, dans l'OU
-`Postes` ; adresse et DNS reçus du DHCP, DNS = DC01 ; seuls les membres
-prévus dans les administrateurs locaux.
+Contrôle (`verify.yml` du rôle `client`) : membre du domaine, dans l'OU
+`Postes` ; adresse et DNS reçus du DHCP, DNS = DC01 ; groupe `sudo` réduit
+au compte local ; `Domain Admins` refusés.
 
-Déroulé : activer F21, lancer `client01.yml`, désactiver F21 (tests T15 et
-T16 de la mission~3).
+Déroulé : `mise run client:up` ouvre F21, configure et contrôle CLIENT01,
+puis referme F21 (tests T15 et T16 de la mission~3).
 
-#capture("m4-04-client01-domaine.png", [Poste joint au domaine])
-#capture("m4-05-client01-admins.png", [Administrateurs locaux])
+#capture("m4-04-client01-domaine.png", [Poste joint au domaine (`realm list`)])
+#capture("m4-05-client01-admins.png", [Administrateurs du poste (groupe `sudo`)])
 
 
 // ------------------------------------------------------------------
-== GPO <m4-gpo>
+== Stratégies de groupe <m4-gpo>
 // ------------------------------------------------------------------
-#todo[GPO : durcissement des postes, comptes adm- interdits sur les
-postes, stratégie de mots de passe et de verrouillage, audit, pare-feu
-Windows]
+Samba stocke les GPO, mais il faut les outils Windows pour les écrire, et
+Ubuntu ne les applique pas sans ADSys. Les réglages que des GPO porteraient
+sur Windows sont donc posés par Ansible : politique de mots de passe sur
+DC01, comptes `adm-` refusés et `sudo` restreint sur les postes, pare-feu
+local partout.
+
+#todo[ADSys sur CLIENT01 (règles disponibles sans Ubuntu Pro, à vérifier) ;
+durcissement du poste (mission~6)]
 
 
 // ------------------------------------------------------------------

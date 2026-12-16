@@ -4,14 +4,14 @@
 // Questions encore ouvertes (à trancher avant le rendu) :
 //   - valider la matrice des droits
 //   - sous-dossier Comptabilite\Fournisseurs (R12)
-//   - BitLocker sur FS01 : TPM virtuelle (à ajouter au module windows_vm)
-//     ou protecteur par mot de passe ?
+//   - chiffrement au repos (LUKS) sur une VM : clé saisie à la console,
+//     TPM virtuelle ou mesure non réalisée avec compensation ?
+//   - clichés instantanés : volume LVM ou Btrfs pour shadow_copy2 ?
 //
 // Captures à faire (pas encore d'emplacement dans le brouillon) :
-//   - partages dans la console « Gestion de l'ordinateur » de FS01
-//   - onglet Sécurité d'un partage (NTFS) et permissions de partage
-//   - appartenances d'un groupe DL_ dans « Utilisateurs et ordinateurs AD »
-//   - exécution de file_shares.yml (ok / changed) et de sa vérification
+//   - `testparm -s` sur FS01 et `getfacl` d'un partage
+//   - appartenances d'un groupe DL_ (`samba-tool group listmembers`)
+//   - exécution de files.yml (ok / changed) et de sa vérification
 // ==================================================================
 #import "../macros.typ": *
 #import "../tracabilite.typ": *
@@ -23,13 +23,14 @@
 == Démarche
 // ------------------------------------------------------------------
 L'audit a trouvé un NAS lisible par tous (R4). Cette mission le remplace
-par FS01 :
+par FS01, serveur Samba (Debian~13) membre du domaine :
 + un partage par service, dans un dossier racine réservé aux
   administrateurs ;
 + des groupes d'accès selon la méthode AGDLP ;
-+ une matrice des droits appliquée deux fois : sur le partage et en NTFS ;
++ une matrice des droits appliquée deux fois : sur le partage et en ACL
+  POSIX sur les dossiers ;
 + le chiffrement des échanges (SMB~3) et des données au repos
-  (BitLocker) ;
+  (LUKS) ;
 + l'audit des accès aux fichiers sensibles ;
 + les clichés instantanés, la sauvegarde et un test de restauration.
 
@@ -37,35 +38,35 @@ par FS01 :
 // ------------------------------------------------------------------
 == Arborescence
 // ------------------------------------------------------------------
-Tous les partages sont dans `C:\Partages` sur FS01. Pour qu'un partage
-plein ne sature pas le disque système, chaque partage a un quota
-(#section(<m5-dispo>)).
+Tous les partages sont dans `/srv/partages` sur FS01. Pour qu'un partage
+plein ne sature pas le disque système, il faudra un volume de données à
+part ou des quotas (#section(<m5-dispo>)).
 
 #tableau(
   (auto, auto, 1fr, auto),
   ([Partage], [Dossier], [Données (mission~1)], [Service propriétaire]),
   taille: petit,
 
-  partage("Direction"),    [`C:\Partages\Direction`],
+  partage("Direction"),    [`/srv/partages/Direction`],
   [D3 — stratégie, contrats, marges],      [Direction],
-  partage("RH"),           [`C:\Partages\RH`],
+  partage("RH"),           [`/srv/partages/RH`],
   [D1 — dossiers du personnel, salaires],  [RH],
-  partage("Comptabilite"), [`C:\Partages\Comptabilite`],
+  partage("Comptabilite"), [`/srv/partages/Comptabilite`],
   [D2 — factures, paie, RIB fournisseurs], [Comptabilité],
-  partage("Informatique"), [`C:\Partages\Informatique`],
+  partage("Informatique"), [`/srv/partages/Informatique`],
   [Documentation technique],               [Informatique],
-  partage("Commercial"),   [`C:\Partages\Commercial`],
+  partage("Commercial"),   [`/srv/partages/Commercial`],
   [D4 — fichier clients, tarifs],          [Commercial],
-  partage("Logistique"),   [`C:\Partages\Logistique`],
+  partage("Logistique"),   [`/srv/partages/Logistique`],
   [D5 — commandes, stocks, livraisons],    [Logistique],
-  partage("Commun"),       [`C:\Partages\Commun`],
+  partage("Commun"),       [`/srv/partages/Commun`],
   [D7 — documents communs],                [Tous],
 )
 
-`C:\Partages` n'est pas partagé : seuls les administrateurs et le système
-y ont accès. L'héritage depuis la racine de `C:` est coupé, pour que les
-droits par défaut de Windows (« Utilisateurs » en lecture) ne descendent
-pas dans les partages.
+`/srv/partages` n'est pas partagé : il appartient à `root` et n'est
+ouvert à personne d'autre que les groupes de chaque partage, qui n'ont que
+le droit de le traverser. Aucun dossier de partage n'a de droit pour
+« autres » (`o::---`) : un compte du domaine sans groupe ne lit rien.
 
 
 // ------------------------------------------------------------------
@@ -96,63 +97,29 @@ reçoivent les droits (Accounts → Global → Domain Local → Permissions).
 Intérêt : un nouvel arrivant est ajouté à un seul groupe (celui de son
 service) et reçoit tous ses droits. Donner à la Direction la lecture de la
 Comptabilité se fait en ajoutant `GG_Direction` à `DL_Comptabilite_RO`,
-sans toucher aux droits NTFS. La matrice se lit directement dans les
+sans toucher aux ACL. La matrice se lit directement dans les
 appartenances des groupes `DL_`.
 
-Les groupes sont rangés dans l'unité d'organisation `Groupes` du domaine.
+Les groupes sont créés sur DC01 par `samba-tool group add` (`--group-scope
+Global` ou `Domain`) et rangés dans l'unité d'organisation `Groupes` du
+domaine. FS01 les voit par winbind.
 Les comptes, eux, sont dans une sous-OU par service
 (`Utilisateurs > Comptabilite`…) et chacun est membre du `GG_` de son
 service : voir la mission~4. Les OU ne donnent aucun droit sur les
 fichiers ; seuls les groupes en donnent.
 
-Les appartenances des groupes `DL_` sont appliquées en liste complète
-(`members.set`) : la matrice reste la seule source, un ajout manuel est
-annulé au passage suivant.
+Les appartenances des groupes `DL_` sont appliquées en liste complète : le
+rôle `ad_directory` ajoute les membres manquants et retire les autres. La
+matrice reste la seule source, un ajout manuel est annulé au passage
+suivant.
 
 
 // ------------------------------------------------------------------
 == Matrice des droits <m5-droits>
 // ------------------------------------------------------------------
-#tableau(
-  (auto, 2.6cm, 2.6cm, 1fr),
-  ([Partage], [Lecture-écriture (`DL_*_RW`)], [Lecture seule (`DL_*_RO`)],
-   [Justification]),
-  taille: petit,
-
-  [Direction],    [Direction],         [—],
-  [D3 confidentiel (stratégie, marges)],
-  [RH],           [RH],                [—],
-  [D1 : données de santé (RGPD), personne d'autre, Direction comprise],
-  [Comptabilite], [Comptabilité],      [Direction],
-  [La direction suit les comptes sans pouvoir modifier un RIB (R12)],
-  [Informatique], [Informatique],      [—],
-  [Documentation interne du service],
-  [Commercial],   [Commercial],        [Direction],
-  [Fichier clients et tarifs (R7) : lecture seule pour la direction],
-  [Logistique],   [Logistique],        [Commercial, Direction],
-  [Les commerciaux consultent stocks et livraisons pour leurs clients],
-  [Commun],       [Tous les services], [—],
-  [Documents partagés (D7)],
-)
-
-- Les administrateurs du domaine et le système (`SYSTEM`) ont le contrôle
-  total partout, pour l'administration et la sauvegarde. Les membres du
-  service Informatique n'ont *pas* accès aux autres partages avec leur
-  compte de travail : l'administration se fait avec un compte admin dédié
-  (mesure 7, R5).
-- « Lecture-écriture » correspond au droit NTFS *Modifier* (pas Contrôle
-  total : un utilisateur ne peut pas changer les droits ni prendre
-  possession). « Lecture seule » correspond à *Lecture et exécution*.
-
-La matrice est décrite une seule fois en données et consommée par les deux
-rôles (groupes sur DC01, partages sur FS01 ; extraits en
-#section(<annexe-fichiers>)).
-
-
+== Droits de partage et ACL POSIX
 // ------------------------------------------------------------------
-== Permissions de partage et NTFS
-// ------------------------------------------------------------------
-Les droits sont posés à deux niveaux, et Windows applique le plus
+Les droits sont posés à deux niveaux, et Samba applique le plus
 restrictif des deux :
 
 #tableau(
@@ -160,54 +127,67 @@ restrictif des deux :
   ([Niveau], [Contenu]),
   taille: petit,
 
-  [Partage (SMB)],
-  [`DL_*_RW` : Modifier ; `DL_*_RO` : Lecture ; Administrateurs : Contrôle
-   total. Ni « Tout le monde » ni « Utilisateurs authentifiés » (toute
-   autre entrée est retirée)],
-  [NTFS],
-  [Mêmes groupes, héritage depuis `C:\Partages` (administrateurs et système
-   seulement)],
+  [Partage (`smb.conf`)],
+  [`valid users` : les groupes `DL_` du partage et `Domain Admins` ;
+   `write list` : `DL_*_RW` et `Domain Admins` ; `read list` : `DL_*_RO`.
+   Pas d'accès invité ni anonyme],
+  [Dossier (ACL POSIX)],
+  [`group:DL_*_RW:rwx`, `group:DL_*_RO:r-x`, `group:Domain Admins:rwx`,
+   rien pour « autres », recopiés en ACL par défaut pour que les nouveaux
+   fichiers en héritent],
 )
 
-Les droits de partage reprennent la matrice plutôt que de laisser « Tout le
-monde » en contrôle total : une erreur dans les droits NTFS d'un
-sous-dossier ne suffit pas à ouvrir le partage à un autre service.
+Les droits de partage reprennent la matrice plutôt que de laisser le
+partage ouvert à tous : une erreur dans les ACL d'un sous-dossier ne
+suffit pas à ouvrir le partage à un autre service.
 
-*Énumération basée sur l'accès (ABE)* activée sur chaque partage : un
-utilisateur ne voit que les dossiers et fichiers qu'il peut ouvrir. Un
-commercial qui parcourt `\\FS01` ne voit même pas le partage RH.
+*Énumération basée sur l'accès* (`access based share enum`) activée sur
+chaque partage : un utilisateur ne voit que les partages qu'il peut ouvrir.
+Un commercial qui parcourt `\\FS01` ne voit même pas le partage RH.
 
 
 // ------------------------------------------------------------------
 == Chiffrement en transit (SMB 3)
 // ------------------------------------------------------------------
-- *Chiffrement SMB activé sur chaque partage* (`EncryptData`) : les
-  fichiers circulent chiffrés (AES) entre les postes et FS01, même si le
-  flux F7 passe par pfSense et OVS. Un client qui ne sait pas chiffrer est
-  refusé (`RejectUnencryptedAccess`).
-- *SMB~1 désactivé* : vieux protocole sans chiffrement, exploité par
-  WannaCry (R1). Il l'est déjà par défaut sur Windows Server 2022
-  (constaté sur FS01) ; le rôle le force quand même, au cas où il serait
-  réactivé.
+- *Chiffrement SMB exigé* (`server smb encrypt = required`) : les fichiers
+  circulent chiffrés (AES) entre les postes et FS01, même si le flux F7
+  passe par FW01 et OVS. Un client qui ne sait pas chiffrer est refusé.
+- *SMB~1 refusé* (`server min protocol = SMB3`) : vieux protocole sans
+  chiffrement, exploité par WannaCry (R1). Samba ne le propose plus par
+  défaut ; le rôle fixe quand même le minimum, au cas où il serait changé.
 
 
 // ------------------------------------------------------------------
 == Traçabilité
 // ------------------------------------------------------------------
-#todo[audit des accès aux fichiers : stratégie d'audit par GPO, SACL sur
-RH, Comptabilite (dont Fournisseurs) et Commercial, collecte par l'agent
-Wazuh de FS01]
+Le module `full_audit` de Samba journalise, sur les partages RH,
+Comptabilite et Commercial, les connexions, ouvertures, créations,
+renommages et suppressions, avec le compte et l'adresse du client
+(échecs de connexion et d'ouverture compris). Les entrées vont dans
+le journal système de FS01 (`syslog`), d'où l'agent Wazuh les envoie à
+SIEM01 (mission~7) : une modification du fichier des RIB fournisseurs est
+visible (R12).
+
+#todo[règle d'alerte Wazuh sur `Comptabilite/Fournisseurs` (mission~7)]
 
 
 // ------------------------------------------------------------------
-== Chiffrement au repos (BitLocker)
+== Chiffrement au repos (LUKS)
 // ------------------------------------------------------------------
-#todo[BitLocker sur C:, avec ou sans TPM virtuelle ; clé de récupération
-dans l'AD]
+BitLocker n'existe pas sous Linux ; l'équivalent est LUKS, sur un volume
+de données dédié aux partages.
+
+#todo[LUKS sur le volume des partages : clé saisie à la console, TPM
+virtuelle, ou mesure non réalisée avec compensation (à décider)]
 
 
 // ------------------------------------------------------------------
 == Disponibilité et restauration <m5-dispo>
+// ------------------------------------------------------------------
+#todo[clichés instantanés (`shadow_copy2` sur un volume LVM ou Btrfs),
+quotas, sauvegarde par BACKUP01 et test de restauration]
+
+
 // ------------------------------------------------------------------
 #todo[clichés instantanés, quotas et filtrage FSRM, sauvegarde par
 BACKUP01 et test de restauration]

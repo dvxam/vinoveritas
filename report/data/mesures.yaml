@@ -5,9 +5,9 @@
   risques: [R2]
   actions:
     - Retrait des droits administrateur des utilisateurs
-    - segmentation en VLAN avec filtrage pfSense
+    - segmentation en VLAN avec filtrage par FW01 (nftables)
     - mot de passe différent sur chaque machine
-    - pare-feu Windows actif
+    - pare-feu local actif sur chaque machine (nftables, ufw sur les postes)
   residuel: Faible
 - id: 2
   risques: [R1]
@@ -40,8 +40,8 @@
 - id: 6
   risques: [R15]
   actions:
-    - Mises à jour Windows planifiées
-    - suivi des versions de pfSense et interface d'administration fermée côté WAN
+    - Mises à jour de sécurité automatiques (`unattended-upgrades`) sur les machines Debian et Ubuntu
+    - suivi des versions de FW01 et SSH d'administration fermé côté WAN
   residuel: Moyen
 - id: 7
   risques: [R5]
@@ -62,7 +62,7 @@
 - id: 9
   risques: [R8]
   actions:
-    - Snapshot et sauvegarde de l'état système du DC
+    - Snapshot et sauvegarde de la base Samba AD du DC
     - reconstruction du serveur par scripts, puis restauration de l'état système
     - procédure testée
   residuel: Moyen
@@ -70,7 +70,7 @@
   risques: [R7]
   actions:
     - Cloisonnement des fichiers par service
-    - filtrage sortant pfSense
+    - filtrage sortant par FW01
     - audit des accès aux fichiers
     - journalisation des flux sortants, centralisée et analysée dans le SIEM (SIEM01)
   residuel: "Moyen : exfiltration encore possible par un utilisateur légitime"
@@ -82,7 +82,7 @@
 - id: 12
   risques: [R10]
   actions:
-    - Export de la configuration pfSense, rangé avec les scripts
+    - Configuration de FW01 décrite en code (IaC), reconstruite par scripts
     - OVS reconfiguré par scripts
     - snapshots des VM
     - procédure de remise en service testée
