@@ -1,0 +1,79 @@
+# FW01: routing, nftables (flow matrix), DHCP on POSTES, DNS and NTP for a few servers, logs to
+# SIEM01, SSH on the ADMIN zone only. Data in ../../host_vars/fw01.yml and
+# ../../../ansible/group_vars/all.yml.
+
+- name: Install the firewall services
+  ansible.builtin.apt:
+    name: [nftables, kea-dhcp4-server, unbound, chrony, rsyslog]
+    update_cache: true
+    cache_valid_time: 3600
+
+# nonlocal_bind: sshd and Unbound bind their VLAN addresses even if they start first
+- name: Route between the zones, IPv4 only
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/60-fw01.conf
+    mode: "0644"
+    content: |
+      net.ipv4.ip_forward = 1
+      net.ipv4.ip_nonlocal_bind = 1
+      net.ipv6.conf.all.disable_ipv6 = 1
+  notify: Apply sysctl
+
+- name: Rules of the flow matrix
+  ansible.builtin.import_tasks: nftables.yml
+  tags: [rules]
+
+- name: DHCP server of the POSTES zone
+  ansible.builtin.template:
+    src: kea-dhcp4.conf.j2
+    dest: /etc/kea/kea-dhcp4.conf
+    mode: "0644"
+    validate: kea-dhcp4 -t %s
+  notify: Restart kea
+
+- name: DNS resolver, on the zones allowed to use it
+  ansible.builtin.template:
+    src: unbound.conf.j2
+    dest: /etc/unbound/unbound.conf.d/fw01.conf
+    mode: "0644"
+  notify: Restart unbound
+
+- name: NTP server for DC01
+  ansible.builtin.copy:
+    dest: /etc/chrony/conf.d/fw01.conf
+    mode: "0644"
+    content: |
+      {% for client in firewall_ntp_clients %}
+      allow {{ client }}
+      {% endfor %}
+  notify: Restart chrony
+
+- name: Logs to SIEM01 (firewall drops and authentication)
+  ansible.builtin.copy:
+    dest: /etc/rsyslog.d/50-siem01.conf
+    mode: "0644"
+    content: |
+      kern.*;auth,authpriv.* @{{ firewall_syslog_server }}
+  notify: Restart rsyslog
+
+- name: Start the services at boot
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: [nftables, kea-dhcp4-server, unbound, chrony, rsyslog]
+
+# Lexicographically before 50-cloud-init.conf (OpenSSH applies the first match).
+# Listens on the ADMIN address only: nothing to reach from wan or the other zones (X2).
+- name: Harden SSH (ADMIN zone, public key only)
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    mode: "0644"
+    validate: sshd -t -f %s
+    content: |
+      ListenAddress {{ zones.admin.gateway }}
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PubkeyAuthentication yes
+      PermitRootLogin no
+  notify: Restart ssh

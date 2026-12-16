@@ -1,0 +1,61 @@
+#!/usr/sbin/nft -f
+# {{ ansible_managed }}
+# Flow matrix of Mission 2: one rule per allowed flow, named after it; the rest is logged and dropped.
+{% if firewall_enable %}
+# Temporary rules enabled: {{ firewall_enable | join(', ') }}
+{% endif %}
+
+flush ruleset
+
+{% for name, address in ips | dictsort %}
+define {{ name | upper }} = {{ address }}
+{% endfor %}
+{% for name, zone in zones | dictsort %}
+define NET_{{ name | upper }} = {{ zone.network }}
+{% endfor %}
+define PRIVATE_NETS = { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 }
+define AD_TCP = { 53, 88, 464, 389, 3268, 445 }
+define AD_UDP = { 53, 88, 464, 389, 123 }
+define WAZUH_AGENT = { 1514, 1515 }
+define SIEM_ADMIN = { 443, 22, 1514, 1515 }
+
+table inet filter {
+	# Addresses of firewall_sortie_admin, filled by fw01-sortie-admin (F18)
+	set sortie_admin {
+		type ipv4_addr
+	}
+
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iifname "lo" accept
+{% for rule in firewall_input_rules %}
+		{{ rule.match }} accept comment "{{ rule.name }}"
+{% endfor %}
+		log prefix "fw01 drop input: " level info
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+{% for rule in firewall_active_forward_rules %}
+		{{ rule.match }} accept comment "{{ rule.name }}"
+{% endfor %}
+		log prefix "fw01 drop forward: " level info
+	}
+
+	# F20 (updates, DNS, NTP) and F26 (syslog) leave FW01 itself
+	chain output {
+		type filter hook output priority filter; policy accept;
+	}
+}
+
+# Outbound NAT on wan only; no port forwarding (X1)
+table ip nat {
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "{{ fw01_wan }}" masquerade comment "Outbound NAT"
+	}
+}

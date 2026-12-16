@@ -18,7 +18,7 @@
   register: admin01_default_route
   changed_when: false
 
-- name: The default route goes through pfSense (ADMIN gateway)
+- name: The default route goes through FW01 (ADMIN gateway)
   ansible.builtin.assert:
     that: "('default via ' ~ zones.admin.gateway ~ ' ') in admin01_default_route.stdout"
     fail_msg: "{{ admin01_default_route.stdout }}"
@@ -29,7 +29,7 @@
   register: admin01_apt_sources
   changed_when: false
 
-- name: APT sources use HTTPS towards SORTIE_ADMIN mirrors
+- name: APT sources use HTTPS towards the mirrors of sortie_admin
   ansible.builtin.assert:
     that:
       - "'https://deb.debian.org/debian' in admin01_apt_sources.stdout"
@@ -54,31 +54,39 @@
 - name: Check that the administration tools are installed
   ansible.builtin.command:
     argv: [sh, -c, 'command -v "$1"', _, "{{ item }}"]
-  loop: [ansible, git, nc, dig, curl, jq]
-  changed_when: false
-
-- name: Check that python3-winrm is importable
-  ansible.builtin.command: python3 -c "import winrm"
+  loop: [ansible, git, nc, dig, curl, jq, ldapsearch, kinit, smbclient]
   changed_when: false
 
 - name: Check allowed management flows from ADMIN01 (F13, F14)
   ansible.builtin.command: nc -zv -w 3 {{ item.host }} {{ item.port }}
   loop:
-    - { name: "F13 pfSense SSH", host: "{{ ips.pfsense }}", port: 22 }
-    - { name: "F13 pfSense HTTPS", host: "{{ ips.pfsense }}", port: 443 }
+    - { name: "F13 FW01 SSH", host: "{{ ips.fw01 }}", port: 22 }
     - { name: "F14 OVS SSH", host: "{{ ips.ovs }}", port: 22 }
   loop_control:
     label: "{{ item.name }} ({{ item.host }}:{{ item.port }})"
   changed_when: false
 
-- name: Try DNS on pfSense (F19 is reserved for OVS and BACKUP01, T23)
-  ansible.builtin.command: dig +time=2 +tries=1 @{{ ips.pfsense }} debian.org
-  register: admin01_pfsense_dns
+# FW01 has no web interface: only SSH is open to ADMIN (F13)
+- name: Try HTTPS on FW01
+  ansible.builtin.command: nc -zv -w 3 {{ ips.fw01 }} 443
+  register: admin01_fw01_https
   changed_when: false
   failed_when: false
 
-- name: pfSense refuses DNS queries from ADMIN01 (F19, T23)
+- name: FW01 has nothing open on 443
   ansible.builtin.assert:
-    that: admin01_pfsense_dns.rc != 0
-    fail_msg: "ADMIN01 was able to query pfSense DNS: {{ admin01_pfsense_dns.stdout }}"
+    that: admin01_fw01_https.rc != 0
+    fail_msg: "FW01 answered on 443: {{ admin01_fw01_https.stderr }}"
+    quiet: true
+
+- name: Try DNS on FW01 (F19 is reserved for OVS and BACKUP01, T23)
+  ansible.builtin.command: dig +time=2 +tries=1 @{{ ips.fw01 }} debian.org
+  register: admin01_fw01_dns
+  changed_when: false
+  failed_when: false
+
+- name: FW01 refuses DNS queries from ADMIN01 (F19, T23)
+  ansible.builtin.assert:
+    that: admin01_fw01_dns.rc != 0
+    fail_msg: "ADMIN01 was able to query FW01 DNS: {{ admin01_fw01_dns.stdout }}"
     quiet: true

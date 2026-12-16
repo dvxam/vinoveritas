@@ -1,0 +1,9 @@
+#!/bin/sh
+# Usage: fw01-sortie-admin <name>... : resolve the names, then replace the set sortie_admin at once
+set -eu
+addresses=$(for name in "$@"; do getent ahostsv4 "$name" | awk '{ print $1 }'; done | sort -u | paste -s -d, -)
+[ -n "$addresses" ] || { echo "no address resolved" >&2; exit 1; }
+nft -f - <<NFT
+flush set inet filter sortie_admin
+add element inet filter sortie_admin { $addresses }
+NFT

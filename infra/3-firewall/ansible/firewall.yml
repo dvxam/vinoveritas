@@ -1,0 +1,26 @@
+- name: Configure FW01
+  hosts: fw01
+  become: true
+  gather_facts: false
+  pre_tasks:
+    # Right after tofu apply, cloud-init is still creating the SSH keys and the account
+    - name: Wait for FW01 to accept SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Gather facts
+      ansible.builtin.setup:
+  roles:
+    - firewall
+
+# Second play: handlers (nftables, Kea, Unbound, sshd) have run
+- name: Check FW01
+  hosts: fw01
+  become: true # nft, sshd -T and the Kea configuration need root
+  gather_facts: false
+  tags: [verify]
+  tasks:
+    - name: Check FW01
+      ansible.builtin.include_role:
+        name: firewall
+        tasks_from: verify

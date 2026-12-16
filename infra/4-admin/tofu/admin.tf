@@ -1,6 +1,6 @@
 # ADMIN01, administration workstation of the lab (Debian 13, off-domain, Mission 2):
 # single card in VLAN 10 (seg-admin), no temporary nat card. Outbound updates go through
-# pfSense (F18, SORTIE_ADMIN); target DNS is DC01 (F12), not pfSense (F19 is OVS/BACKUP01 only).
+# FW01 (F18, set sortie_admin); target DNS is DC01 (F12), not FW01 (F19 is OVS/BACKUP01 only).
 module "admin01" {
   source = "../../modules/debian_vm"
 

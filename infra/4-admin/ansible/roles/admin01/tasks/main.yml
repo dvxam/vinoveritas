@@ -29,9 +29,9 @@
     content: |
       Acquire::ForceIPv4 "true";
 
-# ADMIN01 resolves DNS through DC01 (F12), not pfSense (F19 is OVS/BACKUP01 only, T23).
-# Before DC01 exists, resolve the APT mirrors directly on pfSense (matching its live
-# SORTIE_ADMIN table) and drop them into /etc/hosts; removed once DC01 answers on port 53.
+# ADMIN01 resolves DNS through DC01 (F12), not FW01 (F19 is OVS/BACKUP01 only, T23).
+# Before DC01 exists, resolve the APT mirrors on FW01 (matching its live set sortie_admin)
+# and drop them into /etc/hosts; removed once DC01 answers on port 53.
 - name: Check whether DC01 DNS is reachable
   ansible.builtin.command:
     argv:
@@ -48,21 +48,21 @@
   failed_when: false
   check_mode: false
 
-- name: Resolve APT mirrors through pfSense while DC01 does not exist yet
+- name: Resolve APT mirrors through FW01 while DC01 does not exist yet
   ansible.builtin.command:
     argv:
-      - /usr/local/bin/python3.11
+      - /usr/bin/python3
       - -c
       - |
         import json, socket, subprocess, sys
-        allowed = set(subprocess.check_output(["pfctl", "-t", "SORTIE_ADMIN", "-T", "show"], text=True).split())
+        listing = json.loads(subprocess.check_output(["nft", "-j", "list", "set", "inet", "filter", "sortie_admin"], text=True))
+        allowed = {e for item in listing["nftables"] if "set" in item for e in item["set"].get("elem", []) if isinstance(e, str)}
         for host in json.loads(sys.argv[1]):
             ips = sorted({info[4][0] for info in socket.getaddrinfo(host, 443, socket.AF_INET, socket.SOCK_STREAM)})
             match = [ip for ip in ips if ip in allowed] or ips
             print(f"{match[0]} {host}")
       - "{{ admin01_bootstrap_hosts | to_json }}"
-  delegate_to: pfsense
-  become: false
+  delegate_to: fw01
   register: admin01_bootstrap_entries
   changed_when: false
   check_mode: false
