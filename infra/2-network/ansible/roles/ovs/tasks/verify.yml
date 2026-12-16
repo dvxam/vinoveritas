@@ -10,7 +10,7 @@
     quiet: true
   loop: "{{ ovs_all_ports | map(attribute='link') }}"
 
-# ovs-vsctl prints [] for a port without tag: the trunk towards pfSense
+# ovs-vsctl prints [] for a port without tag: the trunk towards FW01
 - name: Read the VLAN tag of each port
   ansible.builtin.command: ovs-vsctl get Port {{ item.link }} tag
   loop: "{{ ovs_all_ports }}"

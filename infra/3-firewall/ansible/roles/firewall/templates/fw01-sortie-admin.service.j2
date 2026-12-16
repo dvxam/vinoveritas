@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Fill the nftables set sortie_admin (flow F18)
+After=nftables.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/fw01-sortie-admin {{ firewall_sortie_admin | join(' ') }}

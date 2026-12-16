@@ -11,14 +11,17 @@
 site unique), sort d'un audit défavorable : comptes partagés, utilisateurs
 administrateurs de leur poste, NAS lisible par tous, sauvegarde jamais
 testée. Ce rapport conçoit, déploie, teste et documente une infrastructure
-Windows sécurisée qui y répond, à partir d'une analyse de risques.
+sécurisée qui y répond, à partir d'une analyse de risques. Le sujet prévoit
+pfSense et Windows ; la maquette utilise des équivalents libres (pare-feu
+Debian, domaine Active Directory servi par Samba, poste Ubuntu), voir
+#section(<ctx-ecart>).
 
 *Enjeux.* Disponibilité en novembre-décembre, confidentialité du fichier
 clients, des tarifs et des données RH, intégrité des RIB fournisseurs.
 
 *Choix principaux.*
 - *Segmentation* en quatre zones (ADMIN, SERVEURS, POSTES, SAUVEGARDE)
-  derrière pfSense, avec une matrice de flux minimaux : tout ce qui n'est
+  derrière le pare-feu FW01, avec une matrice de flux minimaux : tout ce qui n'est
   pas autorisé est refusé (#section(<m2-zones>), #section(<m2-flux>)).
 - *Trois machines ajoutées* pour traiter des risques : un poste
   d'administration dédié (ADMIN01), un serveur de sauvegarde hors domaine
@@ -41,7 +44,7 @@ sur #avancement.mesures sont vérifiées par au moins un test réussi
 #barre-avancement()
 
 *Risques résiduels majeurs* (#section(<m1-residuels>)) : contrôleur de
-domaine unique, pfSense et OVS sans redondance, ransomware et phishing
+domaine unique, FW01 et OVS sans redondance, ransomware et phishing
 réduits mais pas éliminés, exfiltration encore possible par un utilisateur
 légitime, fraude au RIB qui repose en partie sur une procédure humaine.
 
@@ -64,12 +67,12 @@ légitime, fraude au RIB qui repose en partie sur une procédure humaine.
 
   [Dossier de sécurisation : configurations, GPO, chiffrement, contrôle
    d'accès et justification],
-  [Réseau (#section(<m3>)), Active Directory et GPO (#section(<m4>)),
+  [Réseau (#section(<m3>)), Active Directory et stratégies (#section(<m4>)),
    serveur de fichiers et chiffrement (#section(<m5>)), poste client
    (#section(<m6>)), journalisation (#section(<m7>))],
 
   [Matrice des flux réseau et matrice des droits sur les fichiers],
-  [Flux (#section(<m2-flux>)), règles pfSense (#section(<m3-filtrage>)),
+  [Flux (#section(<m2-flux>)), règles nftables de FW01 (#section(<m3-filtrage>)),
    droits (#section(<m5-droits>))],
 
   [Cahier de recette avec résultats et preuves],

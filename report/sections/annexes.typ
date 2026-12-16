@@ -27,15 +27,32 @@ orchestrées depuis #gh-fichier("mise.toml").
   [#gh-fichier("infra/2-network/ansible/roles/networks/tasks/verify.yml", texte: [`networks`]),
    #gh-fichier("infra/2-network/ansible/roles/ovs/tasks/verify.yml", texte: [`ovs`])],
 
-  [3 — pfSense],
-  [#gh-dossier("infra/3-pfsense")],
-  [#gh-fichier("infra/3-pfsense/ansible/roles/media/tasks/verify.yml", texte: [`media`]),
-   #gh-fichier("infra/3-pfsense/ansible/roles/pfsense/tasks/verify.yml", texte: [`pfsense`])],
+  [3 — FW01],
+  [#gh-dossier("infra/3-firewall")],
+  [#gh-fichier("infra/3-firewall/ansible/roles/firewall/tasks/verify.yml", texte: [`firewall`])],
 
   [4 — ADMIN01],
   [#gh-dossier("infra/4-admin")],
   [#gh-fichier("infra/4-admin/ansible/roles/admin01/tasks/verify.yml", texte: [`admin01`])],
+
+  [5 — DC01],
+  [#gh-dossier("infra/5-dc")],
+  [#gh-fichier("infra/ansible/roles/debian_base/tasks/verify.yml", texte: [`debian_base`]),
+   #gh-fichier("infra/ansible/roles/samba_dc/tasks/verify.yml", texte: [`samba_dc`]),
+   #gh-fichier("infra/ansible/roles/ad_directory/tasks/verify.yml", texte: [`ad_directory`])],
+
+  [6 — FS01],
+  [#gh-dossier("infra/6-files")],
+  [#gh-fichier("infra/ansible/roles/file_server/tasks/verify.yml", texte: [`file_server`])],
+
+  [7 — CLIENT01],
+  [#gh-dossier("infra/7-client")],
+  [#gh-fichier("infra/7-client/ansible/roles/client/tasks/verify.yml", texte: [`client`])],
 )
+
+Les rôles communs à plusieurs étapes (`debian_base`, `samba_dc`,
+`ad_directory`…) sont rangés dans #gh-dossier("infra/ansible/roles"), avec
+l'inventaire et les variables partagées (#gh-fichier("infra/ansible/group_vars/all.yml")).
 
 // ------------------------------------------------------------------
 == Réseaux virtuels et Open vSwitch (étape 2) <annexe-reseau>
@@ -64,12 +81,12 @@ Name=seg-admin
 ```
 
 Table des cartes et VLAN
-(#gh-fichier("infra/2-network/ansible/group_vars/all.yml")) et commandes
+(#gh-fichier("infra/2-network/ansible/host_vars/ovs.yml")) et commandes
 `ovs-vsctl` équivalentes appliquées par le rôle `ovs` :
 
 ```yaml
 ovs_cards:
-  - { link: seg-trunk,  mac: "02:50:00:00:01:01" }           # sans VLAN : trunk vers pfSense
+  - { link: seg-trunk,  mac: "02:50:00:00:01:01" }           # sans VLAN : trunk vers FW01
   - { link: seg-admin,  mac: "02:50:00:00:01:10", vlan: 10 } # ADMIN01
   - { link: seg-dc,     mac: "02:50:00:00:01:20", vlan: 20 } # DC01
   - { link: seg-fs,     mac: "02:50:00:00:01:21", vlan: 20 } # FS01
@@ -80,7 +97,7 @@ ovs_cards:
 
 ```bash
 ovs-vsctl add-br br0
-ovs-vsctl add-port br0 seg-trunk                       # vers pfSense, toutes les VLAN
+ovs-vsctl add-port br0 seg-trunk                       # vers FW01, toutes les VLAN
 ovs-vsctl add-port br0 seg-admin tag=10                # ADMIN01
 ovs-vsctl add-port br0 seg-dc tag=20                   # DC01
 ovs-vsctl add-port br0 seg-fs tag=20                   # FS01
@@ -92,89 +109,113 @@ ovs-vsctl add-port br0 mgmt tag=10 -- set interface mgmt type=internal
 
 
 // ------------------------------------------------------------------
-== Pare-feu pfSense (étape 3) <annexe-pfsense>
+== Pare-feu FW01 (étape 3) <annexe-fw01>
 // ------------------------------------------------------------------
-Zones et plan d'adressage partagé
-(#gh-fichier("infra/3-pfsense/ansible/group_vars/all.yml") et
-#gh-fichier("infra/3-pfsense/ansible/host_vars/pfsense.yml")) :
+Cartes et interfaces VLAN posées par cloud-init
+(#gh-fichier("infra/3-firewall/tofu/fw01.tf"), extrait simplifié) :
 
-```yaml
-# group_vars/all.yml
-zones:
-  admin: { vlan: 10, network: 10.50.10.0/24, gateway: 10.50.10.1 }
-  serveurs: { vlan: 20, network: 10.50.20.0/24, gateway: 10.50.20.1 }
-  ...
-
-# host_vars/pfsense.yml
-pfsense_zones:
-  - { name: ADMIN, vlan: "{{ zones.admin.vlan }}",
-      address: "{{ zones.admin.gateway }}" }
-  - { name: SERVEURS, vlan: "{{ zones.serveurs.vlan }}",
-      address: "{{ zones.serveurs.gateway }}" }
-  ...
+```hcl
+cards = [
+  { network = "nat", mac = "02:50:00:00:00:00", dhcp = true, name = "wan" },
+  { network = "seg-trunk", mac = "02:50:00:00:00:01", name = "trunk" },
+]
+vlans = {
+  admin      = { id = 10, card = 1, ip = "10.50.10.1/24" }
+  serveurs   = { id = 20, card = 1, ip = "10.50.20.1/24" }
+  postes     = { id = 30, card = 1, ip = "10.50.30.1/24" }
+  sauvegarde = { id = 40, card = 1, ip = "10.50.40.1/24" }
+}
 ```
 
-Extrait des règles de filtrage déclarées en données
-(#gh-fichier("infra/3-pfsense/ansible/host_vars/pfsense.yml")) :
+Règles de filtrage déclarées en données, en syntaxe nftables
+(#gh-fichier("infra/3-firewall/ansible/host_vars/fw01.yml")) :
 
 ```yaml
-pfsense_rules:
-  - { name: F7 SMB FS01, interface: POSTES, protocol: tcp,
-      source: NET:POSTES, destination: FS01, port: 445 }
-  - { name: F21 WinRM POSTES (temporary), interface: ADMIN, protocol: tcp,
-      source: NET:ADMIN, destination: NET:POSTES, port: 5986, disabled: true }
+firewall_forward_rules:
+  - { name: F7 SMB FS01,
+      match: 'iifname "postes" ip daddr $FS01 tcp dport 445' }
+  - { name: F11 SSH SERVEURS,
+      match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $NET_SERVEURS tcp dport 22' }
+  - { id: F21, temporary: true, name: F21 SSH POSTES (temporary),
+      match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $NET_POSTES tcp dport 22' }
+```
+
+Squelette du jeu de règles généré
+(#gh-fichier("infra/3-firewall/ansible/roles/firewall/templates/nftables.conf.j2")) :
+
+```
+table inet filter {
+  set sortie_admin { type ipv4_addr }       # rempli par fw01-sortie-admin (F18)
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    ct state established,related accept
+    iifname "postes" ip daddr $FS01 tcp dport 445 accept comment "F7 SMB FS01"
+    ...
+    log prefix "fw01 drop forward: " level info
+  }
+}
+table ip nat {
+  chain postrouting {
+    type nat hook postrouting priority srcnat; policy accept;
+    oifname "wan" masquerade
+  }
+}
 ```
 
 
 // ------------------------------------------------------------------
 == Active Directory et postes (mission 4) <annexe-ad>
 // ------------------------------------------------------------------
-Promotion de DC01, liste des comptes utilisateurs et restriction du groupe
-Administrateurs local sur CLIENT01 :
+Création du domaine sur DC01
+(#gh-fichier("infra/ansible/roles/samba_dc/tasks/main.yml")) et liste des
+comptes (#gh-fichier("infra/ansible/group_vars/all.yml")) :
 
 ```yaml
-- name: Create the forest and promote DC01
-  microsoft.ad.domain:
-    dns_domain_name: vinoveritas.local
-    domain_netbios_name: VINOVERITAS
-    safe_mode_password: "{{ windows_admin_password }}"
-    install_dns: true
-    reboot: true
+- name: Create the domain (once)
+  ansible.builtin.command:
+    argv:
+      - samba-tool
+      - domain
+      - provision
+      - --realm={{ lab_realm }}
+      - --domain={{ lab_netbios }}
+      - --server-role=dc
+      - --dns-backend=SAMBA_INTERNAL
+      - --adminpass={{ samba_dc_admin_password }}
+      - --option=dns forwarder = {{ samba_dc_dns_forwarder }}
+    creates: /var/lib/samba/private/sam.ldb
 ```
 
 ```yaml
-users:
+ad_users:
   - { login: claire.martin, first: Claire, last: Martin,
-      department: Comptabilite, title: Responsable comptable }
+      service: Comptabilite, title: Responsable comptable }
   - { login: thomas.bernard, first: Thomas, last: Bernard,
-      department: Informatique, title: Responsable informatique, admin: true }
+      service: Informatique, title: Responsable informatique, admin: true }
 ```
 
-```yaml
-- name: Only Administrator and Domain Admins in the local Administrators group
-  ansible.windows.win_group_membership:
-    name: Administrators
-    members: [Administrator, VINOVERITAS\Domain Admins]
-    state: pure
+Accès refusé aux administrateurs du domaine sur CLIENT01 (modèle SSSD
+#gh-fichier("infra/7-client/ansible/roles/client/templates/sssd.conf.j2"),
+extrait) :
+
+```ini
+[domain/{{ lab_domain }}]
+id_provider = ad
+use_fully_qualified_names = False
+fallback_homedir = /home/%u
+# Every domain account may log on, except the members of these groups
+access_provider = simple
+simple_deny_groups = {{ client_deny_groups | join(', ') }}
 ```
 
 
 // ------------------------------------------------------------------
 == Serveur de fichiers et groupes AGDLP (mission 5) <annexe-fichiers>
 // ------------------------------------------------------------------
-Création des groupes locaux de domaine et déclaration unique de la matrice
-des partages :
-
-```yaml
-- name: One read-write group per share
-  microsoft.ad.group:
-    name: "DL_{{ item.name }}_RW"
-    scope: domainlocal
-    path: "OU=Groupes,DC=vinoveritas,DC=local"
-    members:
-      set: "{{ item.rw | map('regex_replace', '^', 'GG_') | list }}"
-  loop: "{{ shares }}"
-```
+Déclaration unique de la matrice des partages
+(#gh-fichier("infra/ansible/group_vars/all.yml")), lue par le rôle
+`ad_directory` (groupes `DL_` sur DC01) et par le rôle `file_server`
+(partages et ACL sur FS01) :
 
 ```yaml
 shares:
@@ -183,6 +224,29 @@ shares:
       rw: [Comptabilite], ro: [Direction] }
   - { name: Logistique, data: "D5, commandes, stocks, livraisons",
       rw: [Logistique], ro: [Commercial, Direction] }
+```
+
+Modèle de `smb.conf` sur FS01
+(#gh-fichier("infra/ansible/roles/file_server/templates/smb.conf.j2"), extrait) :
+
+```ini
+[global]
+	server min protocol = SMB3
+	server smb encrypt = required
+	restrict anonymous = 2
+	map to guest = never
+	vfs objects = acl_xattr
+{% for share in shares %}
+
+[{{ share.name }}]
+	path = {{ file_server_root }}/{{ share.name }}
+	access based share enum = yes
+	valid users = {{ file_server_groups[share.name] | ... }}
+	write list = @"domain admins" @"dl_{{ share.name | lower }}_rw"
+{% if share.ro is defined %}
+	read list = @"dl_{{ share.name | lower }}_ro"
+{% endif %}
+{% endfor %}
 ```
 
 
@@ -208,14 +272,13 @@ rôles #gh-fichier("infra/2-network/ansible/roles/networks/tasks/verify.yml", te
 
 #preuve("network-verify.txt", [Contrôles des réseaux libvirt et d'Open vSwitch]) <preuve-reseau>
 
-== Étape 3 — pfSense
+== Étape 3 — FW01
 
-Playbook #gh-fichier("infra/3-pfsense/ansible/pfsense.yml") (`--tags verify`),
-rôles #gh-fichier("infra/3-pfsense/ansible/roles/media/tasks/verify.yml", texte: [`media`]) et
-#gh-fichier("infra/3-pfsense/ansible/roles/pfsense/tasks/verify.yml", texte: [`pfsense`]).
+Playbook #gh-fichier("infra/3-firewall/ansible/firewall.yml") (`--tags verify`),
+rôle #gh-fichier("infra/3-firewall/ansible/roles/firewall/tasks/verify.yml", texte: [`firewall`]).
 
-#preuve("pfsense-verify.txt", [Contrôles de pfSense : interfaces, services,
-  règles, NAT sortant]) <preuve-pfsense>
+#preuve("firewall-verify.txt", [Contrôles de FW01 : interfaces, routage,
+  services, règles, NAT sortant, journaux]) <preuve-fw01>
 
 == Étape 4 — ADMIN01
 
@@ -225,7 +288,31 @@ rôle #gh-fichier("infra/4-admin/ansible/roles/admin01/tasks/verify.yml", texte:
 #preuve("admin-verify.txt", [Contrôles d'ADMIN01 : réseau, APT HTTPS, SSH,
   outils et flux F13/F14/T23]) <preuve-admin>
 
-#todo[extraits de journaux et sorties des étapes suivantes (DC01, FS01, CLIENT01, SIEM01)]
+== Étape 5 — DC01
+
+Playbook #gh-fichier("infra/5-dc/ansible/dc.yml") (`--tags verify`), rôles
+`debian_base`, `samba_dc` et `ad_directory`.
+
+#preuve("dc-verify.txt", [Contrôles de DC01 : domaine, DNS, heure, OU,
+  comptes et groupes]) <preuve-dc>
+
+== Étape 6 — FS01
+
+Playbook #gh-fichier("infra/6-files/ansible/files.yml") (`--tags verify`),
+rôles `debian_base` et `file_server`.
+
+#preuve("files-verify.txt", [Contrôles de FS01 : jonction, partages, ACL,
+  chiffrement]) <preuve-fs>
+
+== Étape 7 — CLIENT01
+
+Playbook #gh-fichier("infra/7-client/ansible/client.yml") (`--tags verify`,
+règle F21 ouverte), rôle `client`.
+
+#preuve("client-verify.txt", [Contrôles de CLIENT01 : domaine, DHCP,
+  administrateurs, pare-feu]) <preuve-client>
+
+#todo[extraits de journaux (SIEM01, mission~7)]
 
 
 = Référentiels complets (inventaires et matrices) <annexe-referentiels>
@@ -245,10 +332,10 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   centre: (0, 4, 5, 6),
   taille: petit,
 
-  [A1], [Contrôleur de domaine (AD + DNS)],      [Serveur Windows],    [Informatique], [4], [4], [4],
-  [A2], [Serveur de fichiers (remplace le NAS)], [Serveur Windows],    [Tous],         [4], [4], [4],
-  [A3], [Postes de travail Windows 11],          [Poste de travail],   [Tous],         [2], [3], [2],
-  [A4], [pfSense],                               [Pare-feu / routeur], [Informatique], [3], [4], [4],
+  [A1], [Contrôleur de domaine (Samba AD + DNS)], [Serveur Linux],    [Informatique], [4], [4], [4],
+  [A2], [Serveur de fichiers Samba (remplace le NAS)], [Serveur Linux], [Tous],        [4], [4], [4],
+  [A3], [Postes de travail Ubuntu Desktop],      [Poste de travail],   [Tous],         [2], [3], [2],
+  [A4], [FW01 (VM Debian 13, nftables)],         [Pare-feu / routeur], [Informatique], [3], [4], [4],
   [A5], [Open vSwitch (VM Debian 13)],           [Commutateur réseau], [Informatique], [2], [4], [4],
   [A6], [Comptes à privilèges (admins du domaine, admins locaux)],
                                                  [Identité],           [Informatique], [4], [4], [3],
@@ -279,11 +366,11 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
          [Contrôleur de domaine], [Critique], [Informatique],
   [D7],  [Documents communs],
          [Serveur de fichiers], [Moyenne], [Tous],
-  [D8],  [Configurations (pfSense, GPO, scripts)],
-         [pfSense, SYSVOL ; dépôt GitHub et copie sur ADMIN01],
+  [D8],  [Configurations (pare-feu, annuaire, scripts)],
+         [FW01, DC01 ; dépôt GitHub et copie sur ADMIN01],
          [Haute (reconstruction)], [Informatique],
   [D9],  [Journaux d'événements],
-         [DC, FS01, postes, pfSense ; copie centralisée sur SIEM01],
+         [DC, FS01, postes, FW01 ; copie centralisée sur SIEM01],
          [Moyenne (intégrité critique)], [Informatique],
   [D10], [Sauvegarde],
          [Serveur de sauvegarde], [Critique (agrège tout)], [Informatique],
@@ -308,7 +395,7 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [M5],  [Erreur humaine], [A1, A2, A4],
          [Suppression de fichiers, droits trop larges, clic sur un lien piégé],
   [M6],  [Indisponibilité], [A1, A2, A4, A5],
-         [Panne DC, saturation disque, panne pfSense ou OVS],
+         [Panne DC, saturation disque, panne FW01 ou OVS],
   [M7],  [Fraude par ingénierie sociale], [D2, A7],
          [Faux courriel fournisseur de changement de RIB ou faux virement],
   [M8],  [Clés USB et supports amovibles], [A3, D4],
@@ -316,7 +403,7 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [M9],  [Sinistre physique], [A1, A2, A8],
          [Dégât des eaux ou coupure électrique touchant la salle serveurs],
   [M10], [Failles non corrigées], [A1, A2, A3, A4, A5],
-         [Faille connue non corrigée sur Windows, Debian ou pfSense],
+         [Faille connue non corrigée sur Samba, Debian, Ubuntu ou FW01],
 )
 
 === Échelles d'évaluation (`V` et `I`) <tab-echelles>
@@ -360,9 +447,9 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [Accepté], [DC unique (R8)],
   [Un seul contrôleur de domaine faute de ressources],
   [Reconstruction par scripts et restauration testées ; 2#super[e] DC en production avant nov.–déc.],
-  [Accepté], [pfSense et OVS uniques (R10)],
+  [Accepté], [FW01 et OVS uniques (R10)],
   [Point de défaillance unique],
-  [Configuration exportée / IaC : remise en service rapide],
+  [Configuration décrite en code (IaC) : remise en service rapide],
   [Accepté], [Clés USB (R13)],
   [Usage ponctuel],
   [Antivirus et absence de droits admin sur les postes],
@@ -376,10 +463,10 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [Dépendance au dépôt et au mot de passe du coffre],
   [Copies GitHub + ADMIN01, historique Git ; copie de secours hors ADMIN01],
   [Réduit], [MFA],
-  [Non applicable à l'ouverture de session AD locale classique],
+  [Non applicable à l'ouverture de session du domaine sur les postes],
   [Limitée à l'administration ; politique mots de passe et comptes nominatifs],
   [Réduit], [Exfiltration HTTPS (R7)],
-  [Trafic chiffré non inspecté par pfSense],
+  [Trafic chiffré non inspecté par FW01],
   [Alertes volumes sortants (SIEM01), clause de confidentialité],
   [Réduit], [Fraude au RIB (R12)],
   [Repose aussi sur une procédure humaine],
@@ -404,29 +491,29 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [F1],  [POSTES],   [DC01],     [DNS (53 TCP/UDP)], [Résolution de noms, localisation du DC], [—],
   [F2],  [POSTES],   [DC01],     [Kerberos (88), kpasswd (464) TCP/UDP], [Authentification, changement de mot de passe], [R3],
   [F3],  [POSTES],   [DC01],     [LDAP (389 TCP/UDP), GC (3268 TCP)], [Lecture de l'annuaire], [—],
-  [F4],  [POSTES],   [DC01],     [SMB (445 TCP)], [GPO et scripts (SYSVOL, NETLOGON)], [—],
-  [F5],  [POSTES],   [DC01],     [RPC (135 + 49152–65535 TCP)], [Jonction au domaine, opérations AD], [R2],
+  [F4],  [POSTES],   [DC01],     [SMB (445 TCP)], [Partages SYSVOL et NETLOGON du domaine], [—],
+  [F5],  [—],        [—],        [*Supprimé*], [RPC (135 + 49152–65535) inutile pour des postes Linux : jonction par LDAP et Kerberos], [R2],
   [F6],  [POSTES],   [DC01],     [NTP (123 UDP)], [Synchronisation horaire (Kerberos)], [—],
   [F7],  [POSTES],   [FS01],     [SMB (445 TCP)], [Accès aux partages], [R1, R4],
-  [F8],  [POSTES],   [Internet], [HTTP/HTTPS (80, 443 TCP)], [Navigation, mises à jour Windows], [R7],
-  [F9],  [DC01],     [pfSense],  [DNS (53), NTP (123)], [Redirection DNS et heure externe], [—],
-  [F10], [SERVEURS], [Internet], [HTTPS (443 TCP)], [Mises à jour Windows/Debian et base Wazuh], [R7, R15],
-  [F11], [ADMIN],    [SERVEURS], [RDP (3389), WinRM HTTPS (5986) TCP], [Administration distante depuis ADMIN01], [R5],
+  [F8],  [POSTES],   [Internet], [HTTP/HTTPS (80, 443 TCP)], [Navigation, mises à jour Ubuntu], [R7],
+  [F9],  [DC01],     [FW01],     [DNS (53), NTP (123)], [Redirection DNS et heure externe], [—],
+  [F10], [SERVEURS], [Internet], [HTTPS (443 TCP)], [Mises à jour Debian et base Wazuh], [R7, R15],
+  [F11], [ADMIN],    [SERVEURS], [SSH (22 TCP)], [Administration distante depuis ADMIN01 (et Ansible)], [R5],
   [F12], [ADMIN],    [DC01],     [DNS (53 TCP/UDP)], [Résolution interne (ADMIN01 hors domaine)], [—],
-  [F13], [ADMIN],    [pfSense],  [HTTPS (443), SSH (22)], [Administration du pare-feu], [—],
+  [F13], [ADMIN],    [FW01],     [SSH (22)], [Administration du pare-feu], [—],
   [F14], [ADMIN],    [OVS],      [SSH (22)], [Administration du commutateur], [—],
   [F15], [BACKUP01], [FS01, DC01], [SMB (445 TCP)], [Sauvegarde en mode « pull » (fichiers + état système AD)], [R6],
-  [F16], [POSTES],   [pfSense],  [DHCP (67/68 UDP)], [Attribution d'adresse aux postes], [—],
+  [F16], [POSTES],   [FW01],     [DHCP (67/68 UDP)], [Attribution d'adresse aux postes], [—],
   [F17], [BACKUP01], [Internet], [HTTPS (443 TCP)], [Mises à jour Debian uniquement], [—],
   [F18], [ADMIN],    [Internet], [HTTPS (443 TCP)], [Mises à jour Debian/Wazuh (`SORTIE_ADMIN`) et GitHub], [—],
-  [F19], [BACKUP01, OVS], [pfSense], [DNS (53 TCP/UDP)], [Résolution sans dépendre de l'AD], [R6],
-  [F20], [pfSense],  [Internet], [HTTPS (443), DNS (53), NTP (123)], [Mises à jour pfSense, DNS et NTP], [R15],
-  [F21], [ADMIN],    [POSTES],   [WinRM HTTPS (5986 TCP)], [*Temporaire* : configuration postes depuis ADMIN01], [R2, R5],
+  [F19], [BACKUP01, OVS], [FW01], [DNS (53 TCP/UDP)], [Résolution sans dépendre de l'AD], [R6],
+  [F20], [FW01],     [Internet], [HTTPS (443), DNS (53), NTP (123)], [Mises à jour de FW01, DNS et NTP], [R15],
+  [F21], [ADMIN],    [POSTES],   [SSH (22 TCP)], [*Temporaire* : configuration des postes depuis la zone ADMIN], [R2, R5],
   [F22], [ADMIN01],  [BACKUP01], [SSH (22 TCP)], [*Temporaire* : configuration BACKUP01 (seule exception à X7)], [R6],
   [F23], [POSTES],   [SIEM01],   [Wazuh (1514, 1515 TCP)], [Envoi journaux des postes], [R7, R12],
   [F24], [BACKUP01], [SIEM01],   [Wazuh (1514, 1515 TCP)], [Envoi journaux BACKUP01 (initié par BACKUP01)], [R6],
   [F25], [ADMIN],    [SIEM01],   [HTTPS (443), SSH (22), Wazuh (1514, 1515)], [Console Wazuh, admin SIEM01, agents ADMIN/OVS], [R5, R7, R12],
-  [F26], [pfSense],  [SIEM01],   [Syslog (514 UDP)], [Envoi journaux pare-feu], [R7],
+  [F26], [FW01],     [SIEM01],   [Syslog (514 UDP)], [Envoi journaux pare-feu], [R7],
 )
 
 === Flux explicitement refusés (`X1`–`X8`) <tab-flux-refuses>
@@ -437,8 +524,8 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   taille: petit,
 
   [X1], [WAN],        [Toute zone interne], [Tout], [Aucune machine interne exposée (sujet)],
-  [X2], [WAN],        [pfSense],            [HTTPS, SSH], [Administration uniquement depuis ADMIN],
-  [X3], [POSTES],     [SERVEURS],           [RDP, WinRM], [Empêche administration et rebond depuis un poste (R2)],
+  [X2], [WAN],        [FW01],               [SSH], [Administration uniquement depuis ADMIN],
+  [X3], [POSTES],     [SERVEURS],           [SSH], [Empêche administration et rebond depuis un poste (R2)],
   [X4], [POSTES],     [ADMIN],              [Tout], [Zone faible confiance isolée de ADMIN],
   [X5], [POSTES],     [Internet],           [DNS (53)], [DNS forcé via DC01 (anti-exfiltration)],
   [X6], [SERVEURS],   [Internet],           [Tout sauf 443], [Un serveur ne navigue pas (R7)],

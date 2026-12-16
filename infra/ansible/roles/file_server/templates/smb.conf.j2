@@ -1,0 +1,55 @@
+# {{ ansible_managed }}
+# FS01: member server of {{ lab_domain }}, one share per service (Mission 5)
+[global]
+	workgroup = {{ lab_netbios }}
+	realm = {{ lab_realm }}
+	security = ADS
+	server role = member server
+	kerberos method = secrets and keytab
+
+	# Domain accounts get fixed Unix ids (RID + 10000): the ACLs stay valid after a rebuild
+	idmap config * : backend = tdb
+	idmap config * : range = 3000-7999
+	idmap config {{ lab_netbios }} : backend = rid
+	idmap config {{ lab_netbios }} : range = 10000-999999
+	winbind use default domain = yes
+	winbind refresh tickets = yes
+	template shell = /usr/sbin/nologin
+
+	# SMB 3 only, encrypted (AES) or refused; no anonymous access, no NetBIOS, no printers
+	server min protocol = SMB3
+	server smb encrypt = required
+	restrict anonymous = 2
+	map to guest = never
+	disable netbios = yes
+	smb ports = 445
+	load printers = no
+	printing = bsd
+	printcap name = /dev/null
+	disable spoolss = yes
+
+	vfs objects = acl_xattr
+	map acl inherit = yes
+
+	# Accesses to the audited shares, to syslog (local5), collected by SIEM01 (Mission 7)
+	full_audit:prefix = %u|%I|%S
+	full_audit:success = connect disconnect openat renameat unlinkat mkdirat
+	full_audit:failure = connect openat
+	full_audit:facility = local5
+	full_audit:priority = notice
+{% for share in shares %}
+
+[{{ share.name }}]
+	comment = {{ share.data }}
+	path = {{ file_server_root }}/{{ share.name }}
+	read only = no
+	access based share enum = yes
+	valid users = {{ file_server_groups[share.name] | map('regex_replace', '^(.*)$', '@"\\1"') | join(' ') }}
+	write list = @"domain admins" @"dl_{{ share.name | lower }}_rw"
+{% if share.ro is defined %}
+	read list = @"dl_{{ share.name | lower }}_ro"
+{% endif %}
+{% if share.name in file_server_audited %}
+	vfs objects = acl_xattr full_audit
+{% endif %}
+{% endfor %}

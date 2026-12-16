@@ -1,0 +1,6 @@
+# Extra rules of the local firewall, accepted on input after SSH: name (the nft comment) and
+# match (an nft fragment), e.g. { name: F7 SMB, match: "ip saddr 10.50.0.0/16 tcp dport 445" }
+debian_base_allowed: []
+
+# Only network allowed to administer the machine (ADMIN zone, F11)
+debian_base_admin_network: "{{ zones.admin.network }}"

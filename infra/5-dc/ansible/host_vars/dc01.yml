@@ -1,0 +1,7 @@
+# Local firewall of DC01: the domain services, for every zone of the lab. FW01 already limits
+# who reaches them from another zone (F1 to F6, F9, F12); this also covers FS01 and SIEM01.
+debian_base_allowed:
+  - name: AD TCP (DNS, Kerberos, LDAP, SMB, kpasswd, LDAPS, GC)
+    match: ip saddr {{ lab_network }} tcp dport { 53, 88, 389, 445, 464, 636, 3268, 3269 }
+  - name: AD UDP (DNS, Kerberos, NTP, LDAP, kpasswd)
+    match: ip saddr {{ lab_network }} udp dport { 53, 88, 123, 389, 464 }

@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# DC01 takes the time from FW01 (F9) and gives it to the domain (Kerberos: 5 minutes at most)
+server {{ samba_dc_ntp_server }} iburst
+allow {{ lab_network }}
+ntpsigndsocket /var/lib/samba/ntp_signd

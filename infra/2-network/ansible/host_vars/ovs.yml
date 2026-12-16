@@ -1,5 +1,5 @@
 # Cards of the OVS VM, named after their segment. vlan: access VLAN of the port; none = trunk
-# towards pfSense, which carries every VLAN. Same segments and MACs in ../tofu/network.tf.
+# towards FW01, which carries every VLAN. Same segments and MACs in ../tofu/network.tf.
 ovs_cards:
   - { link: seg-trunk, mac: "02:50:00:00:01:01" }
   - { link: seg-admin, mac: "02:50:00:00:01:10", vlan: 10 }
@@ -13,4 +13,4 @@ ovs_cards:
 ovs_mgmt:
   address: "{{ ips.ovs }}/24"
   vlan: "{{ zones.admin.vlan }}"
-  gateway: "{{ zones.admin.gateway }}" # pfSense, towards the other zones
+  gateway: "{{ zones.admin.gateway }}" # FW01, towards the other zones

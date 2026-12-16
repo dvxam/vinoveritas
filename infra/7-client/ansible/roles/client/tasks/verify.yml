@@ -1,0 +1,123 @@
+# Read-only checks of CLIENT01
+
+- name: Read the IPv4 addresses and the DNS servers
+  ansible.builtin.command: "{{ item }}"
+  loop: [ip -4 -brief address show, resolvectl dns]
+  register: client_network
+  changed_when: false
+
+- name: CLIENT01 has its address from FW01's DHCP (POSTES) and DC01 as DNS
+  ansible.builtin.assert:
+    that:
+      - (client01_ip ~ '/24') in client_network.results[0].stdout.split()
+      - ips.dc01 in client_network.results[1].stdout
+    fail_msg: "{{ client_network.results | map(attribute='stdout') | join('\n') }}"
+    quiet: true
+
+- name: Read the time sources
+  ansible.builtin.command: chronyc -n sources
+  register: client_ntp
+  changed_when: false
+
+- name: The time comes from DC01 (F6)
+  ansible.builtin.assert:
+    that: ips.dc01 in client_ntp.stdout
+    fail_msg: "{{ client_ntp.stdout }}"
+    quiet: true
+
+- name: Read the joined domains
+  ansible.builtin.command: realm list
+  register: client_realm_check
+  changed_when: false
+
+- name: CLIENT01 is a member of the domain
+  ansible.builtin.assert:
+    that:
+      - "('domain-name: ' ~ lab_domain) in client_realm_check.stdout"
+      - "'configured: kerberos-member' in client_realm_check.stdout"
+    fail_msg: "{{ client_realm_check.stdout }}"
+    quiet: true
+
+# With the machine's own key, in a temporary cache: no password involved
+- name: Read the computer account in the directory
+  ansible.builtin.shell: |
+    set -e
+    export KRB5CCNAME=FILE:$(mktemp)
+    trap 'kdestroy -q' EXIT
+    kinit -k '{{ ansible_facts["hostname"] | upper }}$'
+    ldapsearch -Q -LLL -Y GSSAPI -H ldap://dc01.{{ lab_domain }} -b '{{ lab_base_dn }}' \
+      '(sAMAccountName={{ ansible_facts["hostname"] | upper }}$)' dn
+  args:
+    executable: /bin/bash
+  register: client_computer
+  changed_when: false
+
+- name: The computer account is in the Postes OU
+  ansible.builtin.assert:
+    that: client_computer.stdout is search('OU=Postes,' ~ lab_base_dn, ignorecase=True)
+    fail_msg: "{{ client_computer.stdout }}"
+    quiet: true
+
+- name: Read a domain account
+  ansible.builtin.command: id camille.petit
+  register: client_id
+  changed_when: false
+
+- name: Domain accounts resolve, with their service group
+  ansible.builtin.assert:
+    that: "'gg_commercial' in client_id.stdout | lower"
+    fail_msg: "{{ client_id.stdout }}"
+    quiet: true
+
+- name: Try the logon rights of a work account and of an administration account
+  ansible.builtin.command: sssctl user-checks --action=acct {{ item }}
+  loop: [camille.petit, adm-thomas.bernard]
+  register: client_access
+  changed_when: false
+  failed_when: false
+
+- name: Work accounts may log on, administration accounts may not (measure 7)
+  ansible.builtin.assert:
+    that:
+      - client_access.results[0].stdout is search('pam_acct_mgmt: Success')
+      - client_access.results[1].stdout is search('pam_acct_mgmt: Permission denied')
+    fail_msg: "{{ client_access.results | map(attribute='stdout') | join('\n') }}"
+    quiet: true
+
+- name: Read the sudo group and the sudo rules for groups
+  ansible.builtin.shell: getent group sudo; grep -rhs '^%' /etc/sudoers /etc/sudoers.d || true
+  register: client_sudo_check
+  changed_when: false
+
+- name: Only the local administration account is administrator (measure 1)
+  ansible.builtin.assert:
+    that:
+      - client_sudo_check.stdout_lines[0].split(':')[3].split(',') | reject('equalto', '') | list == [client_admin_user]
+      - client_sudo_check.stdout_lines[1:] | map('regex_replace', '\s.*$', '') | difference(['%admin', '%sudo']) | length == 0
+    fail_msg: "{{ client_sudo_check.stdout }}"
+    quiet: true
+
+- name: Read the firewall state
+  ansible.builtin.command: ufw status verbose
+  register: client_ufw_check
+  changed_when: false
+
+- name: The firewall refuses every incoming connection except SSH from ADMIN
+  ansible.builtin.assert:
+    that:
+      - "'Status: active' in client_ufw_check.stdout"
+      - "'deny (incoming)' in client_ufw_check.stdout"
+      - client_ufw_check.stdout is search('22/tcp\s+ALLOW IN\s+' ~ (client_admin_network | regex_escape))
+    fail_msg: "{{ client_ufw_check.stdout }}"
+    quiet: true
+
+- name: Read the automatic update settings
+  ansible.builtin.command: apt-config dump APT::Periodic
+  register: client_periodic
+  changed_when: false
+
+- name: Security updates are installed automatically
+  ansible.builtin.assert:
+    that: client_periodic.stdout is search('APT::Periodic::Unattended-Upgrade "1";')
+    fail_msg: "{{ client_periodic.stdout }}"
+    quiet: true

@@ -1,0 +1,190 @@
+# DC01: Samba AD domain controller of vinoveritas.local, with its own DNS (Mission 4).
+
+- name: Read the Administrator password
+  ansible.builtin.include_role:
+    name: ad_passwords
+  vars:
+    ad_passwords_files: ["{{ ad_admin_password_file }}"]
+
+- name: Keep the Administrator password
+  ansible.builtin.set_fact:
+    samba_dc_admin_password: "{{ lookup('ansible.builtin.file', ad_admin_password_file) }}"
+  no_log: true
+
+# Samba reads its own name from /etc/hosts: the FQDN must give the address in the zone,
+# not 127.0.1.1, which cloud-init would write back at each boot otherwise
+- name: Stop cloud-init from managing /etc/hosts
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud.cfg.d/99-etc-hosts.cfg
+    mode: "0644"
+    content: |
+      manage_etc_hosts: false
+
+- name: Remove the 127.0.1.1 entry
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s'
+    state: absent
+
+- name: Give DC01 its full name in /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^{{ ips.dc01 | regex_escape }}\s'
+    line: "{{ ips.dc01 }} dc01.{{ lab_domain }} dc01"
+
+- name: Install Samba, Kerberos and chrony
+  ansible.builtin.apt:
+    name: [samba, winbind, krb5-user, smbclient, ldb-tools, chrony, bind9-dnsutils]
+    update_cache: true
+    cache_valid_time: 3600
+
+# A DC runs only samba-ad-dc, which starts its own smbd and winbindd
+- name: Stop and mask the services of a member server
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+    masked: true
+  loop: [smbd, nmbd, winbind]
+
+- name: Look for the domain database
+  ansible.builtin.stat:
+    path: /var/lib/samba/private/sam.ldb
+  register: samba_dc_sam
+
+# The package's smb.conf is for a member server: provision refuses to run over it
+- name: Remove the package's smb.conf before the provision
+  ansible.builtin.file:
+    path: /etc/samba/smb.conf
+    state: absent
+  when: not samba_dc_sam.stat.exists
+
+- name: Create the domain (once)
+  ansible.builtin.command:
+    argv:
+      - samba-tool
+      - domain
+      - provision
+      - --realm={{ lab_realm }}
+      - --domain={{ lab_netbios }}
+      - --server-role=dc
+      - --dns-backend=SAMBA_INTERNAL
+      - --adminpass={{ samba_dc_admin_password }}
+      - --option=dns forwarder = {{ samba_dc_dns_forwarder }}
+    creates: /var/lib/samba/private/sam.ldb
+  no_log: true
+
+- name: Use the Kerberos configuration of the domain
+  ansible.builtin.copy:
+    src: /var/lib/samba/private/krb5.conf
+    dest: /etc/krb5.conf
+    remote_src: true
+    mode: "0644"
+
+- name: Start the domain controller at boot
+  ansible.builtin.systemd_service:
+    name: samba-ad-dc
+    masked: false
+    enabled: true
+    state: started
+
+# Samba's DNS listens on port 53 of every address: systemd-resolved's stub must step aside,
+# and /etc/resolv.conf must then list the real servers (127.0.0.1, then FW01)
+- name: Read the services
+  ansible.builtin.service_facts:
+
+- name: Turn off the stub resolver of systemd-resolved
+  when: ansible_facts.services['systemd-resolved.service'].state | default('') == 'running'
+  block:
+    - name: Turn off the stub listener
+      ansible.builtin.copy:
+        dest: /etc/systemd/resolved.conf.d/samba-dc.conf
+        mode: "0644"
+        content: |
+          [Resolve]
+          DNSStubListener=no
+      notify: Restart systemd-resolved
+
+    - name: Point /etc/resolv.conf at the real servers
+      ansible.builtin.file:
+        src: /run/systemd/resolve/resolv.conf
+        dest: /etc/resolv.conf
+        state: link
+        force: true
+
+- name: Flush the handlers (resolver)
+  ansible.builtin.meta: flush_handlers
+
+- name: Let chrony answer Samba's signing socket
+  ansible.builtin.file:
+    path: /var/lib/samba/ntp_signd
+    state: directory
+    owner: root
+    group: _chrony
+    mode: "0750"
+
+- name: Drop the Debian NTP pool (only FW01 is reachable, F9)
+  ansible.builtin.lineinfile:
+    path: /etc/chrony/chrony.conf
+    regexp: '^pool '
+    state: absent
+  notify: Restart chrony
+
+- name: Configure chrony (FW01 as source, server for the lab)
+  ansible.builtin.template:
+    src: chrony.conf.j2
+    dest: /etc/chrony/conf.d/samba-dc.conf
+    mode: "0644"
+  notify: Restart chrony
+
+- name: Read the password policy
+  ansible.builtin.command: samba-tool domain passwordsettings show
+  register: samba_dc_policy
+  changed_when: false
+  check_mode: false
+
+- name: Apply the password policy
+  ansible.builtin.command:
+    argv: >-
+      {{ ['samba-tool', 'domain', 'passwordsettings', 'set']
+         + (samba_dc_password_policy | map(attribute='option') | map('regex_replace', '^', '--')
+            | zip(samba_dc_password_policy | map(attribute='value')) | map('join', '=') | list) }}
+  when: >-
+    samba_dc_password_policy
+    | map(attribute='label') | zip(samba_dc_password_policy | map(attribute='value'))
+    | map('join', ': ') | difference(samba_dc_policy.stdout_lines | map('trim')) | length > 0
+  changed_when: true
+
+- name: Read the fixed DNS records
+  ansible.builtin.command:
+    argv: [samba-tool, dns, query, 127.0.0.1, "{{ lab_domain }}", "{{ item.key }}", A, -U, Administrator, "--password={{ samba_dc_admin_password }}"]
+  loop: "{{ samba_dc_dns_records | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: samba_dc_dns
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Add the missing DNS records
+  ansible.builtin.command:
+    argv:
+      - samba-tool
+      - dns
+      - add
+      - 127.0.0.1
+      - "{{ lab_domain }}"
+      - "{{ item.item.key }}"
+      - A
+      - "{{ item.item.value }}"
+      - -U
+      - Administrator
+      - --password={{ samba_dc_admin_password }}
+  loop: "{{ samba_dc_dns.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when: >-
+    item.rc != 0 or ('A: ' ~ item.item.value ~ ' ') not in item.stdout
+  changed_when: true
+  no_log: true

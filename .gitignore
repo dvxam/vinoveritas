@@ -11,7 +11,7 @@ crash.log
 # Keep the provider lock files
 !.terraform.lock.hcl
 
-# Ansible secrets (pfSense password...), and the collections installed by mise
+# Ansible secrets (AD passwords...), and the collections installed by mise
 **/ansible/secrets/
 **/ansible/collections/
 

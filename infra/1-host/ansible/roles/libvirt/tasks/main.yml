@@ -9,7 +9,7 @@
       - dnsmasq-base # DHCP and DNS of libvirt NAT networks
       - nftables # firewall rules of libvirt NAT networks
       - ovmf # UEFI
-      - swtpm-tools # TPM 2.0 for Windows 11
+      - swtpm-tools # emulated TPM 2.0, for LUKS unlocking if chosen (Mission 5)
       - xorriso # cloud-init and unattended install ISOs
       - netcat-openbsd # qemu+ssh:// connections
     install_recommends: false

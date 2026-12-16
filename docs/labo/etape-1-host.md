@@ -1,6 +1,6 @@
 # Étape 1 — Hôte GCP (`infra/1-host`)
 
-L'étape 1 provisionne sur Google Cloud la VM hôte **Debian 13** (`lab-vm-host`) équipée de la virtualisation imbriquée, puis y installe KVM/libvirt, l'image cloud Debian de base et Cockpit.
+L'étape 1 provisionne sur Google Cloud la VM hôte **Debian 13** (`lab-vm-host`) équipée de la virtualisation imbriquée, puis y installe KVM/libvirt, les images cloud de base (Debian 13, Ubuntu 26.04 pour CLIENT01) et Cockpit.
 
 ## Prérequis (poste Mac)
 
@@ -17,8 +17,8 @@ L'étape 1 provisionne sur Google Cloud la VM hôte **Debian 13** (`lab-vm-host`
 - **SSH uniquement par IAP** : Identity-Aware Proxy authentifie le compte Google avant d'ouvrir le tunnel ; le pare-feu VPC n'accepte le port `22/tcp` que depuis la plage IAP (`35.235.240.0/20`). Tout le reste est refusé en entrée.
 - **Compte `debian`** : même compte que sur l'ancien serveur OVH, avec la clé SSH du Mac en métadonnées (OS Login désactivé).
 - **Compte de service dédié** pour la VM, limité à l'écriture des journaux et des métriques.
-- **Dimensionnement** : les VM du labo totalisent environ 26 Gio de RAM (`SIEM01` 8 Gio, `DC01`, `FS01` et `CLIENT01` 4 Gio chacune, `pfSense` et `ADMIN01` 2 Gio…). Le type `n2-highmem-8` (8 vCPU, 64 Gio de RAM) laisse de la marge pour l'hôte et les VM suivantes (`BACKUP01`). La virtualisation imbriquée impose une série Intel (`n1`, `n2`, `c2`, `c3`, `c4`), validée dans `variables.tf`.
-- **Disque de 250 Go** (`pd-balanced`) : il héberge également le pool libvirt (images, ISO Windows, disques des VM).
+- **Dimensionnement** : `SIEM01` (Wazuh, 8 Gio) est la VM la plus gourmande ; `CLIENT01` porte un bureau Ubuntu ; `FW01`, `OVS`, `ADMIN01`, `DC01` et `FS01` sont des Debian sans interface graphique. Le type `n2-highmem-8` (8 vCPU, 64 Gio de RAM) laisse de la marge pour l'hôte et les VM suivantes (`BACKUP01`). La virtualisation imbriquée impose une série Intel (`n1`, `n2`, `c2`, `c3`, `c4`), validée dans `variables.tf`.
+- **Disque de 250 Go** (`pd-balanced`) : il héberge également le pool libvirt (images de base, disques des VM).
 
 !!! warning "Attention à la recréation"
     Le disque système porte le pool libvirt complet : recréer `lab-vm-host` efface l'ensemble du labo.
@@ -27,8 +27,8 @@ L'étape 1 provisionne sur Google Cloud la VM hôte **Debian 13** (`lab-vm-host`
 
 | Rôle Ansible | Contenu |
 |---|---|
-| `libvirt` | QEMU, libvirt, UEFI (`ovmf`), TPM 2.0 émulé (`swtpm-tools` pour Windows 11), `xorriso` (ISO d'installation), `nftables` (NAT du réseau `nat` à l'étape 2). Le compte `debian` appartient aux groupes `libvirt` et `kvm` (pilotage sans `sudo`). |
-| `images` | Téléchargement de l'image cloud Debian 13 directement par l'hôte dans `/var/lib/libvirt/images/base/` (hors tunnel IAP) avec vérification SHA-512. Téléchargée une fois et jamais remplacée : les disques qcow2 des VM Debian s'appuient dessus comme *backing file*. |
+| `libvirt` | QEMU, libvirt, UEFI (`ovmf`), TPM 2.0 émulé (`swtpm-tools`, piste pour déverrouiller LUKS sur FS01), `xorriso` (ISO d'installation), `nftables` (NAT du réseau `nat` à l'étape 2). Le compte `debian` appartient aux groupes `libvirt` et `kvm` (pilotage sans `sudo`). |
+| `images` | Téléchargement des images cloud directement par l'hôte dans `/var/lib/libvirt/images/base/` (hors tunnel IAP), avec vérification de la somme de contrôle : Debian 13 (SHA-512) pour toutes les VM, Ubuntu 26.04 (SHA-256) pour CLIENT01. Téléchargées une fois et jamais remplacées : les disques qcow2 des VM s'appuient dessus comme *backing file*. |
 | `cockpit` | Interface web d'observation et de console des VM, installée depuis les backports Debian sans les paquets recommandés (évite l'installation de NetworkManager). Écoute uniquement sur `127.0.0.1:9090`. |
 
 ## Premier lancement
@@ -114,7 +114,7 @@ mise run ssh
 
 ## Coût et cycle de vie
 
-La VM est facturée tant qu'elle tourne ; le disque `pd-balanced` l'est en permanence ; Cloud NAT est facturé à l'heure et au volume sortant (notamment lors du téléchargement des ISO Windows).
+La VM est facturée tant qu'elle tourne ; le disque `pd-balanced` l'est en permanence ; Cloud NAT est facturé à l'heure et au volume sortant (notamment lors du téléchargement des images et des paquets, dont le bureau Ubuntu).
 
 Arrêter la VM hors des sessions de travail :
 

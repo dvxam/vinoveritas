@@ -57,7 +57,7 @@
 - id: R10
   menace: M6
   actifs: A4, A5
-  description: "Panne de pfSense ou d'OVS : coupure du réseau interne"
+  description: "Panne de FW01 ou d'OVS : coupure du réseau interne"
   v: 2
   i: 3
 - id: R11
@@ -87,6 +87,6 @@
 - id: R15
   menace: M10
   actifs: A1–A5
-  description: Exploitation d'une faille connue non corrigée (Windows, Debian, pfSense)
+  description: Exploitation d'une faille connue non corrigée (Samba, Debian, Ubuntu, FW01)
   v: 3
   i: 4

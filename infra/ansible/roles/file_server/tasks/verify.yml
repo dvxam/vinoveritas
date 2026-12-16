@@ -1,0 +1,111 @@
+# Read-only checks of the file server
+
+- name: Check the membership of the domain
+  ansible.builtin.command: net ads testjoin
+  register: file_server_testjoin_check
+  changed_when: false
+  failed_when: false
+
+- name: FS01 is a member of the domain
+  ansible.builtin.assert:
+    that: file_server_testjoin_check.rc == 0
+    fail_msg: "{{ file_server_testjoin_check.stdout }}{{ file_server_testjoin_check.stderr }}"
+    quiet: true
+
+- name: Read the time sources
+  ansible.builtin.command: chronyc -n sources
+  register: file_server_chrony
+  changed_when: false
+
+- name: The time comes from DC01
+  ansible.builtin.assert:
+    that: ips.dc01 in file_server_chrony.stdout
+    fail_msg: "{{ file_server_chrony.stdout }}"
+    quiet: true
+
+- name: Read the domain accounts seen by winbind
+  ansible.builtin.command: wbinfo -u
+  register: file_server_wbinfo
+  changed_when: false
+
+- name: The domain accounts are visible
+  ansible.builtin.assert:
+    that: item.login in file_server_wbinfo.stdout_lines
+    fail_msg: "{{ item.login }} not seen by winbind"
+    quiet: true
+  loop: "{{ ad_users }}"
+  loop_control:
+    label: "{{ item.login }}"
+
+- name: Resolve the access groups
+  ansible.builtin.command: getent group dl_{{ item.name | lower }}_rw
+  loop: "{{ shares }}"
+  loop_control:
+    label: "DL_{{ item.name }}_RW"
+  changed_when: false
+
+- name: Read the effective Samba configuration
+  ansible.builtin.command: testparm -s
+  register: file_server_testparm
+  changed_when: false
+
+- name: SMB 3 only, encryption required, no anonymous access
+  ansible.builtin.assert:
+    that:
+      - file_server_testparm.stdout is search('server min protocol = SMB3')
+      - file_server_testparm.stdout is search('server smb encrypt = required')
+      - file_server_testparm.stdout is search('restrict anonymous = 2')
+    fail_msg: "{{ file_server_testparm.stdout }}"
+    quiet: true
+
+- name: Each share exists, with access-based enumeration, and the audited ones are logged
+  ansible.builtin.assert:
+    that:
+      - share_section is search('access based share enum = Yes', ignorecase=True)
+      - (share_section is search('full_audit')) == (item.name in file_server_audited)
+    fail_msg: "{{ item.name }}: {{ share_section }}"
+    quiet: true
+  vars:
+    share_section: "{{ file_server_testparm.stdout | regex_search('\\[' ~ item.name ~ '\\][^\\[]*') | default('', true) }}"
+  loop: "{{ shares }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Read the ACL of each share
+  ansible.builtin.command:
+    argv: [getfacl, --omit-header, --absolute-names, "{{ file_server_root }}/{{ item.name }}"]
+  loop: "{{ shares }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: file_server_acls_check
+  changed_when: false
+
+- name: Each share has exactly the ACL of the rights matrix
+  ansible.builtin.assert:
+    that: item.stdout_lines | reject('equalto', '') | sort == expected
+    fail_msg: "{{ item.item.name }}: {{ item.stdout_lines }}"
+    quiet: true
+  vars:
+    share_groups: >-
+      {{ ['domain admins', 'dl_' ~ item.item.name | lower ~ '_rw']
+         + (['dl_' ~ item.item.name | lower ~ '_ro'] if item.item.ro is defined else []) }}
+    named: >-
+      {{ share_groups | map('replace', ' ', '\040')
+         | map('regex_replace', '^(dl_.*_ro)$', 'group:\1:r-x')
+         | map('regex_replace', '^((?!group:).*)$', 'group:\1:rwx') | list }}
+    expected: "{{ (['user::rwx', 'group::---', 'mask::rwx', 'other::---'] + named) | product(['', 'default:']) | map('reverse') | map('join') | sort }}"
+  loop: "{{ file_server_acls_check.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+
+- name: Try to list the shares anonymously
+  ansible.builtin.command: smbclient -N -L //localhost
+  register: file_server_anonymous
+  changed_when: false
+  failed_when: false
+
+- name: Anonymous listing is refused
+  ansible.builtin.assert:
+    that: file_server_anonymous.rc != 0
+    fail_msg: "{{ file_server_anonymous.stdout }}"
+    quiet: true

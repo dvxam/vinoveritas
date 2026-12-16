@@ -1,0 +1,14 @@
+- name: Restart chrony
+  ansible.builtin.systemd_service:
+    name: chrony
+    state: restarted
+
+- name: Restart winbind
+  ansible.builtin.systemd_service:
+    name: winbind
+    state: restarted
+
+- name: Restart smbd
+  ansible.builtin.systemd_service:
+    name: smbd
+    state: restarted

@@ -56,7 +56,7 @@ Plutôt que d'alourdir cette section, les trois inventaires complets
 - *Actifs critiques (`A1`–`A9`)* (#link(<tab-actifs>)[voir le tableau complet]) : quatre actifs cumulent une cotation
   maximale (4/4) sur les critères clés — le contrôleur de domaine (`A1`), le
   serveur de fichiers qui remplace le NAS (`A2`), les comptes à privilèges
-  (`A6`) et les sauvegardes (`A8`). pfSense (`A4`), OVS (`A5`), les postes
+  (`A6`) et les sauvegardes (`A8`). Le pare-feu FW01 (`A4`), OVS (`A5`), les postes
   (`A3`), les comptes utilisateurs (`A7`) et les journaux (`A9`) complètent
   le périmètre.
 - *Données les plus sensibles (`D1`–`D10`)* (#link(<tab-donnees>)[voir le tableau complet]) : dossiers RH / santé soumis au
@@ -100,7 +100,7 @@ données sont restaurées depuis BACKUP01. Le
 en #section(<annexe-risques>) ; il s'organise en trois vagues :
 
 - *Vague 1 — Urgences d'audit (#link(<tab-plan-traitement>)[mesures P1 à P5])* : segmentation réseau + retrait des
-  droits admin locaux (`R1`, `R2`), LAPS, sauvegarde isolée en « pull »
+  droits admin locaux (`R1`, `R2`), mot de passe local unique par machine, sauvegarde isolée en « pull »
   BACKUP01 (`R6`), comptes nominatifs et politique de mots de passe (`R3`),
   migration du NAS vers FS01 avec groupes AGDLP (`R4`).
 - *Vague 2 — Défense en profondeur (#link(<tab-plan-traitement>)[mesures P6 à P10])* : mises à jour encadrées
@@ -109,8 +109,8 @@ en #section(<annexe-risques>) ; il s'organise en trois vagues :
   testée (`R8`), journalisation centralisée SIEM01 et filtrage sortant
   (`R7`).
 - *Vague 3 — Continuité et acceptation (#link(<tab-plan-traitement>)[mesures P11 à P15])* : chiffrement au repos
-  BitLocker (`R11`), sauvegardes hors site (`R14`), clichés instantanés
-  (`R9`), export des configs réseau (`R10`), et acceptation encadrée du
+  LUKS (`R11`), sauvegardes hors site (`R14`), clichés instantanés
+  (`R9`), configuration réseau décrite en code (`R10`), et acceptation encadrée du
   risque USB (`R13`).
 
 *Correspondance avec l'audit :*
@@ -139,7 +139,7 @@ Dix points résiduels ou hors périmètre sont assumés et compensés
 (#link(<tab-residuels>)[tableau complet des risques résiduels] en
 #section(<annexe-risques>)) :
 
-- *Acceptés (contraintes de maquette/PME)* : DC unique (`R8`), pfSense et
+- *Acceptés (contraintes de maquette/PME)* : DC unique (`R8`), FW01 et
   OVS sans redondance (`R10`), usage ponctuel de clés USB (`R13`) et
   sinistre physique (`R14`) — compensés par la reconstruction rapide via
   scripts et les sauvegardes hors site.

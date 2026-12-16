@@ -1,4 +1,4 @@
-site_name: Vino Veritas — Infrastructure Windows sécurisée
+site_name: Vino Veritas — Infrastructure sécurisée
 site_description: Documentation technique du labo et rapport du TP « Sécurisation d'une infrastructure Windows » (IRIS).
 site_url: https://dvxam.github.io/vinoveritas/
 repo_name: dvxam/vinoveritas
@@ -89,6 +89,11 @@ nav:
   - Labo:
       - Étape 1 — Hôte GCP: labo/etape-1-host.md
       - Étape 2 — Réseaux et OVS: labo/etape-2-network.md
-      - Étape 3 — pfSense: labo/etape-3-pfsense.md
+      - Étape 3 — Pare-feu FW01: labo/etape-3-firewall.md
+      - Étape 4 — ADMIN01: labo/etape-4-admin.md
+      - Étape 5 — DC01 (Samba AD): labo/etape-5-dc.md
+      - Étape 6 — FS01 (Samba): labo/etape-6-files.md
+      - Étape 7 — CLIENT01 (Ubuntu): labo/etape-7-client.md
   - Commandes: commandes.md
+  - Plan de migration: plan-migration-linux.md
   - Rapport & CI: rapport-et-ci.md

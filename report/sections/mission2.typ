@@ -3,7 +3,7 @@
 //
 // Questions encore ouvertes (à trancher avant le rendu) :
 //   - plage IP du réseau de l'école (chevauchement avec 10.50.0.0/16 ?)
-// Tranché : DHCP des postes sur pfSense, sans bail réservé ; Wazuh 4.14
+// Tranché : DHCP des postes sur FW01 (Kea), seule réservation : CLIENT01 ; Wazuh 4.14
 // tourne sur Debian 13 (option -i de l'assistant).
 //
 // Les trois schémas (TikZ dans le LaTeX) sont dessinés avec CeTZ, avec
@@ -76,12 +76,12 @@
 // Disposition commune aux deux cartographies des flux (coordonnées en cm) :
 //   - quatre zones en colonnes, centrées en x = -6.3, -2.1, 2.1, 6.3,
 //     de 2,8 cm de large, entre y = 0 et y = -4.4 ;
-//   - pfSense et Internet au-dessus, au centre ;
+//   - FW01 et Internet au-dessus, au centre ;
 //   - flux entre zones voisines : flèches horizontales entre les cadres ;
 //   - flux entre zones éloignées : chemins sous les cadres.
 #let decor-flux(avec-ovs: true) = {
   boite(0, 4.6, 4.2, 0.8, fond: fond-externe)[Internet / réseau école]
-  boite(0, 2.8, 4.2, 0.8, fond: fond-parefeu)[*pfSense*]
+  boite(0, 2.8, 4.2, 0.8, fond: fond-parefeu)[*FW01*]
 
   for (x, zone, titre) in (
     (-6.3, zone-admin,     [VLAN 10 \ ADMIN]),
@@ -110,14 +110,15 @@
 // ------------------------------------------------------------------
 == Hypothèses de départ
 // ------------------------------------------------------------------
-- *Architecture réseau à 2 couches* (*cœur / routage L3* assuré par pfSense
+- *Architecture réseau à 2 couches* (*cœur / routage L3* assuré par FW01
   + *accès L2* assuré par Open vSwitch) : adaptée à une PME de 30 personnes
   sur site unique ; une architecture à 3 couches (cœur / distribution /
   accès) ne se justifie que sur un campus multi-bâtiments.
 - *Adressage et domaine* : `10.50.0.0/16` et `vinoveritas.local`.
-- *Périmètre machines* : cinq machines imposées (pfSense, OVS, DC01, FS01,
-  CLIENT01) complétées par ADMIN01, BACKUP01 et SIEM01 pour traiter les
-  risques de la mission~1 (voir le tableau du contexte).
+- *Périmètre machines* : les cinq machines du sujet (pare-feu, OVS, DC01,
+  FS01, CLIENT01), sous Linux plutôt que pfSense et Windows
+  (#section(<ctx-ecart>)), complétées par ADMIN01, BACKUP01 et SIEM01 pour
+  traiter les risques de la mission~1 (voir le tableau du contexte).
 - *Hors périmètre* : VPN des commerciaux itinérants ; aucune entrée n'est
   ouverte depuis l'extérieur (évolution en #section(<m2-limites>)).
 
@@ -146,7 +147,7 @@
    comme potentiellement compromis],
 
   [SERVEURS],   [20], [`10.50.20.0/24`],
-  [DC01, FS01, SIEM01 (Debian)],
+  [DC01 (Samba AD), FS01 (Samba), SIEM01 (Wazuh), tous sous Debian],
   [*Élevée*],
   [Contient l'annuaire et les données sensibles ; accès strictement
    limités aux flux nécessaires],
@@ -154,7 +155,7 @@
   [ADMIN],      [10], [`10.50.10.0/24`],
   [ADMIN01 (Debian), interfaces de gestion (OVS)],
   [*Très élevée*],
-  [Seule zone autorisée à administrer (RDP, WinRM, interface pfSense), ce
+  [Seule zone autorisée à administrer (SSH vers les serveurs et FW01), ce
    qui protège contre R2 et R5],
 
   [SAUVEGARDE], [40], [`10.50.40.0/24`],
@@ -172,7 +173,7 @@ matrice (#section(<m2-flux>)) sont ouverts.
 == Schéma logique
 // ------------------------------------------------------------------
 // Placement en coordonnées fixes (en cm) :
-//   - colonne centrale x = 0 : réseau externe, pfSense, Open vSwitch ;
+//   - colonne centrale x = 0 : réseau externe, FW01, Open vSwitch ;
 //   - une zone par colonne, centrée en x = -6, -2, 2, 6, de 3,7 cm de large ;
 //   - le bus d'OVS (y = -5.3) passe au-dessus des cadres des zones (y = -6).
 // En export HTML, Typst rend un schéma CeTZ en SVG via html.frame
@@ -196,7 +197,7 @@ matrice (#section(<m2-flux>)) sont ouverts.
       boite(0,  0, 5, 1, fond: fond-externe)[
         Réseau scolaire / Internet \ #text(size: tres-petit)[(non fiable)]]
       boite(0, -2, 5, 1, fond: fond-parefeu)[
-        *pfSense* \ #text(size: tres-petit)[pare-feu / routeur]]
+        *FW01* \ #text(size: tres-petit)[pare-feu / routeur (Debian, nftables)]]
       boite(0, -4, 5, 1, fond: fond-commutateur)[
         *Open vSwitch* \ #text(size: tres-petit)[(VM Debian 13)]]
 
@@ -204,7 +205,7 @@ matrice (#section(<m2-flux>)) sont ouverts.
       content((0.1, -1), anchor: "west",
         text(size: tres-petit)[WAN (DHCP école)])
 
-      // Trunk : trait double entre pfSense et OVS
+      // Trunk : trait double entre FW01 et OVS
       line((-0.035, -2.5), (-0.035, -3.5), stroke: 0.6pt)
       line(( 0.035, -2.5), ( 0.035, -3.5), stroke: 0.6pt)
       content((0.15, -3), anchor: "west", text(size: tres-petit)[
@@ -226,10 +227,10 @@ matrice (#section(<m2-flux>)) sont ouverts.
       // --- Machines -----------------------------------------------
       let detail(corps) = text(size: tres-petit, corps)
       boite(-6,  -8.1, 3.2, 1)[ADMIN01 \ #detail[Debian, .10]]
-      boite(-2,  -8.1, 3.2, 1)[DC01 \ #detail[AD DS + DNS, .10]]
-      boite(-2,  -9.5, 3.2, 1)[FS01 \ #detail[fichiers, .20]]
+      boite(-2,  -8.1, 3.2, 1)[DC01 \ #detail[Samba AD + DNS, .10]]
+      boite(-2,  -9.5, 3.2, 1)[FS01 \ #detail[fichiers Samba, .20]]
       boite(-2, -10.9, 3.2, 1)[SIEM01 \ #detail[Wazuh, Debian, .30]]
-      boite( 2,  -8.1, 3.2, 1)[CLIENT01 \ #detail[DHCP .100–.199]]
+      boite( 2,  -8.1, 3.2, 1)[CLIENT01 \ #detail[Ubuntu, DHCP .100–.199]]
       boite( 6,  -8.1, 3.2, 1)[BACKUP01 \ #detail[Debian, .10]]
 
       // --- Bus OVS vers le haut de chaque zone --------------------
@@ -245,13 +246,12 @@ matrice (#section(<m2-flux>)) sont ouverts.
 
 
 // ------------------------------------------------------------------
-== Interconnexion hyperviseur, Open vSwitch et pfSense
+== Interconnexion hyperviseur, Open vSwitch et FW01
 // ------------------------------------------------------------------
 === Choix de l'hôte <m2-hote>
 
-Le sujet prévoit VMware Workstation. Mon poste étant un Mac ARM (ni pfSense
-ni Windows Server n'existent en version ARM officielle), la maquette tourne
-sur une VM Google Cloud en virtualisation imbriquée. Comme l'hyperviseur
+Le sujet prévoit VMware Workstation. Mon poste étant un Mac ARM, la maquette
+tourne sur une VM Google Cloud (x86) en virtualisation imbriquée. Comme l'hyperviseur
 VMware du sujet, cet hôte porte la maquette mais n'est pas un actif de Vino
 Veritas.
 
@@ -269,8 +269,8 @@ Veritas.
 (~26~Go), rien d'exposé sur Internet, indépendance vis-à-vis du réseau de
 l'école, hébergement en UE et reconstruction à l'identique par IaC
 (#section(<ctx-iac>)). *Limites* : surcoût de la virtualisation imbriquée
-(surtout sous Windows), arrêt hors séances (collecte SIEM démontrée
-maquette allumée), latence du tunnel IAP sur RDP/consoles (sans effet sur
+(surtout pour le bureau graphique de CLIENT01), arrêt hors séances (collecte SIEM démontrée
+maquette allumée), latence du tunnel IAP sur les consoles (sans effet sur
 les tests internes) et disque unique.
 
 La conformité de l'hôte (KVM, libvirt, image de base et Cockpit) est
@@ -286,20 +286,22 @@ Sur KVM/libvirt, le principe est identique à VMware : chaque réseau libvirt
 isolé (pont sans adresse, sans DHCP ni sortie) joue le rôle d'un « LAN
 Segment », et le réseau `nat` celui du réseau de l'école. OVS tourne dans
 une VM Debian~13 dédiée (`openvswitch-switch`), reliée à chaque VM par un
-segment portant le même nom que son port OVS, et à pfSense par un unique
-lien trunk (VLAN 10, 20, 30, 40). Les VM n'ont aucun réglage VLAN à faire.
+segment portant le même nom que son port OVS, et à FW01 par un unique
+lien trunk (VLAN 10, 20, 30, 40). Seul FW01 porte les quatre interfaces
+VLAN (`admin`, `serveurs`, `postes`, `sauvegarde`, créées par cloud-init) ;
+les autres VM n'ont aucun réglage VLAN à faire.
 
 #tableau(
   (auto, auto, 1fr, auto, auto, auto),
   ([VM], [Carte], [Réseau libvirt], [Port OVS], [Mode], [VLAN]),
   taille: petit,
 
-  [pfSense],  [em0 (WAN, e1000)],     [`nat` (réseau école)],   [—],            [—],     [—],
-  [pfSense],  [em1 (LAN, e1000)],     [Segment `seg-trunk`],    [`seg-trunk`],  [Trunk], [10, 20, 30, 40],
+  [FW01],     [`wan` (virtio)],       [`nat` (réseau école)],   [—],            [—],     [—],
+  [FW01],     [`trunk` (virtio)],     [Segment `seg-trunk`],    [`seg-trunk`],  [Trunk], [10, 20, 30, 40],
   [ADMIN01],  [virtio],               [Segment `seg-admin`],    [`seg-admin`],  [Accès], [10],
-  [DC01],     [e1000e],               [Segment `seg-dc`],       [`seg-dc`],     [Accès], [20],
-  [FS01],     [e1000e],               [Segment `seg-fs`],       [`seg-fs`],     [Accès], [20],
-  [CLIENT01], [e1000e],               [Segment `seg-cli`],      [`seg-cli`],    [Accès], [30],
+  [DC01],     [virtio],               [Segment `seg-dc`],       [`seg-dc`],     [Accès], [20],
+  [FS01],     [virtio],               [Segment `seg-fs`],       [`seg-fs`],     [Accès], [20],
+  [CLIENT01], [virtio],               [Segment `seg-cli`],      [`seg-cli`],    [Accès], [30],
   [BACKUP01], [virtio (prévu)],       [Segment `seg-backup`],   [`seg-backup`], [Accès], [40],
   [SIEM01],   [virtio],               [Segment `seg-siem`],     [`seg-siem`],   [Accès], [20],
   [OVS],      [interface interne `mgmt`], [—],                  [interne],      [Accès], [10],
@@ -317,60 +319,63 @@ lien trunk (VLAN 10, 20, 30, 40). Les VM n'ont aucun réglage VLAN à faire.
   taille: petit,
   marge: 4pt,
 
-  [pfSense (WAN)],     [Sortie vers l'école],      [—],
+  [FW01 (WAN)],        [Sortie vers l'école],      [—],
   [DHCP école],        [—],   [DHCP école],      [DHCP école],
 
-  [pfSense (VLAN 10)], [Passerelle ADMIN],         [10],
+  [FW01 (VLAN 10)],    [Passerelle ADMIN],         [10],
   [`10.50.10.1`],      [/24], [—],               [—],
 
-  [pfSense (VLAN 20)], [Passerelle SERVEURS],      [20],
+  [FW01 (VLAN 20)],    [Passerelle SERVEURS],      [20],
   [`10.50.20.1`],      [/24], [—],               [—],
 
-  [pfSense (VLAN 30)], [Passerelle POSTES + DHCP], [30],
+  [FW01 (VLAN 30)],    [Passerelle POSTES + DHCP], [30],
   [`10.50.30.1`],      [/24], [—],               [—],
 
-  [pfSense (VLAN 40)], [Passerelle SAUVEGARDE],    [40],
+  [FW01 (VLAN 40)],    [Passerelle SAUVEGARDE],    [40],
   [`10.50.40.1`],      [/24], [—],               [—],
 
   [OVS (gestion)],     [Commutateur virtuel],      [10],
-  [`10.50.10.2`],      [/24], [`10.50.10.1`],    [`10.50.10.1` (pfSense)],
+  [`10.50.10.2`],      [/24], [`10.50.10.1`],    [`10.50.10.1` (FW01)],
 
   [ADMIN01],           [Poste d'administration (Debian, hors domaine)], [10],
   [`10.50.10.10`],     [/24], [`10.50.10.1`],    [`10.50.20.10`],
 
-  [DC01],              [AD DS + DNS],              [20],
+  [DC01],              [Samba AD + DNS],           [20],
   [`10.50.20.10`],     [/24], [`10.50.20.1`],    [`127.0.0.1`],
 
-  [FS01],              [Serveur de fichiers],      [20],
+  [FS01],              [Serveur de fichiers (Samba)], [20],
   [`10.50.20.20`],     [/24], [`10.50.20.1`],    [`10.50.20.10`],
 
   [SIEM01],            [SIEM Wazuh (Debian, hors domaine)], [20],
   [`10.50.20.30`],     [/24], [`10.50.20.1`],    [`10.50.20.10`],
 
-  [CLIENT01],          [Poste utilisateur],        [30],
-  [DHCP, plage `.100`–`.199`],
+  [CLIENT01],          [Poste utilisateur (Ubuntu)], [30],
+  [DHCP, plage `.100`–`.199` (réservé : `.100`)],
                        [/24], [`10.50.30.1`],    [`10.50.20.10`],
 
   [BACKUP01],          [Serveur de sauvegarde (Debian, hors domaine)], [40],
-  [`10.50.40.10`],     [/24], [`10.50.40.1`],    [`10.50.40.1` (pfSense)],
+  [`10.50.40.10`],     [/24], [`10.50.40.1`],    [`10.50.40.1` (FW01)],
 )
 
 Les machines d'infrastructure et ADMIN01 ont une adresse fixe (règles
-pfSense ciblées comme F22, corrélation SIEM, fonctionnement même sans DHCP).
+ciblées comme F22, corrélation SIEM, fonctionnement même sans DHCP).
 Les postes utilisateurs prennent une adresse dans la plage DHCP : les règles
-visent la zone POSTES dans son ensemble.
+visent la zone POSTES dans son ensemble. Seul CLIENT01 a une réservation
+(`10.50.30.100`), pour qu'Ansible sache le joindre avant qu'il soit inscrit
+dans le DNS du domaine ; aucune règle ne vise cette adresse.
 
 
 // ------------------------------------------------------------------
 == Matrice des flux minimaux <m2-flux>
 // ------------------------------------------------------------------
-Seuls les 26 flux autorisés (`F1`–`F26`) traversent pfSense ; *tout le reste
+Seuls les flux autorisés (`F1`–`F26`, `F5` supprimé) traversent FW01 ; *tout le reste
 est refusé et journalisé* (dont les 8 interdictions majeures `X1`–`X8`). Les
 *règles temporaires* (`F21`, `F22`, GitHub dans `F18`) restent désactivées
 hors intervention.
 
-- *Postes → Services internes (`F1`–`F7`, `F16`)* : AD, DNS, Kerberos, GPO,
-  NTP vers DC01, SMB vers FS01 et DHCP sur pfSense ; aucun accès direct aux
+- *Postes → Services internes (`F1`–`F7`, `F16`)* : AD (LDAP, Kerberos,
+  SYSVOL), DNS et NTP vers DC01, SMB vers FS01 et DHCP sur FW01 ; `F5` (RPC)
+  est supprimé, inutile pour des postes Linux ; aucun accès direct aux
   ports d'administration (`X3`), à la zone ADMIN (`X4`) ni aux sauvegardes
   (`X7`).
 - *Sorties Internet encadrées (`F8`, `F9`, `F10`, `F17`–`F20`)* : web
@@ -379,12 +384,12 @@ hors intervention.
   liste blanche `SORTIE_ADMIN` pour ADMIN. Aucune entrée depuis le WAN
   (`X1`, `X2`).
 - *Administration, sauvegarde et SIEM (`F11`–`F15`, `F21`–`F26`)* :
-  administration RDP/WinRM/HTTPS/SSH exclusivement depuis ADMIN (`F11`–`F14`),
+  administration en SSH exclusivement depuis ADMIN (`F11`–`F14`),
   sauvegarde initiée en mode « pull » par BACKUP01 (`F15`), remontée des
   agents Wazuh et syslog vers SIEM01 (`F23`–`F26`), aucun flux initié des
   serveurs vers les postes (`X8`).
 
-Voir la #link(<tab-flux-ouverts>)[matrice des 26 flux autorisés (`F1`–`F26`)]
+Voir la #link(<tab-flux-ouverts>)[matrice des flux autorisés (`F1`–`F26`)]
 et le #link(<tab-flux-refuses>)[tableau des 8 flux refusés (`X1`–`X8`)] en
 #section(<annexe-flux>). Les deux schémas ci-dessous en donnent la vue
 d'ensemble (vert : permanents ; orange pointillé : temporaires ; rouge :
@@ -395,7 +400,7 @@ refusés).
     cetz.canvas({
       decor-flux()
 
-      // --- Vers pfSense et Internet --------------------------------
+      // --- Vers FW01 et Internet -----------------------------------
       fleche((0, 3.2), (0, 4.2))
       etiquette((0.1, 3.7))[F20 (443, DNS, NTP)]
 
@@ -404,14 +409,14 @@ refusés).
       cetz.draw.line((-7.2, 1.5), (5.4, 1.5), stroke: ouvert)
       fleche((0, 1.5), (0, 2.4))
       fleche((-7.2, 0), (-7.2, 1.5))
-      etiquette((-7.1, 0.75))[F13, F19 : pfSense \ F18 : Internet]
+      etiquette((-7.1, 0.75))[F13, F19 : FW01 \ F18 : Internet]
       fleche((-3.0, 0), (-3.0, 1.5), double: true)
       etiquette((-2.9, 0.75))[
-        F9 : pfSense \ F10 : Internet \ F26 : syslog vers SIEM01]
+        F9 : FW01 \ F10 : Internet \ F26 : syslog vers SIEM01]
       fleche((1.2, 0), (1.2, 1.5))
-      etiquette((1.3, 0.75))[F16 : pfSense \ F8 : Internet]
+      etiquette((1.3, 0.75))[F16 : FW01 \ F8 : Internet]
       fleche((5.4, 0), (5.4, 1.5))
-      etiquette((5.5, 0.75))[F19 : pfSense \ F17 : Internet]
+      etiquette((5.5, 0.75))[F19 : FW01 \ F17 : Internet]
 
       // --- Entre zones voisines et dans une zone -------------------
       fleche((-6.3, -1.85), (-6.3, -3.25))
@@ -419,7 +424,7 @@ refusés).
       fleche((-4.9, -2.2), (-3.5, -2.2))
       etiquette((-4.2, -2.15), ancre: "south")[F11, F12 \ F25]
       fleche((0.7, -2.2), (-0.7, -2.2))
-      etiquette((0, -2.15), ancre: "south")[F1–F7 \ F23]
+      etiquette((0, -2.15), ancre: "south")[F1–F4, F6, F7 \ F23]
 
       // --- Entre zones éloignées (sous les cadres) -----------------
       fleche((6.0, -4.4), (6.0, -5.0), (-1.6, -5.0), (-1.6, -4.4))
@@ -447,7 +452,7 @@ refusés).
       etiquette((0.38, 3.7))[
         X1, X2 : aucune entrée, \ pas d'administration du pare-feu]
 
-      // --- Sorties vers Internet bloquées par pfSense --------------
+      // --- Sorties vers Internet bloquées par FW01 -----------------
       fleche((-3.0, 0), (-3.0, 1.5), style: interdit)
       croix(-3.0, 1.7)
       etiquette((-2.9, 0.75))[X6 : tout sauf 443]
@@ -458,7 +463,7 @@ refusés).
       // --- Entre zones voisines ------------------------------------
       fleche((0.7, -1.9), (-0.7, -1.9), style: interdit)
       croix(-0.7, -1.9)
-      etiquette((0, -1.85), ancre: "south")[X3 : RDP, \ WinRM]
+      etiquette((0, -1.85), ancre: "south")[X3 : SSH]
       fleche((-0.7, -3.1), (0.7, -3.1), style: interdit)
       croix(0.7, -3.1)
       etiquette((0, -3.15), ancre: "north")[X8 : tout]
@@ -521,7 +526,7 @@ refusés).
 // ------------------------------------------------------------------
 == Limites, risques résiduels et évolutions <m2-limites>
 // ------------------------------------------------------------------
-Les risques résiduels globaux (DC unique, pfSense sans redondance R10,
+Les risques résiduels globaux (DC unique, FW01 sans redondance R10,
 exfiltration HTTPS R7) sont traités en #section(<m1-residuels>). Ce tableau
 liste les limites propres à l'architecture réseau :
 
@@ -531,25 +536,23 @@ liste les limites propres à l'architecture réseau :
   taille: petit,
   marge: 4pt,
 
-  [Trafic interne à un VLAN non filtré par pfSense (DC01 ↔ FS01, poste ↔
+  [Trafic interne à un VLAN non filtré par FW01 (DC01 ↔ FS01, poste ↔
    poste)],
   [Une machine compromise joint ses voisines sans passer par le pare-feu],
-  [Pare-feu Windows piloté par GPO (mission~6) ; piste : filtrage dans OVS
-   ou isolation entre postes],
+  [Pare-feu local sur chaque machine (nftables sur les serveurs, `ufw` sur
+   les postes) ; piste : filtrage dans OVS ou isolation entre postes],
 
   [SIEM01 dans le même VLAN que DC01 et FS01],
-  [Échanges internes non filtrés par pfSense ; machine unique gourmande
+  [Échanges internes non filtrés par FW01 ; machine unique gourmande
    (4 à 8~Go)],
   [Pare-feu local nftables sur SIEM01 (ports agent, console/SSH depuis
    ADMIN01) ; absence de redondance acceptée pour le TP],
 
-  [Consoles AD indisponibles sous Debian],
-  [Gestion AD et GPO impossible directement depuis ADMIN01],
-  [RDP sur DC01 depuis ADMIN01 (outils exécutés sur le serveur)],
-
-  [Plage RPC dynamique large (F5)],
-  [Ports 49152–65535 ouverts des postes vers DC01],
-  [Restriction des ports RPC AD à étudier en mission~4],
+  [Consoles AD et GPO de Windows indisponibles],
+  [Pas d'édition de GPO : Samba les stocke, mais il faut les outils
+   Windows pour les écrire],
+  [Gestion AD par `samba-tool` en SSH sur DC01 et par Ansible ; réglages
+   des postes posés par Ansible (piste : ADSys sur Ubuntu)],
 
   [Bureaux et chai dans le même VLAN POSTES],
   [Un poste compromis au chai voit ceux des bureaux],
@@ -557,12 +560,12 @@ liste les limites propres à l'architecture réseau :
 
   [Règles temporaires (F21, F22, GitHub)],
   [Risque d'oubli de désactivation après intervention],
-  [Historique des configurations pfSense et revue régulière des règles
-   actives],
+  [Règles temporaires absentes par défaut du jeu de règles de FW01 :
+   `mise run firewall:close` les retire toutes ; revue des règles chargées],
 
   [Période critique (novembre-décembre)],
   [Une erreur de règle bloquerait l'activité au pire moment],
-  [Gel des changements majeurs pfSense et adressage sur cette période],
+  [Gel des changements majeurs du pare-feu et de l'adressage sur cette période],
 )
 
 === Évolution prévue : accès des commerciaux itinérants (phase~2)
@@ -575,7 +578,7 @@ L'architecture le prévoit déjà :
   ([Élément], [Prévu]),
 
   [Zone],             [*NOMADES* (ex. `10.50.50.0/24`)],
-  [Accès],            [*VPN sur pfSense* (OpenVPN ou WireGuard)],
+  [Accès],            [*VPN WireGuard sur FW01*],
   [Authentification], [*MFA*, dans le périmètre MFA étudié en mission~4],
   [Droits],           [Partages Commercial et Commun, comme un poste de la
                        zone POSTES],

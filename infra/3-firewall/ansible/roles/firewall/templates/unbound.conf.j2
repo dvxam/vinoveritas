@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+# Answers DC01 (forwarder, F9), OVS and BACKUP01 (F19) only; nothing on POSTES (X5)
+server:
+    interface: 127.0.0.1
+{% for address in firewall_dns_listen %}
+    interface: {{ address }}
+{% endfor %}
+    ip-freebind: yes
+    do-ip6: no
+    access-control: 0.0.0.0/0 refuse
+    access-control: 127.0.0.0/8 allow
+{% for client in firewall_dns_clients %}
+    access-control: {{ client }}/32 allow
+{% endfor %}

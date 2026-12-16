@@ -1,0 +1,5 @@
+# Local firewall of FS01: SMB for the lab. FW01 already limits who reaches it from another zone
+# (F7 from POSTES, F15 from BACKUP01); this also filters the SERVEURS zone itself.
+debian_base_allowed:
+  - name: F7 F15 SMB
+    match: ip saddr {{ lab_network }} tcp dport 445

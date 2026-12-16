@@ -1,0 +1,149 @@
+# Directory of vinoveritas.local, run on DC01: OUs, accounts, AGDLP groups, Domain Admins.
+# Data: ad_services, ad_users and shares in ../../../group_vars/all.yml. samba-tool works on the
+# local database as root; every list is read first, and only the differences are changed.
+
+# --- What the directory must contain ------------------------------------------------
+- name: Work accounts, in the OU of their service
+  ansible.builtin.set_fact:
+    ad_directory_accounts: >-
+      {{ ad_directory_accounts | default([])
+         + [item | combine({'ou': 'OU=' ~ item.service ~ ',OU=Utilisateurs', 'cn_login': false})] }}
+  loop: "{{ ad_users }}"
+  loop_control:
+    label: "{{ item.login }}"
+
+- name: Administration accounts, in their own OU
+  ansible.builtin.set_fact:
+    ad_directory_accounts: >-
+      {{ ad_directory_accounts
+         + [item | combine({'login': 'adm-' ~ item.login, 'ou': 'OU=Administrateurs',
+                            'title': 'Compte d''administration', 'cn_login': true})] }}
+  loop: "{{ ad_directory_admins }}"
+  loop_control:
+    label: "adm-{{ item.login }}"
+
+- name: One global group per service (GG_), with the accounts of the service
+  ansible.builtin.set_fact:
+    ad_directory_groups: >-
+      {{ ad_directory_groups | default([])
+         + [{'name': 'GG_' ~ item, 'scope': 'Global',
+             'members': ad_users | selectattr('service', 'equalto', item) | map(attribute='login') | list}] }}
+  loop: "{{ ad_services }}"
+
+- name: One domain local group per share and access level (DL_), with the GG_ of the matrix
+  ansible.builtin.set_fact:
+    ad_directory_groups: >-
+      {{ ad_directory_groups
+         + [{'name': 'DL_' ~ item.0.name ~ '_' ~ item.1 | upper, 'scope': 'Domain',
+             'members': item.0[item.1] | map('regex_replace', '^', 'GG_') | list}] }}
+  loop: "{{ shares | product(['rw', 'ro']) | list }}"
+  loop_control:
+    label: "DL_{{ item.0.name }}_{{ item.1 | upper }}"
+  when: item.0[item.1] is defined
+
+# --- Organizational units -----------------------------------------------------------
+- name: Read the OUs
+  ansible.builtin.command: samba-tool ou list
+  register: ad_directory_ou_list
+  changed_when: false
+  check_mode: false
+
+- name: Create the missing OUs
+  ansible.builtin.command:
+    argv: [samba-tool, ou, add, "{{ item }}"]
+  loop: "{{ ad_directory_ous | difference(ad_directory_ou_list.stdout_lines | map('trim')) }}"
+  changed_when: true
+
+# --- Accounts -----------------------------------------------------------------------
+- name: Read the accounts
+  ansible.builtin.command: samba-tool user list
+  register: ad_directory_user_list
+  changed_when: false
+  check_mode: false
+
+- name: Create the initial passwords of the new accounts
+  ansible.builtin.include_role:
+    name: ad_passwords
+  vars:
+    ad_passwords_files: >-
+      {{ ad_directory_accounts | map(attribute='login')
+         | map('regex_replace', '^', ad_user_password_dir ~ '/') | list }}
+
+# Only a new account gets a password to change: a password chosen by its user is never touched
+- name: Create the missing accounts, with a password to change at first logon
+  ansible.builtin.command:
+    argv: >-
+      {{ ['samba-tool', 'user', 'add', item.login,
+          lookup('ansible.builtin.file', ad_user_password_dir ~ '/' ~ item.login),
+          '--given-name=' ~ item.first, '--surname=' ~ item.last,
+          '--job-title=' ~ item.title, '--department=' ~ item.service,
+          '--userou=' ~ item.ou, '--must-change-at-next-login']
+         + (['--use-username-as-cn'] if item.cn_login else []) }}
+  loop: "{{ ad_directory_accounts }}"
+  loop_control:
+    label: "{{ item.login }}"
+  when: item.login not in ad_directory_user_list.stdout_lines
+  changed_when: true
+  no_log: true
+
+# --- Groups and their members (AGDLP, Mission 5) --------------------------------------
+- name: Read the groups
+  ansible.builtin.command: samba-tool group list
+  register: ad_directory_group_list
+  changed_when: false
+  check_mode: false
+
+- name: Create the missing groups, in the Groupes OU
+  ansible.builtin.command:
+    argv:
+      - samba-tool
+      - group
+      - add
+      - "{{ item.name }}"
+      - --group-scope={{ item.scope }}
+      - --group-type=Security
+      - --groupou=OU=Groupes
+  loop: "{{ ad_directory_groups }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.name not in ad_directory_group_list.stdout_lines
+  changed_when: true
+
+# Domain Admins: Administrator (used by Ansible) and the adm- accounts, nothing else
+- name: Read the members of each group
+  ansible.builtin.command:
+    argv: [samba-tool, group, listmembers, "{{ item.name }}"]
+  loop: "{{ ad_directory_groups + [ad_directory_domain_admins] }}"
+  loop_control:
+    label: "{{ item.name }}"
+  vars:
+    ad_directory_domain_admins:
+      name: Domain Admins
+      members: "{{ ['Administrator'] + (ad_directory_admins | map(attribute='login') | map('regex_replace', '^', 'adm-') | list) }}"
+  register: ad_directory_members
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Add the missing members
+  ansible.builtin.command:
+    argv: [samba-tool, group, addmembers, "{{ item.item.name }}", "{{ missing | join(',') }}"]
+  vars:
+    missing: "{{ item.item.members | difference(item.stdout_lines | map('trim')) }}"
+  loop: "{{ ad_directory_members.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: missing | length > 0
+  changed_when: true
+
+# The matrix stays the only source: a member added by hand is removed on the next run
+- name: Remove the members not in the data
+  ansible.builtin.command:
+    argv: [samba-tool, group, removemembers, "{{ item.item.name }}", "{{ extra | join(',') }}"]
+  vars:
+    extra: "{{ item.stdout_lines | map('trim') | reject('equalto', '') | difference(item.item.members) }}"
+  loop: "{{ ad_directory_members.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.rc == 0 and extra | length > 0
+  changed_when: true

@@ -102,62 +102,60 @@ run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand
 description = "Step 2: forget the host key of the OVS VM, after re-creating it"
 run = "ssh-keygen -R 192.168.206.2"
 
-[tasks."pfsense:media"]
-description = "Step 3: download the pfSense ISO and build the bootstrap ISO on the host"
-dir = "infra/3-pfsense/ansible"
-run = "ansible-playbook media.yml"
-
-[tasks."pfsense:plan"]
+[tasks."firewall:plan"]
 description = "Step 3: show what tofu would change in libvirt"
-dir = "infra/3-pfsense/tofu"
+dir = "infra/3-firewall/tofu"
 run = ["tofu init -input=false", "tofu plan"]
 
-[tasks."pfsense:apply"]
-description = "Step 3: create or update the pfSense VM"
-dir = "infra/3-pfsense/tofu"
+[tasks."firewall:apply"]
+description = "Step 3: create or update the FW01 VM (Debian, nftables)"
+dir = "infra/3-firewall/tofu"
 run = ["tofu init -input=false", "tofu apply"]
 
-# Waits up to an hour for SSH: the time to install pfSense at the console (README)
-[tasks."pfsense:ansible"]
-description = "Step 3: configure pfSense (zones, NAT, DHCP, DNS, rules), once installed"
-dir = "infra/3-pfsense/ansible"
-run = [
-  "ansible-galaxy collection install -r requirements.yml -p collections",
-  "ansible-playbook pfsense.yml",
-]
+[tasks."firewall:ansible"]
+description = "Step 3: configure FW01 (VLANs, nftables, DHCP, DNS, NTP, logs)"
+dir = "infra/3-firewall/ansible"
+run = "ansible-playbook firewall.yml"
 
-[tasks."pfsense:verify"]
-description = "Step 3: read-only checks of the installation media and of pfSense"
-dir = "infra/3-pfsense/ansible"
-run = [
-  "ansible-galaxy collection install -r requirements.yml -p collections",
-  "ansible-playbook pfsense.yml --tags verify",
-]
+[tasks."firewall:verify"]
+description = "Step 3: read-only checks of FW01"
+dir = "infra/3-firewall/ansible"
+run = "ansible-playbook firewall.yml --tags verify"
 
-[tasks."pfsense:proof"]
-description = "Step 3: run the pfSense checks and save their output as a report proof"
-dir = "infra/3-pfsense/ansible"
+[tasks."firewall:proof"]
+description = "Step 3: run the checks of FW01 and save their output as a report proof"
+dir = "infra/3-firewall/ansible"
 env = { ANSIBLE_NOCOLOR = "1" }
 run = '''
-ansible-galaxy collection install -r requirements.yml -p collections > /dev/null
-proof={{config_root}}/report/preuves/pfsense-verify.txt
-ansible-playbook pfsense.yml --tags verify > "$proof" 2>&1
+proof={{config_root}}/report/preuves/firewall-verify.txt
+ansible-playbook firewall.yml --tags verify > "$proof" 2>&1
 status=$?
 cat "$proof"
 exit $status
 '''
 
-[tasks."pfsense:up"]
-description = "Step 3: media, apply, configure (once installed at the console), then check and save the proof"
-run = [{ task = "pfsense:media" }, { task = "pfsense:apply" }, { task = "pfsense:ansible" }, { task = "pfsense:proof" }]
+[tasks."firewall:up"]
+description = "Step 3: apply, configure, then check and save the proof"
+run = [{ task = "firewall:apply" }, { task = "firewall:ansible" }, { task = "firewall:proof" }]
 
-[tasks."pfsense:ssh"]
-description = "Step 3: SSH to pfSense (admin, console menu), through the host and OVS"
-run = "ssh -t -o User=admin -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.10.1"
+[tasks."firewall:ssh"]
+description = "Step 3: SSH to FW01, through the host and OVS"
+run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.10.1"
 
-[tasks."pfsense:forget-key"]
-description = "Step 3: forget the host key of pfSense, after re-creating it"
+[tasks."firewall:forget-key"]
+description = "Step 3: forget the host key of FW01, after re-creating it"
 run = "ssh-keygen -R 10.50.10.1"
+
+# Temporary rules (F21, F22): enabled only for an intervention, then closed again
+[tasks."firewall:open-f21"]
+description = "Step 3: enable the temporary rule F21 (SSH from ADMIN to POSTES) on FW01"
+dir = "infra/3-firewall/ansible"
+run = "ansible-playbook firewall.yml --tags rules -e '{\"firewall_enable\": [\"F21\"]}'"
+
+[tasks."firewall:close"]
+description = "Step 3: disable every temporary rule on FW01"
+dir = "infra/3-firewall/ansible"
+run = "ansible-playbook firewall.yml --tags rules"
 
 [tasks."admin:plan"]
 description = "Step 4: show what tofu would change in libvirt"
@@ -203,13 +201,158 @@ run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand
 description = "Step 4: forget the host key of ADMIN01, after re-creating it"
 run = "ssh-keygen -R 10.50.10.10"
 
+[tasks."dc:plan"]
+description = "Step 5: show what tofu would change in libvirt"
+dir = "infra/5-dc/tofu"
+run = ["tofu init -input=false", "tofu plan"]
+
+[tasks."dc:apply"]
+description = "Step 5: create or update the DC01 VM (Debian, Samba AD)"
+dir = "infra/5-dc/tofu"
+run = ["tofu init -input=false", "tofu apply"]
+
+[tasks."dc:ansible"]
+description = "Step 5: configure DC01 (Samba AD DC, DNS, NTP, OUs, accounts, groups)"
+dir = "infra/5-dc/ansible"
+run = "ansible-playbook dc.yml"
+
+[tasks."dc:verify"]
+description = "Step 5: read-only checks of DC01"
+dir = "infra/5-dc/ansible"
+run = "ansible-playbook dc.yml --tags verify"
+
+[tasks."dc:proof"]
+description = "Step 5: run the checks of DC01 and save their output as a report proof"
+dir = "infra/5-dc/ansible"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+proof={{config_root}}/report/preuves/dc-verify.txt
+ansible-playbook dc.yml --tags verify > "$proof" 2>&1
+status=$?
+cat "$proof"
+exit $status
+'''
+
+[tasks."dc:up"]
+description = "Step 5: apply, configure, then check and save the proof"
+run = [{ task = "dc:apply" }, { task = "dc:ansible" }, { task = "dc:proof" }]
+
+[tasks."dc:ssh"]
+description = "Step 5: SSH to DC01, through the host and OVS"
+run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.20.10"
+
+[tasks."dc:forget-key"]
+description = "Step 5: forget the host key of DC01, after re-creating it"
+run = "ssh-keygen -R 10.50.20.10"
+
+[tasks."files:plan"]
+description = "Step 6: show what tofu would change in libvirt"
+dir = "infra/6-files/tofu"
+run = ["tofu init -input=false", "tofu plan"]
+
+[tasks."files:apply"]
+description = "Step 6: create or update the FS01 VM (Debian, Samba)"
+dir = "infra/6-files/tofu"
+run = ["tofu init -input=false", "tofu apply"]
+
+[tasks."files:ansible"]
+description = "Step 6: configure FS01 (domain member, shares, ACLs, SMB encryption, audit)"
+dir = "infra/6-files/ansible"
+run = "ansible-playbook files.yml"
+
+[tasks."files:verify"]
+description = "Step 6: read-only checks of FS01"
+dir = "infra/6-files/ansible"
+run = "ansible-playbook files.yml --tags verify"
+
+[tasks."files:proof"]
+description = "Step 6: run the checks of FS01 and save their output as a report proof"
+dir = "infra/6-files/ansible"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+proof={{config_root}}/report/preuves/files-verify.txt
+ansible-playbook files.yml --tags verify > "$proof" 2>&1
+status=$?
+cat "$proof"
+exit $status
+'''
+
+[tasks."files:up"]
+description = "Step 6: apply, configure, then check and save the proof"
+run = [{ task = "files:apply" }, { task = "files:ansible" }, { task = "files:proof" }]
+
+[tasks."files:ssh"]
+description = "Step 6: SSH to FS01, through the host and OVS"
+run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.20.20"
+
+[tasks."files:forget-key"]
+description = "Step 6: forget the host key of FS01, after re-creating it"
+run = "ssh-keygen -R 10.50.20.20"
+
+[tasks."client:plan"]
+description = "Step 7: show what tofu would change in libvirt"
+dir = "infra/7-client/tofu"
+run = ["tofu init -input=false", "tofu plan"]
+
+[tasks."client:apply"]
+description = "Step 7: create or update the CLIENT01 VM (Ubuntu Desktop)"
+dir = "infra/7-client/tofu"
+run = ["tofu init -input=false", "tofu apply"]
+
+[tasks."client:ansible"]
+description = "Step 7: configure CLIENT01 (desktop, domain join, local admins, updates), F21 open"
+dir = "infra/7-client/ansible"
+run = "ansible-playbook client.yml"
+
+[tasks."client:verify"]
+description = "Step 7: read-only checks of CLIENT01 (F21 open)"
+dir = "infra/7-client/ansible"
+run = "ansible-playbook client.yml --tags verify"
+
+[tasks."client:proof"]
+description = "Step 7: run the checks of CLIENT01 and save their output as a report proof"
+dir = "infra/7-client/ansible"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+proof={{config_root}}/report/preuves/client-verify.txt
+ansible-playbook client.yml --tags verify > "$proof" 2>&1
+status=$?
+cat "$proof"
+exit $status
+'''
+
+# CLIENT01 is reached through the temporary rule F21, closed again whatever happens
+[tasks."client:up"]
+description = "Step 7: open F21, apply, configure, check and save the proof, close F21"
+run = '''
+mise run firewall:open-f21 || exit 1
+mise run client:apply && mise run client:ansible && mise run client:proof
+status=$?
+mise run firewall:close
+exit $status
+'''
+
+[tasks."client:ssh"]
+description = "Step 7: SSH to CLIENT01, through the host and OVS"
+run = "ssh -t -o User=ubuntu -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.30.100"
+
+[tasks."client:forget-key"]
+description = "Step 7: forget the host key of CLIENT01, after re-creating it"
+run = "ssh-keygen -R 10.50.30.100"
+
 [tasks."lab:up"]
 description = "Every step in order, stopping at the first failure"
-run = [{ task = "host:up" }, { task = "network:up" }, { task = "pfsense:up" }, { task = "admin:up" }]
+run = [
+  { task = "host:up" }, { task = "network:up" }, { task = "firewall:up" }, { task = "admin:up" },
+  { task = "dc:up" }, { task = "files:up" }, { task = "client:up" },
+]
 
 [tasks."lab:proof"]
 description = "Run the checks of every step and save their output as report proofs"
-run = [{ task = "host:proof" }, { task = "network:proof" }, { task = "pfsense:proof" }, { task = "admin:proof" }]
+run = [
+  { task = "host:proof" }, { task = "network:proof" }, { task = "firewall:proof" }, { task = "admin:proof" },
+  { task = "dc:proof" }, { task = "files:proof" },
+]
 
 [tasks.ssh]
 description = "SSH to the host VM through IAP"

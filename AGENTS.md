@@ -16,8 +16,13 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 | `report/fonts/` | Source Sans 3 et Source Code Pro, passées à Typst par `--font-path fonts` |
 | `infra/1-host/` | Étape 1 : VM hôte du labo sur GCP (`tofu/`, `ansible/`) |
 | `infra/2-network/` | Étape 2 : réseaux libvirt (`nat`, segments isolés) et VM Open vSwitch (`tofu/`, `ansible/`) |
-| `infra/3-pfsense/` | Étape 3 : VM pfSense (`tofu/`), ISO d'installation et d'amorçage sur l'hôte, configuration de pfSense par `pfsensible.core` (`ansible/`) |
-| `infra/modules/` | Modules OpenTofu communs aux étapes (`debian_vm`) |
+| `infra/3-firewall/` | Étape 3 : FW01, pare-feu et routeur Debian 13 (`tofu/` : VM, réseau et VLAN par cloud-init ; `ansible/` : nftables, Kea, Unbound, chrony, rsyslog) |
+| `infra/4-admin/` | Étape 4 : ADMIN01, poste d'administration Debian 13 hors domaine |
+| `infra/5-dc/` | Étape 5 : DC01, Samba AD DC sur Debian 13 (domaine, DNS, NTP, OU, comptes, groupes) |
+| `infra/6-files/` | Étape 6 : FS01, Samba membre du domaine sur Debian 13 (partages, ACL, chiffrement, audit) |
+| `infra/7-client/` | Étape 7 : CLIENT01, Ubuntu Desktop joint au domaine (realmd, SSSD) |
+| `infra/ansible/` | Ansible partagé par les étapes : `inventory.yml`, `group_vars/all.yml` (adressage, comptes `ad_users`, matrice `shares`, chemins des secrets), `roles/` (`debian_base`), `secrets/` (hors Git) |
+| `infra/modules/` | Modules OpenTofu communs aux étapes (`debian_vm` : VM cloud-init, Debian ou Ubuntu, cartes nommées, VLAN) |
 | `infra/bin/lab-ssh` | ssh par IAP avec les options de `mise.toml`, pour le provider libvirt et en `ProxyCommand` vers les VM |
 | `mise.toml` | Versions des outils et tâches de chaque étape |
 | `.github/workflows/` | `report.yml` (compile le rapport), `pr-title.yml` (titre de PR), `release.yml` (semantic-release) |
@@ -28,7 +33,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 - **Migration progressive** : ne reprendre des anciens dépôts que l'étape demandée. Ne pas copier en bloc ; réécrire proprement ce qui est repris.
 - **Langues** : documentation (README, rapport) en français ; code, noms de ressources, variables, commentaires et messages de commit en anglais. Exception : le rapport Typst, commentaires compris, est en français.
 - **Ne rien inventer** sur l'environnement réel (plage IP de l'école, réglages GCP…) : poser la question, ou laisser le point visible comme « à compléter ».
-- **Rien de sensible versionné** : `*.tfvars`, état OpenTofu, secrets Ansible (`ansible/secrets/`) restent hors Git (voir `.gitignore`).
+- **Rien de sensible versionné** : `*.tfvars`, état OpenTofu, secrets Ansible (`infra/ansible/secrets/` : mots de passe du domaine) restent hors Git (voir `.gitignore`).
 - **Code peu commenté** : un commentaire seulement quand le code ne dit pas le pourquoi.
 
 ## Git, versions et pull requests
@@ -62,7 +67,8 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 - Point de départ : un **audit défavorable** (comptes partagés, utilisateurs admins, NAS ouvert à tous, sauvegarde USB jamais testée).
 - Hors périmètre : VPN des commerciaux itinérants (phase 2).
 - Domaine AD `vinoveritas.local` ; adressage `10.50.0.0/16` ; VLAN 10 ADMIN, 20 SERVEURS, 30 POSTES, 40 SAUVEGARDE.
-- Machines : pfSense ; DC01, FS01 (Windows Server 2022) et CLIENT01 (Windows 11), imposés par le sujet ; ADMIN01, BACKUP01, SIEM01 (Wazuh) et la VM Open vSwitch sous **Debian 13**, hors domaine.
+- Machines : FW01 (pare-feu, Debian 13, nftables) ; DC01 (Samba AD DC) et FS01 (Samba, membre du domaine) sous **Debian 13** ; CLIENT01 sous **Ubuntu Desktop** ; ADMIN01, BACKUP01, SIEM01 (Wazuh) et la VM Open vSwitch sous **Debian 13**, hors domaine.
+- **Écart au sujet** : le sujet prévoit pfSense, Windows Server 2022 (DC01, FS01) et Windows 11 (CLIENT01) ; l'auteur les a remplacés par choix (FW01, Samba, Ubuntu). L'écart est documenté dans le rapport (contexte et mission 2) ; suivi dans `docs/plan-migration-linux.md`.
 
 ### Identifiants (stables, ne pas renuméroter sans tout mettre à jour)
 
@@ -83,7 +89,7 @@ Quand un identifiant change dans une mission, vérifier les autres sections et l
 
 ## Points de vigilance
 
-- **Debian partout où le sujet n'impose pas Windows** (le sujet impose Windows seulement pour l'AD, le serveur de fichiers et le poste client). Les consoles AD et GPO s'utilisent en RDP sur DC01 depuis ADMIN01.
+- **Debian partout sauf CLIENT01 (Ubuntu Desktop)**. L'administration se fait en SSH depuis ADMIN01 ; l'annuaire s'administre avec `samba-tool` sur DC01.
 - **Noms de machines explicites** (ADMIN01, BACKUP01), pas d'abréviations comme ADM ou BKP.
 - **Le labo tourne sur KVM/libvirt dans une VM Google Cloud (virtualisation imbriquée), pas sous VMware** : le sujet parle de VMware, la mission 2 explique l'équivalence (réseaux libvirt isolés à la place des LAN Segments).
 - **L'hôte KVM est la maquette du TP, pas un actif** de l'entreprise : ne pas l'inventorier ni raisonner sur des risques propres à la VM. Open vSwitch, lui, représente un vrai commutateur et reste un actif.

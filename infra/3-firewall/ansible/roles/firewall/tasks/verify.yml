@@ -1,0 +1,167 @@
+# Read-only checks on FW01 itself
+
+- name: Read the WAN interface
+  ansible.builtin.command: ip -4 -d address show dev {{ fw01_wan }}
+  register: firewall_wan
+  changed_when: false
+
+- name: The WAN has an address of the nat network, and its MTU
+  ansible.builtin.assert:
+    that:
+      - firewall_wan.stdout is regex('inet ' ~ (nat_network | regex_replace('\.0/24$', '') | regex_escape) ~ '\.\d+/')
+      - ('mtu ' ~ nat_mtu ~ ' ') in firewall_wan.stdout
+    fail_msg: "{{ firewall_wan.stdout }}"
+    quiet: true
+
+- name: Read the default route
+  ansible.builtin.command: ip -4 route show default
+  register: firewall_default_route
+  changed_when: false
+
+- name: The default route goes through the nat network's gateway, on wan
+  ansible.builtin.assert:
+    that: ('default via ' ~ nat_gateway ~ ' dev ' ~ fw01_wan) in firewall_default_route.stdout
+    fail_msg: "{{ firewall_default_route.stdout }}"
+    quiet: true
+
+- name: Read the zone interfaces
+  ansible.builtin.command: ip -4 -d address show dev {{ item.key }}
+  loop: "{{ zones | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: firewall_zone_ifs
+  changed_when: false
+
+- name: Each zone has its gateway address, on its VLAN of the trunk
+  ansible.builtin.assert:
+    that:
+      - ('inet ' ~ item.item.value.gateway ~ '/24') in item.stdout
+      - ('@' ~ fw01_trunk ~ ':') in item.stdout
+      - ('vlan protocol 802.1Q id ' ~ item.item.value.vlan ~ ' ') in item.stdout
+    fail_msg: "{{ item.item.key }}: {{ item.stdout }}"
+    quiet: true
+  loop: "{{ firewall_zone_ifs.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+
+- name: Read IP forwarding
+  ansible.builtin.command: cat /proc/sys/net/ipv4/ip_forward
+  register: firewall_forwarding
+  changed_when: false
+
+- name: FW01 routes between the zones
+  ansible.builtin.assert:
+    that: firewall_forwarding.stdout == '1'
+    quiet: true
+
+- name: Read the state of the services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+  loop: [nftables, kea-dhcp4-server, unbound, chrony, rsyslog, fw01-sortie-admin.timer]
+  register: firewall_services
+
+- name: The services are running
+  ansible.builtin.assert:
+    that: item.status.ActiveState == 'active'
+    fail_msg: "{{ item.item }} is {{ item.status.ActiveState }}"
+    quiet: true
+  loop: "{{ firewall_services.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the loaded rules
+  ansible.builtin.command: nft list ruleset
+  register: firewall_ruleset
+  changed_when: false
+
+- name: Every rule of the matrix is loaded
+  ansible.builtin.assert:
+    that: ('comment "' ~ item.name ~ '"') in firewall_ruleset.stdout
+    fail_msg: "Rule not loaded: {{ item.name }}"
+    quiet: true
+  loop: "{{ firewall_input_rules + firewall_active_forward_rules }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: The temporary rules not enabled on this run are not loaded
+  ansible.builtin.assert:
+    that: ('comment "' ~ item.name ~ '"') not in firewall_ruleset.stdout
+    fail_msg: "Rule loaded, it should not be: {{ item.name }}"
+    quiet: true
+  loop: "{{ firewall_forward_rules | selectattr('temporary', 'defined') | rejectattr('id', 'in', firewall_enable) }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Input and forward drop by default, and log first
+  ansible.builtin.assert:
+    that:
+      - firewall_ruleset.stdout is regex('hook input priority filter; policy drop;')
+      - firewall_ruleset.stdout is regex('hook forward priority filter; policy drop;')
+      - "'log prefix \"fw01 drop input: \"' in firewall_ruleset.stdout"
+      - "'log prefix \"fw01 drop forward: \"' in firewall_ruleset.stdout"
+    quiet: true
+
+- name: The zones go out through wan with NAT, without port forwarding
+  ansible.builtin.assert:
+    that:
+      - ('oifname "' ~ fw01_wan ~ '" masquerade') in firewall_ruleset.stdout
+      - "'dnat' not in firewall_ruleset.stdout"
+    quiet: true
+
+- name: Read the set sortie_admin
+  ansible.builtin.command: nft list set inet filter sortie_admin
+  register: firewall_sortie_admin_set
+  changed_when: false
+
+- name: The set sortie_admin holds the resolved addresses
+  ansible.builtin.assert:
+    that: "'elements = {' in firewall_sortie_admin_set.stdout"
+    fail_msg: "{{ firewall_sortie_admin_set.stdout }}"
+    quiet: true
+
+- name: Read the DHCP server configuration
+  ansible.builtin.command: kea-dhcp4 -t /etc/kea/kea-dhcp4.conf
+  changed_when: false
+
+- name: Read the DHCP server configuration file
+  ansible.builtin.slurp:
+    src: /etc/kea/kea-dhcp4.conf
+  register: firewall_kea_file
+
+- name: DHCP serves the pool of POSTES only, with DC01 as DNS server and the CLIENT01 reservation
+  vars:
+    kea: "{{ (firewall_kea_file.content | b64decode | regex_replace('(?m)^\\s*//.*$', '') | from_json).Dhcp4 }}"
+    subnet: "{{ kea.subnet4[0] }}"
+  ansible.builtin.assert:
+    that:
+      - kea['interfaces-config'].interfaces == [firewall_dhcp.interface]
+      - subnet.pools[0].pool == firewall_dhcp.range_from ~ ' - ' ~ firewall_dhcp.range_to
+      - (subnet['option-data'] | selectattr('name', 'eq', 'domain-name-servers') | first).data == firewall_dhcp.dns | join(', ')
+      - (subnet.reservations | map(attribute='ip-address') | list) == (firewall_dhcp.reservations | map(attribute='ip') | list)
+    fail_msg: "{{ kea }}"
+    quiet: true
+
+- name: Read the effective SSH server configuration
+  ansible.builtin.command: sshd -T
+  register: firewall_sshd
+  changed_when: false
+
+- name: SSH listens on the ADMIN address only, and accepts keys only
+  ansible.builtin.assert:
+    that:
+      - firewall_sshd.stdout_lines | select('match', '^listenaddress ') | list == ['listenaddress ' ~ zones.admin.gateway ~ ':22']
+      - firewall_sshd.stdout is regex('^passwordauthentication no$', multiline=True)
+      - firewall_sshd.stdout is regex('^permitrootlogin no$', multiline=True)
+    fail_msg: "{{ firewall_sshd.stdout_lines | select('match', '^(listenaddress|passwordauthentication|permitrootlogin) ') | list }}"
+    quiet: true
+
+- name: Read the log forwarding
+  ansible.builtin.command: cat /etc/rsyslog.d/50-siem01.conf
+  register: firewall_rsyslog
+  changed_when: false
+
+- name: Logs are sent to SIEM01
+  ansible.builtin.assert:
+    that: ('@' ~ firewall_syslog_server) in firewall_rsyslog.stdout
+    fail_msg: "{{ firewall_rsyslog.stdout }}"
+    quiet: true

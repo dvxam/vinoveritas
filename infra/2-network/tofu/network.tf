@@ -1,4 +1,4 @@
-# The school network of the subject: pfSense's WAN, and the temporary links of the Debian VMs.
+# The school network of the subject: FW01's WAN, and the temporary links of the Debian VMs.
 # libvirt NATs it behind the host, which goes out through Cloud NAT.
 resource "libvirt_network" "nat" {
   name      = "nat"
@@ -32,7 +32,7 @@ resource "libvirt_network" "nat" {
 
 # One isolated network per machine, wired to a port of OVS: no address on the host, no DHCP,
 # no way out (the VMware LAN Segments of the subject). The bridge does not filter VLANs,
-# so seg-trunk carries the tagged frames between pfSense and OVS.
+# so seg-trunk carries the tagged frames between FW01 and OVS.
 resource "libvirt_network" "segment" {
   for_each = local.ovs_ports
 

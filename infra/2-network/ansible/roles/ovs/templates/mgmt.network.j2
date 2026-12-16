@@ -5,7 +5,7 @@ Name=mgmt
 [Network]
 Address={{ ovs_mgmt.address }}
 
-# The other zones of the lab, through pfSense
+# The other zones of the lab, through FW01
 [Route]
 Destination={{ lab_network }}
 Gateway={{ ovs_mgmt.gateway }}

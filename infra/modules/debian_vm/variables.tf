@@ -21,7 +21,8 @@ variable "cards" {
   description = <<-EOT
     Network cards, in order. Without ip nor dhcp the card is left unconfigured (OVS ports).
     ip in CIDR notation. With a gateway, the card carries the default route and the DNS servers
-    (gateway by default, or dns when set).
+    (gateway by default, or dns when set). name renames the card (set-name). wait: wait for the
+    DHCP lease in libvirt, false when the DHCP server is not libvirt's (FW01's Kea).
   EOT
   type = list(object({
     network    = string
@@ -31,7 +32,19 @@ variable "cards" {
     dns        = optional(list(string))
     dns_search = optional(list(string))
     dhcp       = optional(bool, false)
+    wait       = optional(bool, true)
+    name       = optional(string)
   }))
+}
+
+variable "vlans" {
+  description = "802.1Q interfaces, by name: VLAN id, index of the parent card in cards, address in CIDR"
+  type = map(object({
+    id   = number
+    card = number
+    ip   = string
+  }))
+  default = {}
 }
 
 variable "pool" {
@@ -40,7 +53,7 @@ variable "pool" {
 }
 
 variable "base_image" {
-  description = "Path on the host of the Debian cloud image, backing file of the system disk"
+  description = "Path on the host of the cloud image (Debian, or Ubuntu for CLIENT01), backing file of the system disk"
   type        = string
 }
 

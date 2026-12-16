@@ -1,0 +1,95 @@
+# Read-only checks of the domain controller
+
+- name: Read the services
+  ansible.builtin.service_facts:
+
+- name: The samba-ad-dc service is running
+  ansible.builtin.assert:
+    that: ansible_facts.services['samba-ad-dc.service'].state | default('absent') == 'running'
+    fail_msg: "samba-ad-dc: {{ ansible_facts.services['samba-ad-dc.service'] | default('absent') }}"
+    quiet: true
+
+- name: Read the functional level of the domain
+  ansible.builtin.command: samba-tool domain level show
+  register: samba_dc_level
+  changed_when: false
+
+- name: DC01 holds the domain {{ lab_domain }}
+  ansible.builtin.assert:
+    that: samba_dc_level.stdout is search('Domain function level:')
+    fail_msg: "{{ samba_dc_level.stdout }}"
+    quiet: true
+
+- name: Find the LDAP servers of the domain in its DNS
+  ansible.builtin.command: host -t SRV _ldap._tcp.{{ lab_domain }} 127.0.0.1
+  register: samba_dc_srv
+  changed_when: false
+
+- name: The domain DNS gives DC01 as LDAP server
+  ansible.builtin.assert:
+    that: samba_dc_srv.stdout is search('dc01\.' ~ (lab_domain | regex_escape) ~ '\.$', multiline=True)
+    fail_msg: "{{ samba_dc_srv.stdout }}"
+    quiet: true
+
+- name: Resolve an Internet name through the forwarder (FW01, F9)
+  ansible.builtin.command: host -t A deb.debian.org 127.0.0.1
+  register: samba_dc_forward
+  changed_when: false
+
+- name: Names outside the domain are resolved
+  ansible.builtin.assert:
+    that: samba_dc_forward.stdout is search('has address')
+    fail_msg: "{{ samba_dc_forward.stdout }}"
+    quiet: true
+
+- name: Resolve the fixed records
+  ansible.builtin.command: host -t A {{ item.key }}.{{ lab_domain }} 127.0.0.1
+  loop: "{{ samba_dc_dns_records | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: samba_dc_records
+  changed_when: false
+  failed_when: false
+
+- name: Each machine outside the domain has its address in its zone
+  ansible.builtin.assert:
+    that: ('has address ' ~ item.item.value) in item.stdout
+    fail_msg: "{{ item.item.key }}: {{ item.stdout }}"
+    quiet: true
+  loop: "{{ samba_dc_records.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+
+- name: Read the password policy
+  ansible.builtin.command: samba-tool domain passwordsettings show
+  register: samba_dc_policy_check
+  changed_when: false
+
+- name: The password and lockout policy is applied (measure 4)
+  ansible.builtin.assert:
+    that: >-
+      (item.label ~ ': ' ~ item.value) in (samba_dc_policy_check.stdout_lines | map('trim'))
+    fail_msg: "{{ samba_dc_policy_check.stdout }}"
+    quiet: true
+  loop: "{{ samba_dc_password_policy }}"
+  loop_control:
+    label: "{{ item.option }}"
+
+- name: Read the sources of chrony
+  ansible.builtin.command: chronyc -n sources
+  register: samba_dc_chrony
+  changed_when: false
+
+- name: Read the time settings of chrony
+  ansible.builtin.command: cat /etc/chrony/conf.d/samba-dc.conf
+  register: samba_dc_chrony_conf
+  changed_when: false
+
+- name: DC01 takes the time from FW01 and serves it to the lab, signed for the domain
+  ansible.builtin.assert:
+    that:
+      - samba_dc_ntp_server in samba_dc_chrony.stdout
+      - ('allow ' ~ lab_network) in samba_dc_chrony_conf.stdout
+      - "'ntpsigndsocket /var/lib/samba/ntp_signd' in samba_dc_chrony_conf.stdout"
+    fail_msg: "{{ samba_dc_chrony.stdout }}"
+    quiet: true

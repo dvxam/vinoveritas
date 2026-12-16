@@ -1,0 +1,29 @@
+- name: Write the nftables rules
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    mode: "0644"
+    validate: nft -c -f %s
+  notify: [Reload nftables, Fill sortie_admin]
+
+# nftables has no names in its sets: a timer resolves them again every 5 minutes
+- name: Script that fills the set sortie_admin
+  ansible.builtin.copy:
+    src: fw01-sortie-admin
+    dest: /usr/local/sbin/fw01-sortie-admin
+    mode: "0755"
+
+- name: Service and timer of the set sortie_admin
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    mode: "0644"
+  loop: [fw01-sortie-admin.service, fw01-sortie-admin.timer]
+  notify: Fill sortie_admin
+
+- name: Refresh sortie_admin every 5 minutes
+  ansible.builtin.systemd_service:
+    name: fw01-sortie-admin.timer
+    enabled: true
+    state: started
+    daemon_reload: true

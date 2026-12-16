@@ -1,0 +1,161 @@
+# FS01: Samba member server of the domain, one share per service with the rights matrix of
+# Mission 5 (shares in ../../../group_vars/all.yml), SMB 3 encryption, audit of sensitive shares.
+
+# Groups of each share, as winbind names them (lower case): Domain Admins, then DL_*_RW, DL_*_RO
+- name: List the groups of each share
+  ansible.builtin.set_fact:
+    file_server_groups: >-
+      {{ file_server_groups | default({})
+         | combine({item.name: ['domain admins', 'dl_' ~ item.name | lower ~ '_rw']
+                               + (['dl_' ~ item.name | lower ~ '_ro'] if item.ro is defined else [])}) }}
+  loop: "{{ shares }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Read the Administrator password of the domain
+  ansible.builtin.set_fact:
+    file_server_admin_password: "{{ lookup('ansible.builtin.file', ad_admin_password_file) }}"
+  no_log: true
+
+# Samba reads its own name from /etc/hosts, and cloud-init would write 127.0.1.1 back at boot
+- name: Stop cloud-init from managing /etc/hosts
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud.cfg.d/99-etc-hosts.cfg
+    mode: "0644"
+    content: |
+      manage_etc_hosts: false
+
+- name: Remove the 127.0.1.1 entry
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s'
+    state: absent
+
+- name: Give FS01 its full name in /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^{{ ips.fs01 | regex_escape }}\s'
+    line: "{{ ips.fs01 }} fs01.{{ lab_domain }} fs01"
+
+- name: Install Samba, winbind, the ACL tools and chrony
+  ansible.builtin.apt:
+    name: [samba, winbind, libnss-winbind, libpam-winbind, krb5-user, acl, smbclient, chrony]
+    update_cache: true
+    cache_valid_time: 3600
+
+# Kerberos refuses a clock more than 5 minutes off: the time comes from DC01, like the domain's
+- name: Drop the Debian NTP pool (unreachable from SERVEURS)
+  ansible.builtin.lineinfile:
+    path: /etc/chrony/chrony.conf
+    regexp: '^pool '
+    state: absent
+  notify: Restart chrony
+
+- name: Take the time from DC01
+  ansible.builtin.copy:
+    dest: /etc/chrony/conf.d/domain.conf
+    mode: "0644"
+    content: |
+      server {{ ips.dc01 }} iburst
+  notify: Restart chrony
+
+- name: Flush the handlers (chrony), before the join
+  ansible.builtin.meta: flush_handlers
+
+- name: Configure Kerberos for the domain
+  ansible.builtin.template:
+    src: krb5.conf.j2
+    dest: /etc/krb5.conf
+    mode: "0644"
+
+- name: Write the Samba configuration
+  ansible.builtin.template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    mode: "0644"
+    validate: testparm -s %s
+  notify: [Restart winbind, Restart smbd]
+
+# NetBIOS is off: nmbd has nothing to do
+- name: Stop nmbd
+  ansible.builtin.systemd_service:
+    name: nmbd
+    state: stopped
+    enabled: false
+    masked: true
+
+- name: Check the membership of the domain
+  ansible.builtin.command: net ads testjoin
+  register: file_server_testjoin
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Join the domain
+  ansible.builtin.command:
+    argv: [net, ads, join, -U, "Administrator%{{ file_server_admin_password }}"]
+  when: file_server_testjoin.rc != 0
+  changed_when: true
+  no_log: true
+  notify: [Restart winbind, Restart smbd]
+
+- name: Resolve the domain accounts and groups through winbind
+  ansible.builtin.lineinfile:
+    path: /etc/nsswitch.conf
+    regexp: '^{{ item }}:'
+    line: "{{ item }}:{{ ' ' * (15 - item | length) }}files systemd winbind"
+  loop: [passwd, group]
+
+- name: Start Samba and winbind at boot
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: [winbind, smbd]
+
+# The groups must resolve before the ACLs can name them
+- name: Flush the handlers (Samba, winbind)
+  ansible.builtin.meta: flush_handlers
+
+# Traversable only: users go through it to their share, without seeing the others
+- name: Create the root of the shares
+  ansible.builtin.file:
+    path: "{{ file_server_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0711"
+
+- name: Create one directory per share
+  ansible.builtin.file:
+    path: "{{ file_server_root }}/{{ item.name }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0770" # the group bits are the ACL mask
+  loop: "{{ shares }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Read the ACL of each share
+  ansible.builtin.command:
+    argv: [getfacl, --omit-header, --absolute-names, "{{ file_server_root }}/{{ item.name }}"]
+  loop: "{{ shares }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: file_server_acls
+  changed_when: false
+  check_mode: false
+
+# Read-write = rwx, read-only = r-x, nobody else; the same for everything created inside
+- name: Set the ACL of the shares that differ from the matrix
+  ansible.builtin.command:
+    argv: [setfacl, --set, "{{ acl | join(',') }}", "{{ file_server_root }}/{{ item.item.name }}"]
+  vars:
+    acl: "{{ lookup('ansible.builtin.template', 'acl.j2', template_vars={'share': item.item}) | split('\n') | reject('equalto', '') | list }}"
+    expected: "{{ acl | map('replace', ' ', '\\040') | sort }}"
+  loop: "{{ file_server_acls.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.stdout_lines | reject('equalto', '') | sort != expected
+  changed_when: true

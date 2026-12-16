@@ -88,22 +88,58 @@ Un audit de sécurité récent a rendu des conclusions défavorables :
 
   [Hyperviseur],         [KVM/libvirt (VM Debian 13 \ sur Google Cloud)],
                          [Hébergement des machines virtuelles (maquette uniquement)],
-  [Pare-feu / routeur],  [pfSense],
-                         [Filtrage entrant, sortant et entre zones ; routage ; NAT],
+  [Pare-feu / routeur],  [FW01 (VM Debian 13, nftables)],
+                         [Filtrage entrant, sortant et entre zones ; routage ; NAT ;
+                          DHCP des postes],
   [Commutateur virtuel], [Open vSwitch (VM Debian 13)],
                          [Commutation et segmentation en VLAN],
-  [DC01],                [Windows Server 2022],  [Active Directory (AD DS) et DNS],
-  [FS01],                [Windows Server 2022],  [Serveur de fichiers],
-  [CLIENT01],            [Windows 11],           [Poste utilisateur joint au domaine],
+  [DC01],                [Debian 13 (Samba AD)], [Annuaire (contrôleur de domaine Active Directory) et DNS],
+  [FS01],                [Debian 13 (Samba)],    [Serveur de fichiers, membre du domaine],
+  [CLIENT01],            [Ubuntu Desktop 26.04 LTS], [Poste utilisateur joint au domaine],
   [ADMIN01],             [Debian 13],            [Poste d'administration dédié, hors domaine],
   [BACKUP01],            [Debian 13],            [Serveur de sauvegarde, hors domaine],
   [SIEM01],              [Debian 13 (Wazuh)],
                          [Collecte et analyse des journaux de sécurité, détection],
 )
 
+Toutes les machines sont sous Linux : Debian~13 pour les serveurs,
+Ubuntu Desktop pour le poste utilisateur. Le domaine reste un domaine
+Active Directory (`vinoveritas.local`), servi par Samba.
+
 SIEM01 sert à vérifier que les RIB fournisseurs ne sont pas modifiés (R12)
 et à repérer une exfiltration depuis l'intérieur (R7). Il garde aussi une
 copie des journaux hors des machines surveillées.
+
+=== Écart au sujet <ctx-ecart>
+
+Le sujet prévoit une infrastructure Windows : pfSense comme pare-feu,
+Windows Server 2022 pour le contrôleur de domaine et le serveur de
+fichiers, Windows~11 pour le poste client. Cette maquette les remplace par
+des équivalents libres :
+
+#tableau(
+  (auto, auto, 1fr),
+  ([Prévu par le sujet], [Retenu], [Ce qui change]),
+  taille: petit,
+
+  [pfSense], [FW01 : Debian 13, nftables, Kea (DHCP), Unbound (DNS)],
+  [Règles écrites en texte et versionnées ; plus d'interface web
+   (administration en SSH seulement)],
+  [DC01 sous Windows Server 2022], [DC01 : Debian 13, Samba AD],
+  [Même domaine AD, mêmes OU, comptes et groupes ; niveau fonctionnel
+   2008~R2, pas de _Protected Users_ ni de LAPS, pas de GPO appliquées
+   (réglages posés par Ansible)],
+  [FS01 sous Windows Server 2022], [FS01 : Debian 13, Samba membre du domaine],
+  [ACL POSIX à la place des droits NTFS ; mêmes groupes AGDLP],
+  [CLIENT01 sous Windows 11], [CLIENT01 : Ubuntu Desktop 26.04 LTS (SSSD)],
+  [Jonction par `realm` ; pare-feu `ufw` ; mises à jour automatiques],
+)
+
+Les missions, les risques et les identifiants restent ceux du sujet ; les
+mesures propres à Windows ont un équivalent ou une compensation, indiqués
+dans chaque mission.
+
+#todo[justification de l'écart au sujet et accord de l'enseignant]
 
 === Méthode de déploiement (IaC) <ctx-iac>
 
