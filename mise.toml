@@ -354,6 +354,36 @@ run = [
   { task = "dc:proof" }, { task = "files:proof" },
 ]
 
+# Only the VMs and their disks: the host, the libvirt networks and the pool stay
+[tasks."lab:down"]
+description = "Destroy every lab VM and its disks (steps 7 to 2), after confirmation"
+raw = true
+dir = "infra"
+run = '''
+set -u
+echo "This destroys CLIENT01, FS01, DC01, ADMIN01, FW01 and OVS, with their disks."
+printf 'Type the project id (%s) to confirm: ' "$CLOUDSDK_CORE_PROJECT"
+read -r answer
+[ "$answer" = "$CLOUDSDK_CORE_PROJECT" ] || { echo "Aborted."; exit 1; }
+
+for step in 7-client 6-files 5-dc 4-admin 3-firewall 2-network; do
+  echo "== $step"
+  (
+    cd "$step/tofu" && tofu init -input=false >/dev/null || exit 1
+    if [ "$step" = 2-network ]; then
+      tofu destroy -auto-approve -input=false -target=module.ovs
+    else
+      tofu destroy -auto-approve -input=false
+    fi
+  ) || { echo "Failed at $step: fix it, then run lab:down again."; exit 1; }
+done
+
+for ip in 192.168.206.2 10.50.10.1 10.50.10.10 10.50.20.10 10.50.20.20 10.50.30.100; do
+  ssh-keygen -R "$ip" >/dev/null 2>&1
+done
+echo "Lab VMs destroyed."
+'''
+
 [tasks.ssh]
 description = "SSH to the host VM through IAP"
 run = "ssh -t {{vars.ssh_args}} lab-vm-host"
