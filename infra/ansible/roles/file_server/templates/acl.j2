@@ -1,0 +1,14 @@
+user::rwx
+group::---
+{% for group in file_server_groups[share.name] %}
+group:{{ group }}:{{ 'r-x' if group is match('dl_.*_ro$') else 'rwx' }}
+{% endfor %}
+mask::rwx
+other::---
+default:user::rwx
+default:group::---
+{% for group in file_server_groups[share.name] %}
+default:group:{{ group }}:{{ 'r-x' if group is match('dl_.*_ro$') else 'rwx' }}
+{% endfor %}
+default:mask::rwx
+default:other::---

@@ -1,0 +1,105 @@
+# Read-only checks of the directory: OUs, accounts in their OU, groups, Domain Admins
+
+- name: Read the OUs
+  ansible.builtin.command: samba-tool ou list
+  register: ad_directory_ou_check
+  changed_when: false
+
+- name: Every OU exists
+  ansible.builtin.assert:
+    that: ad_directory_ous | difference(ad_directory_ou_check.stdout_lines | map('trim')) | length == 0
+    fail_msg: "Missing: {{ ad_directory_ous | difference(ad_directory_ou_check.stdout_lines | map('trim')) }}"
+    quiet: true
+
+- name: Read where each work account is
+  ansible.builtin.command:
+    argv: [samba-tool, user, show, "{{ item.login }}", --attributes=distinguishedName]
+  loop: "{{ ad_users }}"
+  loop_control:
+    label: "{{ item.login }}"
+  register: ad_directory_user_dn
+  changed_when: false
+  failed_when: false
+
+- name: Each work account exists, in the OU of its service
+  ansible.builtin.assert:
+    that: item.stdout is search(',OU=' ~ item.item.service ~ ',OU=Utilisateurs,' ~ lab_base_dn ~ '$', multiline=True)
+    fail_msg: "{{ item.item.login }}: {{ item.stdout }}{{ item.stderr }}"
+    quiet: true
+  loop: "{{ ad_directory_user_dn.results }}"
+  loop_control:
+    label: "{{ item.item.login }}"
+
+- name: Read where each administration account is
+  ansible.builtin.command:
+    argv: [samba-tool, user, show, "adm-{{ item.login }}", --attributes=distinguishedName]
+  loop: "{{ ad_directory_admins }}"
+  loop_control:
+    label: "adm-{{ item.login }}"
+  register: ad_directory_admin_dn
+  changed_when: false
+  failed_when: false
+
+- name: Each administration account exists, in the Administrateurs OU
+  ansible.builtin.assert:
+    that: item.stdout is search(',OU=Administrateurs,' ~ lab_base_dn ~ '$', multiline=True)
+    fail_msg: "adm-{{ item.item.login }}: {{ item.stdout }}{{ item.stderr }}"
+    quiet: true
+  loop: "{{ ad_directory_admin_dn.results }}"
+  loop_control:
+    label: "adm-{{ item.item.login }}"
+
+- name: Read the members of the GG_ groups
+  ansible.builtin.command:
+    argv: [samba-tool, group, listmembers, "GG_{{ item }}"]
+  loop: "{{ ad_services }}"
+  register: ad_directory_gg
+  changed_when: false
+  failed_when: false
+
+- name: Each GG_ group holds exactly the accounts of its service
+  ansible.builtin.assert:
+    that: >-
+      item.stdout_lines | map('trim') | reject('equalto', '') | sort
+      == ad_users | selectattr('service', 'equalto', item.item) | map(attribute='login') | sort
+    fail_msg: "GG_{{ item.item }}: {{ item.stdout_lines }}{{ item.stderr }}"
+    quiet: true
+  loop: "{{ ad_directory_gg.results }}"
+  loop_control:
+    label: "GG_{{ item.item }}"
+
+- name: Read the members of the DL_ groups
+  ansible.builtin.command:
+    argv: [samba-tool, group, listmembers, "DL_{{ item.0.name }}_{{ item.1 | upper }}"]
+  loop: "{{ shares | product(['rw', 'ro']) | list }}"
+  loop_control:
+    label: "DL_{{ item.0.name }}_{{ item.1 | upper }}"
+  when: item.0[item.1] is defined
+  register: ad_directory_dl
+  changed_when: false
+  failed_when: false
+
+- name: Each DL_ group holds exactly the GG_ of the rights matrix
+  ansible.builtin.assert:
+    that: >-
+      item.stdout_lines | map('trim') | reject('equalto', '') | sort
+      == item.item.0[item.item.1] | map('regex_replace', '^', 'GG_') | sort
+    fail_msg: "DL_{{ item.item.0.name }}_{{ item.item.1 | upper }}: {{ item.stdout_lines }}{{ item.stderr }}"
+    quiet: true
+  loop: "{{ ad_directory_dl.results | rejectattr('skipped', 'defined') }}"
+  loop_control:
+    label: "DL_{{ item.item.0.name }}_{{ item.item.1 | upper }}"
+
+- name: Read the members of Domain Admins
+  ansible.builtin.command:
+    argv: [samba-tool, group, listmembers, Domain Admins]
+  register: ad_directory_da
+  changed_when: false
+
+- name: Domain Admins holds only Administrator and the adm- accounts (measure 7)
+  ansible.builtin.assert:
+    that: >-
+      ad_directory_da.stdout_lines | map('trim') | reject('equalto', '') | sort
+      == (['Administrator'] + (ad_directory_admins | map(attribute='login') | map('regex_replace', '^', 'adm-') | list)) | sort
+    fail_msg: "{{ ad_directory_da.stdout_lines }}"
+    quiet: true

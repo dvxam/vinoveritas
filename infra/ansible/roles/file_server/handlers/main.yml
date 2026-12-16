@@ -1,0 +1,9 @@
+- name: Restart winbind
+  ansible.builtin.systemd_service:
+    name: winbind
+    state: restarted
+
+- name: Restart smbd
+  ansible.builtin.systemd_service:
+    name: smbd
+    state: restarted

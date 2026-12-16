@@ -1,0 +1,27 @@
+#!/usr/sbin/nft -f
+# {{ ansible_managed }}
+# Local firewall: also filters the traffic inside the VLAN, which FW01 never sees
+
+flush ruleset
+
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iif lo accept
+		ip saddr {{ debian_base_admin_network }} tcp dport 22 accept comment "F11 SSH from ADMIN"
+{% for rule in debian_base_allowed %}
+		{{ rule.match }} accept comment "{{ rule.name }}"
+{% endfor %}
+		limit rate 10/minute log prefix "local-drop: " level info
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+	}
+}

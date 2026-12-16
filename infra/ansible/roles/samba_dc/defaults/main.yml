@@ -1,0 +1,21 @@
+# Names outside the domain go to FW01's resolver (F9); so does the time
+samba_dc_dns_forwarder: "{{ zones.serveurs.gateway }}"
+samba_dc_ntp_server: "{{ zones.serveurs.gateway }}"
+
+# Measure 4 (R3): password and lockout policy of the domain. option: of passwordsettings set;
+# label: the line of passwordsettings show
+samba_dc_password_policy:
+  - { option: complexity, label: Password complexity, value: "on" }
+  - { option: min-pwd-length, label: Minimum password length, value: 12 }
+  - { option: history-length, label: Password history length, value: 12 }
+  - { option: account-lockout-threshold, label: Account lockout threshold (attempts), value: 5 }
+  - { option: account-lockout-duration, label: Account lockout duration (mins), value: 15 }
+  - { option: reset-account-lockout-after, label: Reset account lockout after (mins), value: 15 }
+
+# Machines outside the domain: they do not register themselves in its DNS
+samba_dc_dns_records:
+  fw01: "{{ ips.fw01 }}"
+  ovs: "{{ ips.ovs }}"
+  admin01: "{{ ips.admin01 }}"
+  siem01: "{{ ips.siem01 }}"
+  backup01: "{{ ips.backup01 }}"

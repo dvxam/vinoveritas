@@ -1,0 +1,37 @@
+- name: Configure DC01
+  hosts: dc01
+  become: true
+  gather_facts: false
+  pre_tasks:
+    # Right after tofu apply, cloud-init is still creating the SSH keys and the account
+    - name: Wait for DC01 to accept SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Gather facts
+      ansible.builtin.setup:
+  roles:
+    - debian_base
+    - samba_dc
+    - ad_directory
+
+# Second play: handlers (sshd, nftables, chrony) have run
+- name: Check DC01
+  hosts: dc01
+  become: true # samba-tool reads the domain database, root only
+  tags: [verify]
+  tasks:
+    - name: Check the base of DC01
+      ansible.builtin.include_role:
+        name: debian_base
+        tasks_from: verify
+
+    - name: Check the domain controller
+      ansible.builtin.include_role:
+        name: samba_dc
+        tasks_from: verify
+
+    - name: Check the directory
+      ansible.builtin.include_role:
+        name: ad_directory
+        tasks_from: verify

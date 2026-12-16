@@ -1,0 +1,63 @@
+# Read-only checks of the base of a Debian server
+
+- name: Read the APT sources
+  ansible.builtin.command: cat /etc/apt/sources.list.d/debian.sources
+  register: debian_base_apt_sources
+  changed_when: false
+
+- name: APT sources use HTTPS only
+  ansible.builtin.assert:
+    that:
+      - "'https://deb.debian.org/debian' in debian_base_apt_sources.stdout"
+      - "'https://security.debian.org/debian-security' in debian_base_apt_sources.stdout"
+      - "'http://' not in debian_base_apt_sources.stdout"
+    fail_msg: "{{ debian_base_apt_sources.stdout }}"
+    quiet: true
+
+- name: Read the automatic update settings
+  ansible.builtin.command: apt-config dump APT::Periodic
+  register: debian_base_periodic
+  changed_when: false
+
+- name: Security updates are installed automatically
+  ansible.builtin.assert:
+    that:
+      - debian_base_periodic.stdout is search('APT::Periodic::Update-Package-Lists "1";')
+      - debian_base_periodic.stdout is search('APT::Periodic::Unattended-Upgrade "1";')
+    fail_msg: "{{ debian_base_periodic.stdout }}"
+    quiet: true
+
+- name: Read the effective SSH server configuration
+  ansible.builtin.command: sshd -T
+  register: debian_base_sshd
+  changed_when: false
+
+- name: SSH accepts keys only, never root
+  ansible.builtin.assert:
+    that:
+      - debian_base_sshd.stdout is regex('^passwordauthentication no$', multiline=True)
+      - debian_base_sshd.stdout is regex('^kbdinteractiveauthentication no$', multiline=True)
+      - debian_base_sshd.stdout is regex('^permitrootlogin no$', multiline=True)
+    quiet: true
+
+- name: Read the loaded firewall rules
+  ansible.builtin.command: nft list chain inet filter input
+  register: debian_base_nft
+  changed_when: false
+
+- name: Input is dropped by default and SSH only comes from ADMIN
+  ansible.builtin.assert:
+    that:
+      - "'policy drop;' in debian_base_nft.stdout"
+      - "('ip saddr ' ~ debian_base_admin_network ~ ' tcp dport 22 accept') in debian_base_nft.stdout"
+    fail_msg: "{{ debian_base_nft.stdout }}"
+    quiet: true
+
+- name: Every rule of the host is loaded
+  ansible.builtin.assert:
+    that: ('comment "' ~ item.name ~ '"') in debian_base_nft.stdout
+    fail_msg: "Rule not loaded: {{ item.name }}"
+    quiet: true
+  loop: "{{ debian_base_allowed }}"
+  loop_control:
+    label: "{{ item.name }}"
