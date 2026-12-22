@@ -1,3 +1,9 @@
+## [1.14.0](https://github.com/dvxam/vinoveritas/compare/v1.13.0...v1.14.0) (2026-12-22)
+
+### Features
+
+* **siem:** add SIEM01 with Wazuh, its agents and detection rules ([#33](https://github.com/dvxam/vinoveritas/issues/33)) ([749fdf7](https://github.com/dvxam/vinoveritas/commit/749fdf751fa5120d03ec72bb26db69897bf3d30d))
+
 ## [1.13.0](https://github.com/dvxam/vinoveritas/compare/v1.12.1...v1.13.0) (2026-12-22)
 
 ### Features
