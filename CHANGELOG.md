@@ -1,3 +1,9 @@
+## [1.21.1](https://github.com/dvxam/vinoveritas/compare/v1.21.0...v1.21.1) (2026-12-22)
+
+### Bug Fixes
+
+* **nextcloud:** repair the visitor test and record its proof ([#47](https://github.com/dvxam/vinoveritas/issues/47)) ([2952fa7](https://github.com/dvxam/vinoveritas/commit/2952fa756d8e745d7a1eea92354210485419bc0e))
+
 ## [1.21.0](https://github.com/dvxam/vinoveritas/compare/v1.20.0...v1.21.0) (2026-12-22)
 
 ### Features
