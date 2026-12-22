@@ -39,6 +39,8 @@ mise run docs:serve   # Prévisualise la documentation en local
 
 ## Documentation détaillée
 
+Pour comprendre une étape en deux minutes, lire le `README.md` de son dossier : ce que fait OpenTofu, ce que fait Ansible, avec un schéma pour chacun ([1](infra/1-host/README.md), [2](infra/2-network/README.md), [3](infra/3-firewall/README.md), [4](infra/4-admin/README.md), [5](infra/5-dc/README.md), [6](infra/6-files/README.md), [7](infra/7-client/README.md), [module `debian_vm`](infra/modules/debian_vm/README.md), [Ansible partagé](infra/ansible/README.md)). Les pages ci-dessous donnent les détails.
+
 | Page | Contenu |
 |---|---|
 | [Accueil](docs/index.md) | Contexte Vino Veritas, objectifs et accès au rapport |
