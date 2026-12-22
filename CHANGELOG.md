@@ -1,3 +1,9 @@
+## [1.9.1](https://github.com/dvxam/vinoveritas/compare/v1.9.0...v1.9.1) (2026-12-22)
+
+### Bug Fixes
+
+* **client:** start the Ubuntu desktop after installing it ([#23](https://github.com/dvxam/vinoveritas/issues/23)) ([83bafa0](https://github.com/dvxam/vinoveritas/commit/83bafa0a2ea272c02744b1e8e9b88a86d2caad02))
+
 ## [1.9.0](https://github.com/dvxam/vinoveritas/compare/v1.8.0...v1.9.0) (2026-12-22)
 
 ### Features
