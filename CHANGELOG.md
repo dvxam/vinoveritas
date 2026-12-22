@@ -1,3 +1,9 @@
+## [1.7.1](https://github.com/dvxam/vinoveritas/compare/v1.7.0...v1.7.1) (2026-12-22)
+
+### Bug Fixes
+
+* **infra:** make the Linux lab deploy end to end ([#21](https://github.com/dvxam/vinoveritas/issues/21)) ([20c3769](https://github.com/dvxam/vinoveritas/commit/20c37695f2acd3466dc42a59e83f258311ec5704))
+
 ## [1.7.0](https://github.com/dvxam/vinoveritas/compare/v1.6.0...v1.7.0) (2026-12-16)
 
 ### Features
