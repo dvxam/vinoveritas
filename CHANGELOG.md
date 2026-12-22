@@ -1,3 +1,9 @@
+## [1.18.1](https://github.com/dvxam/vinoveritas/compare/v1.18.0...v1.18.1) (2026-12-22)
+
+### Bug Fixes
+
+* **dc:** repair the password expiry check of the backup account ([#42](https://github.com/dvxam/vinoveritas/issues/42)) ([ec5da96](https://github.com/dvxam/vinoveritas/commit/ec5da9653448ce09ee2b20bd46e0598de6372468))
+
 ## [1.18.0](https://github.com/dvxam/vinoveritas/compare/v1.17.0...v1.18.0) (2026-12-22)
 
 ### Features
