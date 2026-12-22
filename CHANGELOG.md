@@ -1,3 +1,9 @@
+## [1.18.0](https://github.com/dvxam/vinoveritas/compare/v1.17.0...v1.18.0) (2026-12-22)
+
+### Features
+
+* **backup:** add a read-only web console to browse and restore the backups ([#40](https://github.com/dvxam/vinoveritas/issues/40)) ([4109f4b](https://github.com/dvxam/vinoveritas/commit/4109f4ba494b6c534b349f6000f8373e2b654e31))
+
 ## [1.17.0](https://github.com/dvxam/vinoveritas/compare/v1.16.2...v1.17.0) (2026-12-22)
 
 ### Features
