@@ -1,0 +1,8 @@
+cockpit_port: 9090
+
+# From Debian stable, with its security updates
+cockpit_packages: [cockpit-ws, cockpit-bridge, cockpit-system]
+# From backports: newer versions, or pages missing from stable
+cockpit_backports_packages: []
+# Keep the metrics history (pcp)
+cockpit_metrics: false

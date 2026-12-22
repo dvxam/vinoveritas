@@ -24,7 +24,7 @@ Tout est dans `fs.tf`, qui appelle le module [`debian_vm`](../modules/debian_vm/
 
 ## Ce que fait Ansible (`ansible/`)
 
-Deux rôles [partagés](../ansible/README.md) passent dans l'ordre : `debian_base` (mises à jour, SSH par clé, pare-feu local), puis `file_server`, qui déroule ces opérations :
+Quatre rôles passent dans l'ordre : `debian_base` (mises à jour, SSH par clé, pare-feu local), `file_server`, `cockpit` (interface web) et `share_rights` (page des droits). Les trois premiers sont [partagés](../ansible/README.md). `file_server` déroule ces opérations :
 
 ```mermaid
 flowchart LR
@@ -54,9 +54,27 @@ flowchart LR
 
 Les accès aux partages RH, Comptabilite et Commercial sont journalisés. La liste des partages et des droits est la table `shares` de `infra/ansible/group_vars/all.yml`.
 
+## Voir les fichiers et les droits
+
+Cockpit s'ouvre depuis le Mac, par un tunnel SSH. Il n'écoute que sur FS01 lui-même : aucun port n'est ouvert.
+
+```mermaid
+flowchart LR
+    mac["Mac<br/>localhost:9092"]
+    cockpit["Cockpit sur FS01<br/>127.0.0.1:9090"]
+    files["Page des fichiers<br/>cockpit-files"]
+    rights["Droits des partages<br/>share_rights"]
+    sources["Samba, ACL<br/>et groupes du domaine"]
+
+    mac -- "tunnel SSH" --> cockpit
+    cockpit --> files
+    cockpit --> rights --> sources
+```
+
 ## Lancer
 
 ```bash
 mise run files:up       # OpenTofu, Ansible, puis contrôles et preuve
 mise run files:verify   # Contrôles seuls
+mise run files:web      # Cockpit : https://localhost:9092
 ```

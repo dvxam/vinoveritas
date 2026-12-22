@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>Droits des partages</title>
+    <link rel="stylesheet" href="rights.css">
+    <script src="../base1/cockpit.js"></script>
+    <script src="rights.js" defer></script>
+</head>
+<body>
+    <header>
+        <div>
+            <h1>Droits des partages</h1>
+            <p>Droits en vigueur à la racine de chaque partage : configuration Samba, ACL et groupes du domaine.</p>
+        </div>
+        <button id="refresh" type="button">Actualiser</button>
+    </header>
+
+    <div class="toolbar">
+        <input id="filter" type="search" placeholder="Filtrer les utilisateurs" aria-label="Filtrer les utilisateurs">
+        <span class="legend">
+            <span class="level rw">Écriture</span>
+            <span class="level ro">Lecture</span>
+            <span class="level none">–</span> aucun accès
+        </span>
+    </div>
+
+    <p id="status" role="status"></p>
+
+    <div class="scroll">
+        <table id="matrix" hidden>
+            <thead></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <section id="details" hidden>
+        <h2>Groupes autorisés par partage</h2>
+        <div id="groups"></div>
+    </section>
+</body>
+</html>

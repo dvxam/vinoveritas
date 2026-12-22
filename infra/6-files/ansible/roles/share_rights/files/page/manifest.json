@@ -1,0 +1,9 @@
+{
+    "requires": { "cockpit": "318" },
+    "menu": {
+        "index": {
+            "label": "Droits des partages",
+            "order": 25
+        }
+    }
+}

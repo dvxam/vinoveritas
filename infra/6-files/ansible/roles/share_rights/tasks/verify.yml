@@ -1,0 +1,30 @@
+# Read-only: the rights in force on FS01, user by user, are the ones of the matrix (Mission 5)
+
+- name: Read the rights in force
+  ansible.builtin.command: /usr/local/sbin/share-rights
+  register: share_rights_output
+  changed_when: false
+
+- name: Each user has exactly the rights of the matrix
+  ansible.builtin.assert:
+    that: actual == expected
+    fail_msg: "{{ item.name }}: {{ actual }} instead of {{ expected }}"
+    quiet: true
+  vars:
+    share: "{{ (share_rights_output.stdout | from_json).shares | selectattr('name', 'equalto', item.name) | first }}"
+    actual: "{{ share.rights | dict2items | map(attribute='key') | zip(share.rights | dict2items | map(attribute='value.level')) | map('join', ':') | sort }}"
+    admins: "{{ ad_users | selectattr('admin', 'defined') | selectattr('admin') | map(attribute='login') | map('regex_replace', '^', 'adm-') | list }}"
+    writers: "{{ ad_users | selectattr('service', 'in', item.rw) | map(attribute='login') | list }}"
+    readers: "{{ ad_users | selectattr('service', 'in', item.ro | default([])) | map(attribute='login') | list }}"
+    expected: >-
+      {{ ((['Administrator'] + admins + writers) | map('regex_replace', '$', ':rw') | list
+          + readers | map('regex_replace', '$', ':ro') | list) | sort }}
+  loop: "{{ shares }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Cockpit offers the rights page
+  ansible.builtin.command: cockpit-bridge --packages
+  register: share_rights_packages
+  changed_when: false
+  failed_when: "'share-rights' not in share_rights_packages.stdout"

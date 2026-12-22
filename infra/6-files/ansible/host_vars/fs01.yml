@@ -3,3 +3,6 @@
 debian_base_allowed:
   - name: F7 F15 SMB
     match: ip saddr {{ lab_network }} tcp dport 445
+
+# Cockpit on 127.0.0.1 (mise run files:web), so no rule here. The file browser is not in stable.
+cockpit_backports_packages: [cockpit-files]

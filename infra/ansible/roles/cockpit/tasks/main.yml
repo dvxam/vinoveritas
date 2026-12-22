@@ -5,6 +5,7 @@
   register: cockpit_backports_source
   changed_when: false
   failed_when: cockpit_backports_source.rc > 1
+  check_mode: false
 
 - name: Add the backports source
   ansible.builtin.copy:
@@ -12,26 +13,28 @@
     mode: "0644"
     content: |
       Types: deb
-      URIs: http://deb.debian.org/debian
+      URIs: https://deb.debian.org/debian
       Suites: {{ ansible_facts['distribution_release'] }}-backports
       Components: main
       Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
   when: cockpit_backports_source.rc == 1
 
-# From backports, as Cockpit advises for Debian. No recommends: the cockpit
-# metapackage would pull NetworkManager. pcp keeps the metrics history.
-- name: Install Cockpit and its VM page
+# No recommends: the cockpit metapackage would pull NetworkManager
+- name: Install Cockpit from Debian stable
   ansible.builtin.apt:
-    name:
-      - cockpit-ws
-      - cockpit-bridge
-      - cockpit-system
-      - cockpit-machines
-      - pcp
-      - python3-pcp
+    name: "{{ cockpit_packages }}"
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+  when: cockpit_packages | length > 0
+
+- name: Install the Cockpit packages taken from backports
+  ansible.builtin.apt:
+    name: "{{ cockpit_backports_packages }}"
     default_release: "{{ ansible_facts['distribution_release'] }}-backports"
     install_recommends: false
     update_cache: true
+  when: cockpit_backports_packages | length > 0
 
 - name: Record the metrics history
   ansible.builtin.systemd_service:
@@ -39,6 +42,7 @@
     enabled: true
     state: started
   loop: [pmcd, pmlogger]
+  when: cockpit_metrics
 
 # A user manager started before dbus-user-session was installed has no bus socket
 # until it restarts; without it, the Machines page drops the session.

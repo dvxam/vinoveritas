@@ -96,6 +96,7 @@ mise tasks
 | `mise run files:proof` | Contrôles + enregistrement dans `report/preuves/files-verify.txt` |
 | `mise run files:up` | Enchaîne `files:apply`, `files:ansible` puis `files:proof` |
 | `mise run files:ssh` | Ouvre une session SSH sur FS01 (rebond hôte + OVS) |
+| `mise run files:web` | Ouvre le tunnel vers Cockpit sur FS01 : fichiers et droits (`https://localhost:9092`, `Ctrl-C` pour fermer) |
 | `mise run files:forget-key` | Supprime la clé d'hôte SSH connue de `10.50.20.20` après recréation |
 
 ## Étape 7 — CLIENT01, Ubuntu Desktop (`client:*`)

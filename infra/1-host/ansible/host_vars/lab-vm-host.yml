@@ -1,0 +1,4 @@
+# Cockpit and its VM page from backports, as Cockpit advises for Debian
+cockpit_packages: []
+cockpit_backports_packages: [cockpit-ws, cockpit-bridge, cockpit-system, cockpit-machines, pcp, python3-pcp]
+cockpit_metrics: true
