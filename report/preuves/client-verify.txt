@@ -1,72 +1,157 @@
-/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
+========================================================================
+PROOF : Check CLIENT01
+Source: client.yml (--tags verify)
+Target: client01
+Date  : 2026-12-22 18:17:02 UTC
+========================================================================
 
-PLAY [Configure CLIENT01] ******************************************************
+--- [client] Read the IPv4 addresses and the DNS servers ---
+$ ip -4 -brief address show
+lo               UNKNOWN        127.0.0.1/8 
+enp1s0           UP             10.50.30.100/24 
 
-PLAY [Check CLIENT01] **********************************************************
+$ resolvectl dns
+Global:
+Link 2 (enp1s0): 10.50.20.10
+[OK] CLIENT01 has its address from FW01's DHCP (POSTES) and DC01 as DNS
 
-TASK [Gathering Facts] *********************************************************
-ok: [client01]
+--- [client] The login screen of the desktop is running ---
+$ systemctl is-active display-manager.service
+active
 
-TASK [Check CLIENT01] **********************************************************
-included: client for client01
+--- [client] Read the time sources ---
+$ chronyc -n sources
+MS Name/IP address         Stratum Poll Reach LastRx Last sample               
+===============================================================================
+^- 10.50.20.10                   4   6    17    17   +101ms[ +101ms] +/- 6607us
+^? 185.125.190.122               0   6     0     -     +0ns[   +0ns] +/-    0ns
+^? 185.125.190.123               0   6     0     -     +0ns[   +0ns] +/-    0ns
+^? 91.189.91.112                 0   6     0     -     +0ns[   +0ns] +/-    0ns
+^? 91.189.91.113                 0   6     0     -     +0ns[   +0ns] +/-    0ns
+^? 91.189.91.111                 0   6     0     -     +0ns[   +0ns] +/-    0ns
+^? 185.125.190.121               0   6     0     -     +0ns[   +0ns] +/-    0ns
+[OK] The time comes from DC01 (F6)
 
-TASK [client : Read the IPv4 addresses and the DNS servers] ********************
-ok: [client01] => (item=ip -4 -brief address show)
-ok: [client01] => (item=resolvectl dns)
+--- [client] Read the joined domains ---
+$ realm list
+vinoveritas.local
+  type: kerberos
+  realm-name: VINOVERITAS.LOCAL
+  domain-name: vinoveritas.local
+  configured: kerberos-member
+  server-software: active-directory
+  client-software: sssd
+  required-package: sssd-tools
+  required-package: sssd
+  required-package: libnss-sss
+  required-package: libpam-sss
+  required-package: adcli
+  required-package: samba-common-bin
+  login-formats: %U
+  login-policy: allow-permitted-logins
+  permitted-logins: 
+  permitted-groups: 
+[OK] CLIENT01 is a member of the domain
 
-TASK [client : CLIENT01 has its address from FW01's DHCP (POSTES) and DC01 as DNS] ***
-ok: [client01]
+--- [client] Read the computer account in the directory ---
+$ set -e
+  export KRB5CCNAME=FILE:$(mktemp)
+  trap 'kdestroy -q' EXIT
+  kinit -k 'CLIENT01$'
+  ldapsearch -N -Q -LLL -Y GSSAPI -H ldap://dc01.vinoveritas.local -b 'DC=vinoveritas,DC=local'  '(sAMAccountName=CLIENT01$)' dn
+dn: CN=CLIENT01,OU=Postes,DC=vinoveritas,DC=local
+[OK] The computer account is in the Postes OU
 
-TASK [client : Read the time sources] ******************************************
-ok: [client01]
+--- [client] Read a domain account ---
+$ id camille.petit
+uid=1798001113(camille.petit) gid=1798000513(domain users) groups=1798000513(domain users),1798001124(gg_commercial),1798001135(dl_commun_rw),1798001134(dl_logistique_ro),1798001131(dl_commercial_rw)
+[OK] Domain accounts resolve, with their service group
 
-TASK [client : The time comes from DC01 (F6)] **********************************
-ok: [client01]
+--- [client] Try the logon rights of a work account and of an administration account ---
+$ sssctl user-checks --action=acct camille.petit
+user: camille.petit
+action: acct
+service: system-auth
 
-TASK [client : Read the joined domains] ****************************************
-ok: [client01]
+SSSD nss user lookup result:
+ - user name: camille.petit
+ - user id: 1798001113
+ - group id: 1798000513
+ - gecos: Camille Petit
+ - home directory: /home/camille.petit
+ - shell: /bin/bash
 
-TASK [client : CLIENT01 is a member of the domain] *****************************
-ok: [client01]
+SSSD InfoPipe user lookup result:
+ - name: camille.petit
+ - uidNumber: 1798001113
+ - gidNumber: 1798000513
+ - gecos: Camille Petit
+ - homeDirectory: not set
+ - loginShell: not set
 
-TASK [client : Read the computer account in the directory] *********************
-ok: [client01]
+testing pam_acct_mgmt
+pam_acct_mgmt: Success
 
-TASK [client : The computer account is in the Postes OU] ***********************
-ok: [client01]
+PAM Environment:
+ - no env -
 
-TASK [client : Read a domain account] ******************************************
-ok: [client01]
+$ sssctl user-checks --action=acct adm-thomas.bernard
+user: adm-thomas.bernard
+action: acct
+service: system-auth
 
-TASK [client : Domain accounts resolve, with their service group] **************
-ok: [client01]
+SSSD nss user lookup result:
+ - user name: adm-thomas.bernard
+ - user id: 1798001118
+ - group id: 1798000513
+ - gecos: adm-thomas.bernard
+ - home directory: /home/adm-thomas.bernard
+ - shell: /bin/bash
 
-TASK [client : Try the logon rights of a work account and of an administration account] ***
-ok: [client01] => (item=camille.petit)
-ok: [client01] => (item=adm-thomas.bernard)
+SSSD InfoPipe user lookup result:
+ - name: adm-thomas.bernard
+ - uidNumber: 1798001118
+ - gidNumber: 1798000513
+ - gecos: adm-thomas.bernard
+ - homeDirectory: not set
+ - loginShell: not set
 
-TASK [client : Work accounts may log on, administration accounts may not (measure 7)] ***
-ok: [client01]
+testing pam_acct_mgmt
+pam_acct_mgmt: Permission denied
 
-TASK [client : Read the sudo group and the sudo rules for groups] **************
-ok: [client01]
+PAM Environment:
+ - no env -
+[OK] Work accounts may log on, administration accounts may not (measure 7)
 
-TASK [client : Only the local administration account is administrator (measure 1)] ***
-ok: [client01]
+--- [client] Read the sudo group and the sudo rules for groups ---
+$ getent group sudo; grep -rhs '^%' /etc/sudoers /etc/sudoers.d || true
+sudo:x:27:ubuntu
+%admin ALL=(ALL) ALL
+%sudo	ALL=(ALL:ALL) ALL
+[OK] Only the local administration account is administrator (measure 1)
 
-TASK [client : Read the firewall state] ****************************************
-ok: [client01]
+--- [client] Read the firewall state ---
+$ ufw status verbose
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
 
-TASK [client : The firewall refuses every incoming connection except SSH from ADMIN] ***
-ok: [client01]
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    10.50.10.0/24              # F21 SSH from ADMIN
+[OK] The firewall refuses every incoming connection except SSH from ADMIN
 
-TASK [client : Read the automatic update settings] *****************************
-ok: [client01]
+--- [client] Read the automatic update settings ---
+$ apt-config dump APT::Periodic
+APT::Periodic "";
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Download-Upgradeable-Packages "0";
+APT::Periodic::AutocleanInterval "0";
+APT::Periodic::Unattended-Upgrade "1";
+[OK] Security updates are installed automatically
 
-TASK [client : Security updates are installed automatically] *******************
-ok: [client01]
-
-PLAY RECAP *********************************************************************
-client01                   : ok=20   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
-
+========================================================================
+SUMMARY
+  client01         PASS  (10 checks, 9 assertions, 0 failed)
+========================================================================

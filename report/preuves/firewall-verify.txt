@@ -2,7 +2,7 @@
 PROOF : Check FW01
 Source: firewall.yml (--tags verify)
 Target: fw01
-Date  : 2026-12-22 16:57:34 UTC
+Date  : 2026-12-22 18:12:10 UTC
 ========================================================================
 
 --- [firewall] Read the WAN interface ---
@@ -11,7 +11,7 @@ $ ip -4 -d address show dev wan
     link/ether 02:50:00:00:00:00 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 68 maxmtu 65535 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 parentbus virtio parentdev virtio0 
     altname enx025000000000
     inet 192.168.206.166/24 metric 100 brd 192.168.206.255 scope global dynamic wan
-       valid_lft 2517sec preferred_lft 2517sec
+       valid_lft 2928sec preferred_lft 2928sec
 [OK] The WAN has an address of the nat network, and its MTU
 
 --- [firewall] Read the default route ---
@@ -69,23 +69,16 @@ table inet filter {
 	set sortie_admin {
 		type ipv4_addr
 		flags timeout
-		elements = { 4.163.8.144 timeout 1d expires 23h27m23s452ms,
-			     13.224.230.41 timeout 1d expires 23h59m36s132ms,
-			     13.224.230.60 timeout 1d expires 23h59m36s132ms,
-			     13.224.230.89 timeout 1d expires 23h59m36s132ms,
-			     13.224.230.121 timeout 1d expires 23h59m36s132ms,
-			     20.208.89.80 timeout 1d expires 23h52m34s844ms,
-			     20.208.91.0 timeout 1d expires 23h32m27s456ms,
-			     20.250.119.67 timeout 1d expires 23h12m8s452ms,
-			     74.161.57.176 timeout 1d expires 23h17m13s460ms,
-			     74.161.79.192 timeout 1d expires 23h37m31s944ms,
-			     140.82.121.3 timeout 1d expires 23h57m35s772ms,
-			     140.82.121.4 timeout 1d expires 23h59m36s132ms,
-			     151.101.2.132 timeout 1d expires 23h59m36s132ms,
-			     151.101.66.132 timeout 1d expires 23h59m36s132ms,
-			     151.101.130.132 timeout 1d expires 23h59m36s132ms,
-			     151.101.194.132 timeout 1d expires 23h59m36s132ms,
-			     199.232.170.132 timeout 1d expires 23h59m36s132ms }
+		elements = { 13.224.230.41 timeout 1d expires 23h59m40s60ms,
+			     13.224.230.60 timeout 1d expires 23h59m40s60ms,
+			     13.224.230.89 timeout 1d expires 23h59m40s60ms,
+			     13.224.230.121 timeout 1d expires 23h59m40s60ms,
+			     140.82.121.3 timeout 1d expires 23h59m40s60ms,
+			     151.101.2.132 timeout 1d expires 23h59m40s60ms,
+			     151.101.66.132 timeout 1d expires 23h59m40s60ms,
+			     151.101.130.132 timeout 1d expires 23h59m40s60ms,
+			     151.101.194.132 timeout 1d expires 23h59m40s60ms,
+			     199.232.170.132 timeout 1d expires 23h59m40s60ms }
 	}
 
 	chain input {
@@ -147,36 +140,29 @@ table inet filter {
 	set sortie_admin {
 		type ipv4_addr
 		flags timeout
-		elements = { 4.163.8.144 timeout 1d expires 23h27m22s864ms,
-			     13.224.230.41 timeout 1d expires 23h59m35s544ms,
-			     13.224.230.60 timeout 1d expires 23h59m35s544ms,
-			     13.224.230.89 timeout 1d expires 23h59m35s544ms,
-			     13.224.230.121 timeout 1d expires 23h59m35s544ms,
-			     20.208.89.80 timeout 1d expires 23h52m34s256ms,
-			     20.208.91.0 timeout 1d expires 23h32m26s868ms,
-			     20.250.119.67 timeout 1d expires 23h12m7s864ms,
-			     74.161.57.176 timeout 1d expires 23h17m12s872ms,
-			     74.161.79.192 timeout 1d expires 23h37m31s356ms,
-			     140.82.121.3 timeout 1d expires 23h57m35s184ms,
-			     140.82.121.4 timeout 1d expires 23h59m35s544ms,
-			     151.101.2.132 timeout 1d expires 23h59m35s544ms,
-			     151.101.66.132 timeout 1d expires 23h59m35s544ms,
-			     151.101.130.132 timeout 1d expires 23h59m35s544ms,
-			     151.101.194.132 timeout 1d expires 23h59m35s544ms,
-			     199.232.170.132 timeout 1d expires 23h59m35s544ms }
+		elements = { 13.224.230.41 timeout 1d expires 23h59m39s520ms,
+			     13.224.230.60 timeout 1d expires 23h59m39s520ms,
+			     13.224.230.89 timeout 1d expires 23h59m39s520ms,
+			     13.224.230.121 timeout 1d expires 23h59m39s520ms,
+			     140.82.121.3 timeout 1d expires 23h59m39s520ms,
+			     151.101.2.132 timeout 1d expires 23h59m39s520ms,
+			     151.101.66.132 timeout 1d expires 23h59m39s520ms,
+			     151.101.130.132 timeout 1d expires 23h59m39s520ms,
+			     151.101.194.132 timeout 1d expires 23h59m39s520ms,
+			     199.232.170.132 timeout 1d expires 23h59m39s520ms }
 	}
 }
 [OK] The set sortie_admin holds the resolved addresses
 
 --- [firewall] Read the DHCP server configuration ---
 $ runuser -u _kea -- kea-dhcp4 -t /etc/kea/kea-dhcp4.conf
-2026-12-22 16:57:43.208 INFO  [kea-dhcp4.hosts/27420.140529291036608] HOSTS_BACKENDS_REGISTERED the following host backend types are available: mysql postgresql 
-2026-12-22 16:57:43.208 WARN  [kea-dhcp4.dhcpsrv/27420.140529291036608] DHCPSRV_MT_DISABLED_QUEUE_CONTROL disabling dhcp queue control when multi-threading is enabled.
-2026-12-22 16:57:43.208 WARN  [kea-dhcp4.dhcp4/27420.140529291036608] DHCP4_RESERVATIONS_LOOKUP_FIRST_ENABLED Multi-threading is enabled and host reservations lookup is always performed first.
-2026-12-22 16:57:43.208 INFO  [kea-dhcp4.dhcpsrv/27420.140529291036608] DHCPSRV_CFGMGR_NEW_SUBNET4 a new subnet has been added to configuration: 10.50.30.0/24 with params: valid-lifetime=86400
-2026-12-22 16:57:43.209 INFO  [kea-dhcp4.dhcpsrv/27420.140529291036608] DHCPSRV_CFGMGR_SOCKET_TYPE_SELECT using socket type raw
-2026-12-22 16:57:43.209 INFO  [kea-dhcp4.dhcpsrv/27420.140529291036608] DHCPSRV_CFGMGR_ADD_IFACE listening on interface postes
-2026-12-22 16:57:43.209 INFO  [kea-dhcp4.dhcpsrv/27420.140529291036608] DHCPSRV_CFGMGR_SOCKET_TYPE_DEFAULT "dhcp-socket-type" not specified , using default socket type raw
+2026-12-22 18:12:17.114 INFO  [kea-dhcp4.hosts/35834.139682857514944] HOSTS_BACKENDS_REGISTERED the following host backend types are available: mysql postgresql 
+2026-12-22 18:12:17.114 WARN  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_MT_DISABLED_QUEUE_CONTROL disabling dhcp queue control when multi-threading is enabled.
+2026-12-22 18:12:17.114 WARN  [kea-dhcp4.dhcp4/35834.139682857514944] DHCP4_RESERVATIONS_LOOKUP_FIRST_ENABLED Multi-threading is enabled and host reservations lookup is always performed first.
+2026-12-22 18:12:17.114 INFO  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_CFGMGR_NEW_SUBNET4 a new subnet has been added to configuration: 10.50.30.0/24 with params: valid-lifetime=86400
+2026-12-22 18:12:17.115 INFO  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_CFGMGR_SOCKET_TYPE_SELECT using socket type raw
+2026-12-22 18:12:17.115 INFO  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_CFGMGR_ADD_IFACE listening on interface postes
+2026-12-22 18:12:17.115 INFO  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_CFGMGR_SOCKET_TYPE_DEFAULT "dhcp-socket-type" not specified , using default socket type raw
 
 --- [firewall] Read the DHCP server configuration file ---
 [file] /etc/kea/kea-dhcp4.conf
