@@ -1,3 +1,9 @@
+## [1.16.1](https://github.com/dvxam/vinoveritas/compare/v1.16.0...v1.16.1) (2026-12-22)
+
+### Bug Fixes
+
+* **client:** close home directories to the other users of the workstation ([#36](https://github.com/dvxam/vinoveritas/issues/36)) ([c5a88fa](https://github.com/dvxam/vinoveritas/commit/c5a88faa10bfebdba0ce2b8952b481c5a0ff5fbb))
+
 ## [1.16.0](https://github.com/dvxam/vinoveritas/compare/v1.15.0...v1.16.0) (2026-12-22)
 
 ### Features
