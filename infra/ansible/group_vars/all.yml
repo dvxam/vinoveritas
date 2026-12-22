@@ -69,6 +69,14 @@ wazuh_syslog_port: 514
 wazuh_admin_password_file: "{{ inventory_dir }}/secrets/wazuh-admin-password"
 wazuh_enrollment_password_file: "{{ inventory_dir }}/secrets/wazuh-enrollment-password"
 
+# --- Backups (restic): exports of DC01 and FS01, repository of step 10 --------------
+# Domain account that reads the hidden share of both machines, from BACKUP01 only (F15)
+backup_smb_user: svc-backup
+backup_smb_share: Sauvegarde$
+backup_smb_password_file: "{{ inventory_dir }}/secrets/backup-smb-password"
+# Without this key, the backups cannot be read
+backup_restic_password_file: "{{ inventory_dir }}/secrets/backup-restic-password"
+
 # --- Domain: services, accounts, shares (Mission 4, Mission 5) ----------------------
 # One OU and one global group GG_<service> per service
 ad_services: [Direction, RH, Comptabilite, Informatique, Commercial, Logistique]

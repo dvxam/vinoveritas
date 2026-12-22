@@ -15,6 +15,7 @@ ldap_id_mapping = True
 default_shell = /bin/bash
 use_fully_qualified_names = False
 fallback_homedir = /home/%u
-# Every domain account may log on, except the members of these groups
+# Every domain account may log on, except these
 access_provider = simple
 simple_deny_groups = {{ client_deny_groups | join(', ') }}
+simple_deny_users = {{ client_deny_users | join(', ') }}

@@ -1,0 +1,18 @@
+restic_backup_device: /dev/vdb
+restic_backup_mount: /srv/restic
+restic_backup_repository: "{{ restic_backup_mount }}/repo"
+restic_backup_sources_dir: /mnt/sources
+
+# After the archive that DC01 makes of its directory at 02:00
+restic_backup_time: "03:00:00"
+
+# A supplier RIB changed by fraud may be noticed months later (R12): hence the monthly snapshots
+restic_backup_keep: { daily: 7, weekly: 4, monthly: 12 }
+
+# Read each night to detect a damaged disk; the whole repository is read in about 10 nights
+restic_backup_check_subset: 10%
+
+# name: host of the snapshots in the repository
+restic_backup_sources:
+  - { name: fs01, ip: "{{ ips.fs01 }}" }
+  - { name: dc01, ip: "{{ ips.dc01 }}" }

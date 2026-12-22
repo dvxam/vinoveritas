@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Backup of FS01 and DC01 into the restic repository (measures 3 and 11)
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor={{ restic_backup_mount }}
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/restic-backup

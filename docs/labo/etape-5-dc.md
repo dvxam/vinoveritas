@@ -58,19 +58,19 @@ mise run dc:backup-proof   # Nouvelle sauvegarde, restauration à part et preuve
 
 La restauration se fait dans un dossier temporaire de `DC01`, supprimé à la fin, sans toucher au domaine en service. Elle vérifie le contenu de l'archive, sans démarrer de second contrôleur : après un vrai sinistre, il faut recréer `DC01`, puis restaurer l'archive avec `samba-tool domain backup restore`.
 
-!!! warning "Archives encore sur DC01"
-    Elles ne sont pas chiffrées et ne quittent pas la machine : leur copie sur `BACKUP01` est à venir.
+!!! note "Copie sur BACKUP01"
+    Sur `DC01`, les archives ne sont pas chiffrées. `BACKUP01` vient les chercher une heure plus tard et les garde dans son dépôt chiffré ([étape 10](etape-10-backup.md)).
 
 ### Ce qui est vérifié automatiquement
 
 `mise run verify dc` (et `mise run proof dc`, enregistrée en [Annexe B](../rapport/annexe-b.md)) contrôle en lecture seule :
 
 - l'état de contrôleur de domaine et la résolution DNS (noms du domaine et noms Internet) ;
-- la présence de toutes les unités d'organisation (services, administrateurs, groupes, postes) ;
+- la présence de toutes les unités d'organisation (services, administrateurs, groupes, postes, comptes de service) ;
 - l'existence de tous les comptes nominatifs et leur appartenance exacte aux groupes ;
 - le contenu strict de `Domain Admins` (uniquement `Administrator` et les comptes `adm-*`) ;
 - les enregistrements DNS fixes des machines hors domaine (`FW01`, `OVS`, `ADMIN01`, `SIEM01`, `SUPERVISION01`, `BACKUP01`) ;
-- la planification de la sauvegarde et l'intégrité de la dernière archive.
+- la planification de la sauvegarde, l'intégrité de la dernière archive et son partage réservé à `BACKUP01`.
 
 ---
 
@@ -98,14 +98,14 @@ La restauration se fait dans un dossier temporaire de `DC01`, supprimé à la fi
     - **`debian_base`** : réglages communs aux serveurs Debian (APT en HTTPS car F10 n'ouvre que 443, SSH par clé, mises à jour automatiques de sécurité, pare-feu local).
     - **`samba_dc`** : provisionne `VINOVERITAS.LOCAL` (NetBIOS `VINOVERITAS`) avec `samba-tool domain provision`, configure le DNS interne Samba avec `FW01` en redirecteur (F9), et synchronise l'heure via `chrony` (source `FW01`, F9) avec signature NTP pour Kerberos (tolérance maximale : 5 minutes).
     - **`ad_directory`** (alimenté par `infra/ansible/group_vars/all.yml`) :
-      - crée une OU par service sous `Utilisateurs`, plus `Administrateurs`, `Groupes` et `Postes` ;
+      - crée une OU par service sous `Utilisateurs`, plus `Administrateurs`, `Groupes`, `Postes` et `Services` ;
       - crée chaque compte nominatif (`ad_users`) dans son OU et son groupe `GG_<service>`, avec changement de mot de passe forcé au premier login ;
       - crée un compte `adm-<login>` membre de `Domain Admins` pour chaque informaticien marqué `admin: true` ;
       - crée les groupes `DL_<partage>_RW` et `DL_<partage>_RO` à partir de la matrice `shares` ;
       - applique la politique de mots de passe (12 caractères min., complexité, historique 12, verrouillage après 5 échecs / 15 min, expiration 42 jours) ;
       - active l'audit JSON des authentifications (`auth_json_audit`) et des changements d'annuaire (`dsdb_json_audit`), avec rotation `logrotate`, pour la collecte par `SIEM01` (étape 9) ;
       - publie les enregistrements DNS fixes des machines hors domaine (`fw01`, `ovs`, `admin01`, `siem01`, `supervision01`, `backup01`).
-    - **`samba_backup`** : minuterie systemd lançant `samba-tool domain backup offline`, somme SHA-256 par archive, archives de plus de 7 jours supprimées sauf la dernière.
+    - **`samba_backup`** : minuterie systemd lançant `samba-tool domain backup offline`, somme SHA-256 par archive, archives de plus de 7 jours supprimées sauf la dernière. Crée aussi le compte `svc-backup` et le partage `Sauvegarde$`, lu par `BACKUP01` (F15).
 
 ??? note "Code source et correspondance dans le rapport"
     - Dossier IaC : `infra/5-dc/` (`tofu/dc.tf`, `ansible/dc.yml`, rôle `samba_backup`)

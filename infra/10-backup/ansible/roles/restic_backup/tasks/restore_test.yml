@@ -1,0 +1,148 @@
+# Restore drill: a witness file is saved, deleted on FS01, then restored from BACKUP01 and put
+# back in its share. The latest snapshots of FS01 and DC01 are also restored in full, apart.
+
+- name: Run the restore drill, then clean up
+  vars:
+    restore_dir: "{{ restic_backup_mount }}/restore-test"
+    witness: test-restauration-restic.txt
+    witness_fs01: "/srv/partages/Commun/{{ witness }}"
+    witness_restored: "{{ restore_dir }}/fs01{{ restic_backup_sources_dir }}/fs01/Commun/{{ witness }}"
+  block:
+    - name: Start from an empty restore directory
+      ansible.builtin.file:
+        path: "{{ restore_dir }}"
+        state: absent
+      changed_when: false
+      no_log: true
+
+    - name: Create the witness file in the share Commun of FS01
+      ansible.builtin.shell: |
+        set -euo pipefail
+        { date -u; head -c 32 /dev/urandom | base64; } > {{ witness_fs01 }}
+        sha256sum < {{ witness_fs01 }}
+      args:
+        executable: /bin/bash
+      delegate_to: fs01
+      register: restic_restore_before
+      changed_when: false
+
+    - name: Back up FS01 and DC01
+      ansible.builtin.command: systemctl start restic-backup.service
+      changed_when: false
+
+    - name: Lose the witness file on FS01
+      ansible.builtin.command: rm -v {{ witness_fs01 }}
+      delegate_to: fs01
+      changed_when: false
+
+    - name: Restore the latest snapshot of each source, apart, and check every file read back
+      ansible.builtin.command:
+        argv: [/usr/local/sbin/restic-repo, restore, latest, --host, "{{ item.name }}", --target, "{{ restore_dir }}/{{ item.name }}", --verify]
+      loop: "{{ restic_backup_sources }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: restic_restore_run
+      changed_when: false
+
+    - name: Look at the restored shares and at the witness file
+      ansible.builtin.shell: |
+        set -euo pipefail
+        ls -1 {{ restore_dir }}/fs01{{ restic_backup_sources_dir }}/fs01
+        sha256sum < {{ witness_restored }}
+      args:
+        executable: /bin/bash
+      register: restic_restore_files
+      changed_when: false
+
+    - name: Every share is restored and the witness file is identical (measures 3 and 11)
+      ansible.builtin.assert:
+        that:
+          - shares | map(attribute='name') | difference(restic_restore_files.stdout_lines) | length == 0
+          - restic_restore_before.stdout_lines[0] in restic_restore_files.stdout_lines
+        fail_msg: "{{ restic_restore_files.stdout }}"
+        quiet: true
+
+    - name: Check the restored archive of the directory against its checksum
+      ansible.builtin.shell: |
+        set -euo pipefail
+        cd {{ restore_dir }}/dc01{{ restic_backup_sources_dir }}/dc01
+        latest=$(ls -1t samba-backup-*.tar.bz2 | head -n 1)
+        sha256sum -c "${latest}.sha256"
+      args:
+        executable: /bin/bash
+      register: restic_restore_dc
+      changed_when: false
+
+    - name: The archive of the directory survives the loss of DC01 (measure 9)
+      ansible.builtin.assert:
+        that: "': OK' in restic_restore_dc.stdout"
+        fail_msg: "{{ restic_restore_dc.stdout }}"
+        quiet: true
+
+    # BACKUP01 cannot write to FS01: the file goes back through the administration
+    - name: Read the restored file
+      ansible.builtin.slurp:
+        src: "{{ witness_restored }}"
+      register: restic_restore_witness
+      no_log: true
+
+    # Written in place, so that it takes the default ACL of the share
+    - name: Put the file back in its share
+      ansible.builtin.shell: |
+        set -euo pipefail
+        base64 -d > {{ witness_fs01 }}
+        sha256sum < {{ witness_fs01 }}
+        getfacl --omit-header --absolute-names {{ witness_fs01 }}
+      args:
+        executable: /bin/bash
+        stdin: "{{ restic_restore_witness.content }}"
+      delegate_to: fs01
+      register: restic_restore_back
+      changed_when: false
+
+    - name: The file is back on FS01, with the access rights of its share (measure 3)
+      ansible.builtin.assert:
+        that:
+          - restic_restore_back.stdout_lines[0] == restic_restore_before.stdout_lines[0]
+          - "'group:dl_commun_rw:' in restic_restore_back.stdout"
+        fail_msg: "{{ restic_restore_back.stdout }}"
+        quiet: true
+
+    - name: Try to write to FS01 with the backup account
+      ansible.builtin.shell: |
+        dir=$(mktemp -d)
+        mount -t cifs '//{{ ips.fs01 }}/{{ backup_smb_share }}' "$dir" \
+          -o rw,vers=3.1.1,seal,sec=ntlmssp,credentials=/etc/restic/smb-credentials || exit 3
+        touch "$dir/Commun/essai-ecriture"
+        status=$?
+        umount "$dir"
+        rmdir "$dir"
+        exit "$status"
+      args:
+        executable: /bin/bash
+      register: restic_restore_write
+      changed_when: false
+      failed_when: false
+
+    # 3 would only mean that the share could not be mounted
+    - name: The backup account cannot change the shares (measure 3)
+      ansible.builtin.assert:
+        that: restic_restore_write.rc == 1
+        fail_msg: "rc={{ restic_restore_write.rc }} {{ restic_restore_write.stderr }}"
+        quiet: true
+
+  always:
+    - name: Remove the restored files
+      ansible.builtin.file:
+        path: "{{ restore_dir }}"
+        state: absent
+      changed_when: false
+      no_log: true
+
+    - name: Remove the witness file from FS01
+      ansible.builtin.file:
+        path: "{{ witness_fs01 }}"
+        state: absent
+      delegate_to: fs01
+      changed_when: false
+      no_log: true

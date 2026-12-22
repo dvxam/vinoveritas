@@ -1,0 +1,45 @@
+# BACKUP01 is only reachable while the temporary rule F22 is open: mise run up backup opens and
+# closes it, otherwise mise run firewall:open-f22 first
+- name: Configure BACKUP01
+  hosts: backup01
+  become: true
+  gather_facts: false
+  pre_tasks:
+    # Right after tofu apply, cloud-init is still creating the SSH keys and the account
+    - name: Wait for BACKUP01 to accept SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Gather facts
+      ansible.builtin.setup:
+  roles:
+    - debian_base
+    - restic_backup
+
+# Second play: handlers (sshd, nftables) have run
+- name: Check BACKUP01
+  hosts: backup01
+  become: true # the repository and its key are readable by root only
+  tags: [verify]
+  tasks:
+    - name: Check the base of BACKUP01
+      ansible.builtin.include_role:
+        name: debian_base
+        tasks_from: verify
+
+    - name: Check the backups
+      ansible.builtin.include_role:
+        name: restic_backup
+        tasks_from: verify
+
+# Optional restore drill (mise run backup:restore-proof, measures 3, 11 and 13)
+- name: Lose a file on FS01, then restore it from BACKUP01
+  hosts: backup01
+  become: true
+  gather_facts: false
+  tags: [never, restore-test]
+  tasks:
+    - name: Run the restore drill
+      ansible.builtin.include_role:
+        name: restic_backup
+        tasks_from: restore_test

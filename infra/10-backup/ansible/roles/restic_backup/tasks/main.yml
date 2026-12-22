@@ -1,0 +1,146 @@
+# BACKUP01 fetches the shares of FS01 and the directory archives of DC01 over SMB (F15), read-only,
+# into an encrypted restic repository (measures 3, 11 and 13). No other machine can reach it.
+
+- name: Create the missing secrets on the control host
+  ansible.builtin.include_role:
+    name: ad_passwords
+  vars:
+    ad_passwords_files: ["{{ backup_smb_password_file }}", "{{ backup_restic_password_file }}"]
+
+- name: Install restic and the SMB client
+  ansible.builtin.apt:
+    name: [restic, cifs-utils, netcat-openbsd]
+    update_cache: true
+    cache_valid_time: 3600
+
+# --- Disk of the repository ---------------------------------------------------------
+- name: Read the filesystem of the data disk
+  ansible.builtin.command: blkid -p -o value -s TYPE {{ restic_backup_device }}
+  register: restic_backup_fstype
+  changed_when: false
+  failed_when: restic_backup_fstype.rc not in [0, 2] # 2: blank disk
+  check_mode: false
+
+- name: Create an ext4 filesystem on a blank data disk
+  ansible.builtin.command: mkfs.ext4 -L restic {{ restic_backup_device }}
+  when: restic_backup_fstype.rc == 2
+  changed_when: true
+
+- name: Create the mount point of the repository
+  ansible.builtin.file:
+    path: "{{ restic_backup_mount }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Mount the data disk at boot
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    regexp: '\s{{ restic_backup_mount | regex_escape }}\s'
+    line: "LABEL=restic {{ restic_backup_mount }} ext4 defaults,nodev,nosuid,noexec,nofail 0 2"
+  register: restic_backup_fstab
+
+- name: Read the current mount
+  ansible.builtin.command: findmnt -n -o SOURCE {{ restic_backup_mount }}
+  register: restic_backup_mounted
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Mount the data disk
+  ansible.builtin.command: mount {{ restic_backup_mount }}
+  when: restic_backup_mounted.rc != 0
+  changed_when: true
+
+# The mount point above belongs to the system disk; this one is the root of the data disk
+- name: Close the data disk to everyone but root
+  ansible.builtin.file:
+    path: "{{ restic_backup_mount }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+# --- Secrets ------------------------------------------------------------------------
+- name: Create the configuration directory
+  ansible.builtin.file:
+    path: /etc/restic
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Write the SMB credentials of the backup account
+  ansible.builtin.copy:
+    dest: /etc/restic/smb-credentials
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      username={{ backup_smb_user }}
+      password={{ lookup('ansible.builtin.file', backup_smb_password_file) }}
+      domain={{ lab_netbios }}
+  no_log: true
+
+# force: false: were the local secret lost and generated again, the new one would not open the
+# existing repository
+- name: Write the key of the repository (once)
+  ansible.builtin.copy:
+    dest: /etc/restic/password
+    owner: root
+    group: root
+    mode: "0600"
+    force: false
+    content: "{{ lookup('ansible.builtin.file', backup_restic_password_file) }}"
+  no_log: true
+
+# --- Repository and nightly backup --------------------------------------------------
+- name: Install the backup scripts
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/usr/local/sbin/{{ item }}"
+    owner: root
+    group: root
+    mode: "0750"
+  loop:
+    - restic-repo
+    - restic-backup
+
+- name: Create the encrypted repository (once)
+  ansible.builtin.command:
+    cmd: /usr/local/sbin/restic-repo init
+    creates: "{{ restic_backup_repository }}/config"
+
+- name: Install the systemd service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - restic-backup.service
+    - restic-backup.timer
+  register: restic_backup_units
+
+- name: Enable and start the nightly timer
+  ansible.builtin.systemd_service:
+    name: restic-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ restic_backup_units is changed or restic_backup_fstab is changed }}"
+
+- name: List the snapshots
+  ansible.builtin.command: /usr/local/sbin/restic-repo snapshots --json
+  register: restic_backup_snapshots
+  changed_when: false
+  check_mode: false
+
+# Through systemd, which waits for the end and never runs two backups at once
+- name: Run the first backup
+  ansible.builtin.command: systemctl start restic-backup.service
+  when: >-
+    restic_backup_sources | map(attribute='name')
+    | difference(restic_backup_snapshots.stdout | from_json | map(attribute='hostname')) | length > 0
+  changed_when: true

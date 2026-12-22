@@ -3,10 +3,11 @@
 set -eu
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-STEPS="host network firewall admin dc files client supervision siem"
+STEPS="host network firewall admin dc files client supervision siem backup"
 
 resolve_step() {
   step_limit=""
+  step_rule="" # temporary rule of FW01 needed to reach the machine
   case "$1" in
     host)        step_dir="1-host";        step_playbook="host.yml" ;;
     network)     step_dir="2-network";     step_playbook="network.yml" ;;
@@ -14,9 +15,10 @@ resolve_step() {
     admin)       step_dir="4-admin";       step_playbook="admin.yml" ;;
     dc)          step_dir="5-dc";          step_playbook="dc.yml" ;;
     files)       step_dir="6-files";       step_playbook="files.yml" ;;
-    client)      step_dir="7-client";      step_playbook="client.yml" ;;
+    client)      step_dir="7-client";      step_playbook="client.yml"; step_rule="F21" ;;
     supervision) step_dir="8-supervision"; step_playbook="supervision.yml"; step_limit="!client01" ;;
     siem)        step_dir="9-siem";        step_playbook="siem.yml";        step_limit="!client01" ;;
+    backup)      step_dir="10-backup";     step_playbook="backup.yml"; step_rule="F22" ;;
     *)
       echo "Unknown step: '$1'. Expected one of: $STEPS" >&2
       exit 2
@@ -103,24 +105,24 @@ cmd_up() {
   step=$1
   resolve_step "$step"
 
-  if [ "$step" = "client" ]; then
-    # CLIENT01 is reached through the temporary rule F21, always closed again afterward.
-    f21_open=0
-    close_f21() {
-      if [ "$f21_open" -eq 1 ]; then
-        f21_open=0
+  if [ -n "$step_rule" ]; then
+    # CLIENT01 (F21) and BACKUP01 (F22): the rule is always closed again afterward.
+    rule_open=0
+    close_rule() {
+      if [ "$rule_open" -eq 1 ]; then
+        rule_open=0
         fw_rules || true
       fi
     }
-    trap 'close_f21' EXIT
-    trap 'close_f21; exit 130' INT
-    trap 'close_f21; exit 143' TERM
+    trap 'close_rule' EXIT
+    trap 'close_rule; exit 130' INT
+    trap 'close_rule; exit 143' TERM
 
-    fw_rules -e '{"firewall_enable": ["F21"]}'
-    f21_open=1
+    fw_rules -e '{"firewall_enable": ["'"$step_rule"'"]}'
+    rule_open=1
     status=0
     (cmd_apply "$step" && cmd_ansible "$step" && cmd_proof "$step") || status=$?
-    close_f21
+    close_rule
     trap - EXIT INT TERM
     return "$status"
   fi
