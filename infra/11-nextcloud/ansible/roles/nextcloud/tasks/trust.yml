@@ -1,0 +1,32 @@
+# The DMZ does not use the domain DNS: the name of the certificate comes from /etc/hosts
+- name: Stop cloud-init from managing /etc/hosts
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud.cfg.d/99-etc-hosts.cfg
+    mode: "0644"
+    content: |
+      manage_etc_hosts: false
+
+- name: Give the address of DC01
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^{{ ips.dc01 | regex_escape }}\s'
+    line: "{{ ips.dc01 }} dc01.{{ lab_domain }}"
+
+- name: Read the certificate authority of the domain controller
+  ansible.builtin.slurp:
+    src: /var/lib/samba/private/tls/ca.pem
+  delegate_to: dc01
+  register: nextcloud_dc_ca
+
+- name: Trust it for LDAPS
+  ansible.builtin.copy:
+    dest: /usr/local/share/ca-certificates/dc01.crt
+    content: "{{ nextcloud_dc_ca.content | b64decode }}"
+    mode: "0644"
+  register: nextcloud_ca
+  notify: Restart apache
+
+- name: Rebuild the list of trusted authorities
+  ansible.builtin.command: update-ca-certificates
+  when: nextcloud_ca is changed
+  changed_when: true

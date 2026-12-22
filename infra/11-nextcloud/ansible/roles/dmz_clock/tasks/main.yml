@@ -1,0 +1,21 @@
+# The time comes from FW01 (F35): TOTP codes are refused when the clock drifts
+
+- name: Install chrony
+  ansible.builtin.apt:
+    name: chrony
+    cache_valid_time: 3600
+
+- name: Drop the Debian NTP pool (unreachable from the DMZ)
+  ansible.builtin.lineinfile:
+    path: /etc/chrony/chrony.conf
+    regexp: '^pool '
+    state: absent
+  notify: Restart chrony
+
+- name: Take the time from FW01
+  ansible.builtin.copy:
+    dest: /etc/chrony/conf.d/fw01.conf
+    mode: "0644"
+    content: |
+      server {{ zones.dmz.gateway }} iburst
+  notify: Restart chrony

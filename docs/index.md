@@ -9,7 +9,7 @@
 | Un compte partagé par toute la Comptabilité | Un **compte nominatif** par collaborateur, avec un mot de passe individuel |
 | Tous les utilisateurs administrateurs de leur poste | Droits d'administration **retirés des postes** et réservés à une machine dédiée (`ADMIN01`) |
 | Un NAS ouvert à tous, salaires et tarifs compris | **Un dossier par service** sur `FS01`, chiffré en transit, invisible pour qui n'y a pas droit |
-| Réseau plat et pannes découvertes trop tard | **4 zones isolées** derrière un pare-feu (`FW01`) et une **supervision 24/7** (`SUPERVISION01`) |
+| Réseau plat et pannes découvertes trop tard | **5 zones isolées** derrière un pare-feu (`FW01`) et une **supervision 24/7** (`SUPERVISION01`) |
 
 <div class="vv-report-banner" markdown="1">
 **Selon ce que vous cherchez**
@@ -52,7 +52,7 @@ Six services travaillent ensemble : **Direction**, **RH**, **Comptabilité**, **
 
     ---
 
-    Les 4 zones de sécurité, le rôle de chaque machine, le plan d'adressage et le fonctionnement de la maquette cloud.
+    Les 5 zones de sécurité, le rôle de chaque machine, le plan d'adressage et le fonctionnement de la maquette cloud.
 
     [Explorer l'architecture →](architecture.md)
 
@@ -76,7 +76,7 @@ Six services travaillent ensemble : **Direction**, **RH**, **Comptabilité**, **
 
     ---
 
-    Les commandes du quotidien et la référence complète des 38 tâches pour piloter le labo, le rapport et la documentation.
+    Les commandes du quotidien et la référence complète des 40 tâches pour piloter le labo, le rapport et la documentation.
 
     [Consulter les commandes →](commandes.md)
 
@@ -96,7 +96,7 @@ Prérequis sur Mac : [mise](https://mise.jdx.dev), le [SDK gcloud](https://cloud
 
 ```bash
 mise install          # Installe opentofu, uv, ansible-core, typst et pandoc
-mise run lab:up       # Déploie les étapes 1 à 10 dans l'ordre et génère les preuves
+mise run lab:up       # Déploie les étapes 1 à 11 dans l'ordre et génère les preuves
 mise run report:pdf   # Compile le rapport PDF (report/build/rapport.pdf)
 mise run docs:serve   # Prévisualise cette documentation en local
 ```
@@ -129,7 +129,8 @@ mise run docs:serve   # Prévisualise cette documentation en local
       8-supervision/             Étape 8 : SUPERVISION01, serveur Zabbix et agents
       9-siem/                    Étape 9 : SIEM01, serveur Wazuh, agents et règles de détection
       10-backup/                 Étape 10 : BACKUP01, sauvegardes restic chiffrées
+      11-nextcloud/              Étape 11 : PORTAIL01 et NEXTCLOUD01, accès externe en DMZ
       tests/                     Recette transverse (flux, annuaire, partages)
     docs/                        Sources Markdown de cette documentation (MkDocs Material)
-    mise.toml                    Versions des outils et 38 tâches de pilotage
+    mise.toml                    Versions des outils et 40 tâches de pilotage
     ```

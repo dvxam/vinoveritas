@@ -101,12 +101,17 @@
       - "'log prefix \"fw01 drop forward: \"' in firewall_ruleset.stdout"
     quiet: true
 
-- name: The zones go out through wan with NAT, without port forwarding
+- name: The zones go out through wan with NAT, and only the portal is forwarded (F30)
   ansible.builtin.assert:
     that:
       - ('oifname "' ~ fw01_wan ~ '" masquerade') in firewall_ruleset.stdout
-      - "'dnat' not in firewall_ruleset.stdout"
+      - firewall_ruleset.stdout | regex_findall('dnat to \S+') | sort == firewall_expected_dnat | sort
+    fail_msg: "{{ firewall_ruleset.stdout | regex_findall('.*(?:dnat|masquerade).*') }}"
     quiet: true
+  vars:
+    firewall_expected_dnat: >-
+      {{ firewall_port_forwards | map(attribute='to') | zip(firewall_port_forwards | map(attribute='port'))
+         | map('join', ':') | map('regex_replace', '^', 'dnat to ') | list }}
 
 - name: Read the set sortie_admin
   ansible.builtin.command: nft list set inet filter sortie_admin

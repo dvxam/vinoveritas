@@ -1,0 +1,4 @@
+# Local firewall: FW01 never sees the traffic inside the DMZ, so F31 is enforced here
+debian_base_allowed:
+  - name: F31 HTTPS from the portal
+    match: ip saddr {{ ips.portail01 }} tcp dport 443

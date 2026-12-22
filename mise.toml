@@ -13,10 +13,10 @@ CLOUDSDK_COMPUTE_ZONE = "europe-west9-a"
 # Silence cryptography's DSA deprecation warning triggered by ansible-core's ssh_agent import
 PYTHONWARNINGS = "ignore:DSA is deprecated"
 
-# --- Lab steps (host, network, firewall, admin, dc, files, client, supervision, siem, backup) ---
+# --- Lab steps (host, network, firewall, admin, dc, files, client, supervision, siem, backup, nextcloud) ---
 
 [tasks.plan]
-description = "OpenTofu plan for a step (host|network|firewall|admin|dc|files|client|supervision|siem|backup)"
+description = "OpenTofu plan for a step (host|network|firewall|admin|dc|files|client|supervision|siem|backup|nextcloud)"
 run = "infra/bin/lab plan"
 
 [tasks.apply]
@@ -170,6 +170,27 @@ run = [
   "infra/bin/lab-ssh -N -L 8444:10.50.20.30:443 -o ExitOnForwardFailure=yes ovs",
 ]
 
+# From the host, on the nat network: the same side of FW01 as Internet. The WAN address comes
+# from DHCP, hence the lease. FW01 then forwards to the portal (F30), as for a real visitor.
+[tasks."nextcloud:web"]
+description = "Tunnel to Nextcloud from outside FW01: https://localhost:8445 (Ctrl-C to close)"
+run = '''
+wan=$(infra/bin/lab-ssh lab-vm-host "virsh -c qemu:///system net-dhcp-leases nat" | awk '$6 == "fw01" { split($5, a, "/"); print a[1]; exit }')
+[ -n "$wan" ] || { echo "No DHCP lease found for fw01 on network nat" >&2; exit 1; }
+echo 'Tunnel open: https://localhost:8445 (Ctrl-C to close)'
+infra/bin/lab-ssh -N -L "8445:$wan:443" -o ExitOnForwardFailure=yes lab-vm-host
+'''
+
+# The phone then opens the same https://localhost:8445 as the Mac. Lost when the emulator restarts.
+[tasks."nextcloud:android"]
+description = "Give the Android emulator (or a USB phone) access to the tunnel of nextcloud:web"
+run = '''
+adb=$(command -v adb || echo "$HOME/Library/Android/sdk/platform-tools/adb")
+[ -x "$adb" ] || { echo "adb not found: install Android Studio first" >&2; exit 1; }
+"$adb" reverse tcp:8445 tcp:8445
+echo 'In the Nextcloud app, server address: https://localhost:8445'
+'''
+
 # --- Global lab orchestration, tests and lifecycle ---------------------------------
 
 [tasks."lab:up"]
@@ -187,6 +208,7 @@ run = [
   "infra/bin/lab up siem",
   { task = "siem:client" },
   "infra/bin/lab up backup",
+  "infra/bin/lab up nextcloud",
 ]
 
 [tasks."lab:proof"]
@@ -200,6 +222,7 @@ run = [
   "infra/bin/lab proof files",
   "infra/bin/lab proof supervision",
   "infra/bin/lab proof siem",
+  "infra/bin/lab proof nextcloud",
 ]
 
 [tasks."lab:test"]

@@ -1,6 +1,6 @@
 # Étape 2 — Le réseau et le commutateur (OVS)
 
-Cette étape pose le **câblage virtuel** du labo : des câbles isolés pour chaque machine et un commutateur réseau (**Open vSwitch**, `OVS`) qui sépare l'entreprise en quatre quartiers étanches (VLAN 10 à 40).
+Cette étape pose le **câblage virtuel** du labo : des câbles isolés pour chaque machine et un commutateur réseau (**Open vSwitch**, `OVS`) qui sépare l'entreprise en cinq quartiers étanches (VLAN 10 à 40).
 
 Une fois ce commutateur en place, deux machines qui ne sont pas dans la même zone ne peuvent plus se parler directement : elles sont obligées de passer par le pare-feu (`FW01`, étape 3).
 
@@ -79,10 +79,10 @@ mise run forget-key ovs
     ```
 
     - **Réseau `nat`** (`192.168.206.0/24`, hôte en `.1`, DHCP `.100`–`.199`, MTU `1460` alignée sur GCP) : simule le réseau de l'école ; libvirt effectue le NAT via `nftables`, puis l'hôte sort par Cloud NAT.
-    - **8 segments isolés** (`seg-trunk`, `seg-admin`, `seg-dc`, `seg-fs`, `seg-siem`, `seg-supervision`, `seg-cli`, `seg-backup`) : ponts sans adresse sur l'hôte, sans DHCP ni routage. Le pont hôte ne filtre pas les étiquettes 802.1Q, laissant `seg-trunk` acheminer tous les VLAN vers `FW01`.
+    - **10 segments isolés** (`seg-trunk`, `seg-admin`, `seg-dc`, `seg-fs`, `seg-siem`, `seg-supervision`, `seg-cli`, `seg-backup`, `seg-portail`, `seg-nextcloud`) : ponts sans adresse sur l'hôte, sans DHCP ni routage. Le pont hôte ne filtre pas les étiquettes 802.1Q, laissant `seg-trunk` acheminer tous les VLAN vers `FW01`.
     - **Pool `lab`** (`/var/lib/libvirt/images/lab`) : stocke les disques des VM du labo.
     - **VM `ovs`** (module `infra/modules/debian_vm`, 1 vCPU, 1 Gio de RAM, disque 8 Gio) : compte `debian`, une carte à MAC fixe par segment, plus une carte temporaire sur `nat` (`192.168.206.2`) utilisée comme rebond d'administration depuis le Mac (`infra/ssh_config`).
-    - **Fichiers** : `network.tf` (réseau `nat` et les 8 segments), `pool.tf` (pool `lab`), `ovs.tf` (VM `ovs`).
+    - **Fichiers** : `network.tf` (réseau `nat` et les 10 segments), `pool.tf` (pool `lab`), `ovs.tf` (VM `ovs`).
     - **Pilotage libvirt** : OpenTofu se connecte à `qemu+sshcmd://lab-vm-host/system` en invoquant `infra/bin/lab-ssh`.
 
 ??? info "Affectation des ports et configuration Open vSwitch — Ansible (`infra/2-network/ansible/`)"

@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars (ignored by Git) to override the defaults of variables.tf.
+# Every variable has a default: this file is optional.
+
+# ssh_public_key_path = "~/.ssh/id_ed25519.pub"

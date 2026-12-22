@@ -1,0 +1,62 @@
+# Read-only checks of the portal
+
+- name: Read the listening TCP ports
+  ansible.builtin.command: ss -Hltn
+  register: portal_ports
+  changed_when: false
+
+- name: HTTPS only, no plain HTTP
+  ansible.builtin.assert:
+    that:
+      - portal_ports.stdout is search(':443\s')
+      - portal_ports.stdout is not search(':80\s')
+    fail_msg: "{{ portal_ports.stdout }}"
+    quiet: true
+
+- name: Ask Nextcloud for its state through the portal
+  ansible.builtin.command: >-
+    curl -sS --max-time 20 --cacert {{ portal_tls_cert }}
+    --resolve {{ nextcloud_portal_fqdn }}:443:127.0.0.1 https://{{ nextcloud_portal_fqdn }}/status.php
+  register: portal_status
+  changed_when: false
+
+- name: The portal serves Nextcloud, installed and out of maintenance
+  ansible.builtin.assert:
+    that:
+      - (portal_status.stdout | from_json).installed
+      - not (portal_status.stdout | from_json).maintenance
+    fail_msg: "{{ portal_status.stdout }}"
+    quiet: true
+
+- name: Try TLS 1.1 on the portal
+  ansible.builtin.command: curl -sSk --max-time 10 --tls-max 1.1 https://127.0.0.1/status.php
+  register: portal_old_tls
+  changed_when: false
+  failed_when: false
+
+- name: Old TLS versions are refused
+  ansible.builtin.assert:
+    that: portal_old_tls.rc != 0
+    quiet: true
+
+# bash's /dev/tcp: no package to add on the exposed machine. 124 (timeout) = dropped by FW01.
+- name: Try to reach the internal network from the portal
+  ansible.builtin.command: timeout 3 bash -c 'exec 3<>/dev/tcp/{{ item.ip }}/{{ item.port }}'
+  loop:
+    - { ip: "{{ ips.dc01 }}", port: 636 }
+    - { ip: "{{ ips.fs01 }}", port: 445 }
+    - { ip: "{{ ips.admin01 }}", port: 22 }
+  loop_control:
+    label: "{{ item.ip }}:{{ item.port }}"
+  register: portal_lateral
+  changed_when: false
+  failed_when: false
+
+- name: The portal reaches no internal machine
+  ansible.builtin.assert:
+    that: item.rc != 0
+    fail_msg: "{{ item.item.ip }}:{{ item.item.port }} is reachable from the portal"
+    quiet: true
+  loop: "{{ portal_lateral.results }}"
+  loop_control:
+    label: "{{ item.item.ip }}:{{ item.item.port }}"

@@ -1,0 +1,17 @@
+# {{ ansible_managed }}
+ServerTokens Prod
+<VirtualHost *:443>
+	ServerName {{ nextcloud_fqdn }}
+	DocumentRoot {{ nextcloud_root }}
+	SSLEngine on
+	SSLProtocol -all +TLSv1.2 +TLSv1.3
+	SSLCertificateFile {{ nextcloud_tls_cert }}
+	SSLCertificateKeyFile {{ nextcloud_tls_key }}
+
+	# The .htaccess of Nextcloud closes config/, 3rdparty/, lib/...
+	<Directory {{ nextcloud_root }}>
+		Options FollowSymLinks
+		AllowOverride All
+		Require all granted
+	</Directory>
+</VirtualHost>

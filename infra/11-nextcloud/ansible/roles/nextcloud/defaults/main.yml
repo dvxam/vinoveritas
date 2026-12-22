@@ -1,0 +1,37 @@
+# Not packaged by Debian: official archive, pinned. A new version is not installed over an
+# existing one: see the documentation of the step.
+nextcloud_version: 34.0.7
+nextcloud_sha256: 777636551dd3318c0be5b30635770aa4cac92d122b73ecfbf0b703cf7ec66c2f
+
+nextcloud_root: /var/www/nextcloud
+nextcloud_data: /srv/nextcloud
+nextcloud_db: nextcloud
+nextcloud_fqdn: "nextcloud01.{{ lab_domain }}"
+nextcloud_tls_cert: /etc/ssl/certs/nextcloud.crt
+nextcloud_tls_key: /etc/ssl/private/nextcloud.key
+nextcloud_php_version: "8.4" # of Debian 13
+nextcloud_upload_max: 1G
+
+# occ refuses to run as anyone but the owner of config.php
+nextcloud_occ: [runuser, -u, www-data, --, php, "{{ nextcloud_root }}/occ", --no-ansi]
+
+# Enabled, active accounts of the allowed services
+nextcloud_ldap_filter: >-
+  (&(objectClass=user)(!(objectClass=computer))(!(userAccountControl:1.2.840.113556.1.4.803:=2))(|{% for service in nextcloud_services %}(memberOf=CN=GG_{{ service }},OU=Groupes,{{ lab_base_dn }}){% endfor %}))
+
+# Keys of occ ldap:set-config. The account name in Nextcloud is the login, not the GUID.
+nextcloud_ldap_config:
+  ldapHost: "ldaps://dc01.{{ lab_domain }}"
+  ldapPort: "636"
+  ldapAgentName: "{{ nextcloud_ldap_user }}@{{ lab_domain }}"
+  ldapBase: "{{ lab_base_dn }}"
+  ldapBaseUsers: "OU=Utilisateurs,{{ lab_base_dn }}"
+  ldapBaseGroups: "OU=Groupes,{{ lab_base_dn }}"
+  ldapUserFilterMode: "1"
+  ldapUserFilter: "{{ nextcloud_ldap_filter | trim }}"
+  ldapLoginFilterMode: "1"
+  ldapLoginFilter: "(&{{ nextcloud_ldap_filter | trim }}(sAMAccountName=%uid))"
+  ldapUserDisplayName: displayName
+  ldapExpertUsernameAttr: samaccountname # Nextcloud stores it in lowercase
+  turnOffCertCheck: "0"
+  ldapConfigurationActive: "1"

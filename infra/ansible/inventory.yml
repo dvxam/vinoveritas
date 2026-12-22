@@ -29,6 +29,12 @@ all:
       # SAUVEGARDE zone: only while the temporary rule F22 is enabled on FW01
       ansible_host: "{{ ips.backup01 }}"
       ansible_user: debian
+    portail01:
+      ansible_host: "{{ ips.portail01 }}"
+      ansible_user: debian
+    nextcloud01:
+      ansible_host: "{{ ips.nextcloud01 }}"
+      ansible_user: debian
     client01:
       # POSTES zone: only while the temporary rule F21 is enabled on FW01
       ansible_host: "{{ client01_ip }}"
