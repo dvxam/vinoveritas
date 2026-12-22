@@ -1,0 +1,24 @@
+# Local firewall: agents of every zone (F28), console from ADMIN only (F29)
+debian_base_allowed:
+  - name: F28 Zabbix agents
+    match: ip saddr {{ lab_network }} tcp dport {{ zabbix_server_port }}
+  - name: F29 Zabbix console
+    match: ip saddr {{ zones.admin.network }} tcp dport 443
+
+# What is watched on each machine, on top of the Linux template (CPU, memory, disks, network).
+# name: the inventory name in capitals, which the agent announces. units: systemd services.
+# ports: TCP services tested by the agent on its own machine.
+zabbix_server_hosts:
+  - { name: FW01, units: [nftables, kea-dhcp4-server, unbound, chrony, rsyslog] }
+  - { name: OVS, units: [ovsdb-server, ovs-vswitchd] }
+  - { name: ADMIN01, units: [ssh] }
+  - name: DC01
+    units: [samba-ad-dc, chrony]
+    ports: { DNS: 53, Kerberos: 88, LDAP: 389, SMB: 445 }
+  - name: FS01
+    units: [smbd, winbind, chrony]
+    ports: { SMB: 445 }
+  - { name: CLIENT01, units: [sssd, ufw, chrony] }
+  - name: SUPERVISION01
+    units: [zabbix-server, postgresql, apache2]
+    templates: [Zabbix server health]

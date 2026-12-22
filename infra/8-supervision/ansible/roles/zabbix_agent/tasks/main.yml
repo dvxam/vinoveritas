@@ -1,0 +1,31 @@
+# Zabbix agent in active mode only: it connects to SUPERVISION01 (F28) and listens on no port.
+# Package of the distribution (7.0, like the server): no other repository to allow on FW01.
+
+- name: Install the agent
+  ansible.builtin.apt:
+    name: zabbix-agent
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Write the pre-shared key
+  ansible.builtin.copy:
+    dest: /etc/zabbix/agent.psk
+    content: "{{ zabbix_psk }}\n"
+    owner: root
+    group: zabbix
+    mode: "0640"
+  no_log: true
+  notify: Restart zabbix-agent
+
+- name: Configure the agent
+  ansible.builtin.template:
+    src: zabbix_agentd.conf.j2
+    dest: /etc/zabbix/zabbix_agentd.conf
+    mode: "0644"
+  notify: Restart zabbix-agent
+
+- name: Start the agent at boot
+  ansible.builtin.systemd_service:
+    name: zabbix-agent
+    enabled: true
+    state: started

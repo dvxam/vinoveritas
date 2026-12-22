@@ -340,18 +340,82 @@ run = "ssh -t -o User=ubuntu -o StrictHostKeyChecking=accept-new -o ProxyCommand
 description = "Step 7: forget the host key of CLIENT01, after re-creating it"
 run = "ssh-keygen -R 10.50.30.100"
 
+[tasks."supervision:plan"]
+description = "Step 8: show what tofu would change in libvirt"
+dir = "infra/8-supervision/tofu"
+run = ["tofu init -input=false", "tofu plan"]
+
+[tasks."supervision:apply"]
+description = "Step 8: create or update the SUPERVISION01 VM (Debian, Zabbix)"
+dir = "infra/8-supervision/tofu"
+run = ["tofu init -input=false", "tofu apply"]
+
+[tasks."supervision:ansible"]
+description = "Step 8: configure the Zabbix server and the agents, except CLIENT01"
+dir = "infra/8-supervision/ansible"
+run = "ansible-playbook supervision.yml --limit '!client01'"
+
+# CLIENT01 is reached through the temporary rule F21, closed again whatever happens
+[tasks."supervision:client"]
+description = "Step 8: open F21, install the agent of CLIENT01, close F21"
+run = '''
+mise run firewall:open-f21 || exit 1
+(cd infra/8-supervision/ansible && ansible-playbook supervision.yml --limit client01)
+status=$?
+mise run firewall:close
+exit $status
+'''
+
+[tasks."supervision:verify"]
+description = "Step 8: read-only checks of the Zabbix server and the agents, except CLIENT01"
+dir = "infra/8-supervision/ansible"
+run = "ansible-playbook supervision.yml --limit '!client01' --tags verify"
+
+[tasks."supervision:proof"]
+description = "Step 8: run the monitoring checks and save their output as a report proof"
+dir = "infra/8-supervision/ansible"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+proof={{config_root}}/report/preuves/supervision-verify.txt
+ansible-playbook supervision.yml --limit '!client01' --tags verify > "$proof" 2>&1
+status=$?
+cat "$proof"
+exit $status
+'''
+
+[tasks."supervision:up"]
+description = "Step 8: apply, configure, then check and save the proof"
+run = [{ task = "supervision:apply" }, { task = "supervision:ansible" }, { task = "supervision:proof" }]
+
+# From OVS, in the ADMIN zone: the only one allowed to open the console (F29)
+[tasks."supervision:web"]
+description = "Step 8: tunnel to Zabbix: open https://localhost:8443 while it runs, Ctrl-C to close"
+run = [
+  "echo 'Tunnel open: https://localhost:8443 (Ctrl-C to close)'",
+  "ssh -N -L 8443:10.50.20.40:443 -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"'{{config_root}}/infra/bin/lab-ssh' -W %h:%p lab-vm-host\" 192.168.206.2",
+]
+
+[tasks."supervision:ssh"]
+description = "Step 8: SSH to SUPERVISION01, through the host and OVS"
+run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.20.40"
+
+[tasks."supervision:forget-key"]
+description = "Step 8: forget the host key of SUPERVISION01, after re-creating it"
+run = "ssh-keygen -R 10.50.20.40"
+
 [tasks."lab:up"]
 description = "Every step in order, stopping at the first failure"
 run = [
   { task = "host:up" }, { task = "network:up" }, { task = "firewall:up" }, { task = "admin:up" },
   { task = "dc:up" }, { task = "files:up" }, { task = "client:up" },
+  { task = "supervision:up" }, { task = "supervision:client" },
 ]
 
 [tasks."lab:proof"]
 description = "Run the checks of every step and save their output as report proofs"
 run = [
   { task = "host:proof" }, { task = "network:proof" }, { task = "firewall:proof" }, { task = "admin:proof" },
-  { task = "dc:proof" }, { task = "files:proof" },
+  { task = "dc:proof" }, { task = "files:proof" }, { task = "supervision:proof" },
 ]
 
 [tasks.ssh]

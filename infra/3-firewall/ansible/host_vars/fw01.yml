@@ -32,7 +32,8 @@ firewall_enable: []
 # Variables ($DC01, $NET_ADMIN, $AD_TCP...) are defined at the top of nftables.conf.
 # Everything else is logged then dropped by the policy: the refused flows (X1 to X8) need no
 # rule of their own. "Internet" = out through wan, to anything that is not a private network.
-# Not here: F14, F27 and SIEM01 <- DC01/FS01 stay inside one VLAN; F20 and F26 leave FW01 itself
+# Not here: F14, F27, and SIEM01 and SUPERVISION01 <- DC01/FS01, stay inside one VLAN; F20, F26
+# and the agent of FW01 (F28) leave FW01 itself
 # (output is not filtered).
 firewall_input_rules:
   - name: F13 SSH FW01
@@ -61,6 +62,8 @@ firewall_forward_rules:
     match: 'iifname "postes" oifname "wan" ip daddr != $PRIVATE_NETS tcp dport { 80, 443 }'
   - name: F23 Wazuh agent POSTES
     match: 'iifname "postes" ip daddr $SIEM01 tcp dport $WAZUH_AGENT'
+  - name: F28 Zabbix agent POSTES
+    match: 'iifname "postes" ip daddr $SUPERVISION01 tcp dport $ZABBIX_SERVER'
   # SERVEURS
   - name: F10 Updates SERVEURS
     match: 'iifname "serveurs" oifname "wan" ip daddr != $PRIVATE_NETS tcp dport 443'
@@ -73,6 +76,10 @@ firewall_forward_rules:
     match: 'iifname "admin" oifname "wan" ip daddr @sortie_admin tcp dport 443'
   - name: F25 SIEM01
     match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $SIEM01 tcp dport $SIEM_ADMIN'
+  - name: F28 Zabbix agent ADMIN
+    match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $SUPERVISION01 tcp dport $ZABBIX_SERVER'
+  - name: F29 Zabbix console
+    match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $SUPERVISION01 tcp dport 443'
   - id: F21
     name: F21 SSH POSTES (temporary)
     match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $NET_POSTES tcp dport 22'
@@ -88,6 +95,8 @@ firewall_forward_rules:
     match: 'iifname "sauvegarde" ip saddr $BACKUP01 oifname "wan" ip daddr != $PRIVATE_NETS tcp dport 443'
   - name: F24 Wazuh agent BACKUP01
     match: 'iifname "sauvegarde" ip saddr $BACKUP01 ip daddr $SIEM01 tcp dport $WAZUH_AGENT'
+  - name: F28 Zabbix agent BACKUP01
+    match: 'iifname "sauvegarde" ip saddr $BACKUP01 ip daddr $SUPERVISION01 tcp dport $ZABBIX_SERVER'
 
 # Rules loaded on this run
 firewall_active_forward_rules: >-

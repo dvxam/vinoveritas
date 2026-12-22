@@ -1,4 +1,4 @@
-# Base of the Debian servers of the domain (DC01, FS01): HTTPS APT, automatic security updates,
+# Base of the Debian servers of the SERVEURS zone (DC01, FS01, SUPERVISION01): HTTPS APT, automatic security updates,
 # SSH by key only, local firewall.
 
 # F10 only allows port 443 out of the SERVEURS zone: APT must use HTTPS

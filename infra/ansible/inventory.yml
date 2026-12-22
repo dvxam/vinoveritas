@@ -47,6 +47,13 @@ all:
         -o StrictHostKeyChecking=accept-new
         -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
         -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
+    supervision01:
+      ansible_host: "{{ ips.supervision01 }}"
+      ansible_user: debian
+      ansible_ssh_common_args: >-
+        -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
     client01:
       # POSTES zone: only while the temporary rule F21 is enabled on FW01 (mise run client:up)
       ansible_host: "{{ client01_ip }}"
@@ -55,3 +62,14 @@ all:
         -o StrictHostKeyChecking=accept-new
         -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
         -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
+  children:
+    # Machines with a Zabbix agent (step 8)
+    supervised:
+      hosts:
+        fw01:
+        ovs:
+        admin01:
+        dc01:
+        fs01:
+        client01:
+        supervision01:

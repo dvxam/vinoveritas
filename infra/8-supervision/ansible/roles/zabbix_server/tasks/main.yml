@@ -1,0 +1,106 @@
+# SUPERVISION01: Zabbix server, its PostgreSQL database and its web console, on one machine.
+
+- name: Create the missing passwords
+  ansible.builtin.include_role:
+    name: ad_passwords
+  vars:
+    ad_passwords_files:
+      - "{{ zabbix_admin_password_file }}"
+      - "{{ zabbix_db_password_file }}"
+      - "{{ zabbix_psk_file }}"
+
+- name: Read the passwords
+  ansible.builtin.set_fact:
+    zabbix_server_admin_password: "{{ lookup('ansible.builtin.file', zabbix_admin_password_file) }}"
+    zabbix_server_db_password: "{{ lookup('ansible.builtin.file', zabbix_db_password_file) }}"
+  no_log: true
+
+# Debian 13 only packages the agent: the server comes from the repository of Zabbix (7.0 LTS)
+- name: Install the key of the Zabbix repository
+  ansible.builtin.copy:
+    src: zabbix-official-repo.asc
+    dest: /etc/apt/keyrings/zabbix-official-repo.asc
+    mode: "0644"
+
+- name: Add the Zabbix repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/zabbix.sources
+    mode: "0644"
+    content: |
+      Types: deb
+      URIs: https://repo.zabbix.com/zabbix/7.0/debian
+      Suites: {{ ansible_facts['distribution_release'] }}
+      Components: main
+      Architectures: amd64
+      Signed-By: /etc/apt/keyrings/zabbix-official-repo.asc
+  register: zabbix_server_repo
+
+# The index itself, not only the change: a failed download must be retried on the next run
+- name: Look for the index of the Zabbix repository
+  ansible.builtin.find:
+    paths: /var/lib/apt/lists
+    patterns: "repo.zabbix.com_*"
+  register: zabbix_server_index
+
+- name: Read the packages of the new repository
+  ansible.builtin.apt:
+    update_cache: true
+  when: zabbix_server_repo is changed or zabbix_server_index.matched == 0
+
+- name: Install Zabbix, PostgreSQL, Apache and chrony
+  ansible.builtin.apt:
+    name:
+      - postgresql
+      - zabbix-server-pgsql
+      - zabbix-sql-scripts
+      - zabbix-frontend-php
+      - zabbix-apache-conf
+      - libapache2-mod-php
+      - php-pgsql
+      - chrony
+    cache_valid_time: 3600
+
+# The alerts are dated by this clock: same source as the machines of the domain
+- name: Drop the Debian NTP pool (unreachable from SERVEURS)
+  ansible.builtin.lineinfile:
+    path: /etc/chrony/chrony.conf
+    regexp: '^pool '
+    state: absent
+  notify: Restart chrony
+
+- name: Take the time from DC01
+  ansible.builtin.copy:
+    dest: /etc/chrony/conf.d/domain.conf
+    mode: "0644"
+    content: |
+      server {{ ips.dc01 }} iburst
+  notify: Restart chrony
+
+- name: Create the database
+  ansible.builtin.import_tasks: database.yml
+
+- name: Configure the Zabbix server
+  ansible.builtin.template:
+    src: zabbix_server.conf.j2
+    dest: /etc/zabbix/zabbix_server.conf
+    owner: root
+    group: zabbix
+    mode: "0640"
+  no_log: true
+  notify: Restart zabbix-server
+
+- name: Configure the web console
+  ansible.builtin.import_tasks: web.yml
+
+- name: Start the services at boot
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: [chrony, postgresql, zabbix-server, apache2]
+
+- name: Flush the handlers, before using the API
+  ansible.builtin.meta: flush_handlers
+
+- name: Declare the machines and their alerts
+  ansible.builtin.import_tasks: monitoring.yml

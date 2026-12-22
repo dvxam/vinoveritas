@@ -18,6 +18,7 @@ define AD_TCP = { 53, 88, 464, 389, 3268, 445 }
 define AD_UDP = { 53, 88, 464, 389, 123 }
 define WAZUH_AGENT = { 1514, 1515 }
 define SIEM_ADMIN = { 443, 22, 1514, 1515 }
+define ZABBIX_SERVER = {{ zabbix_server_port }}
 
 table inet filter {
 	# Addresses of firewall_sortie_admin, filled by fw01-sortie-admin (F18)

@@ -111,12 +111,27 @@ mise tasks
 | `mise run client:ssh` | Ouvre une session SSH sur CLIENT01 (`ubuntu`, F21 ouverte) (rebond hôte + OVS) |
 | `mise run client:forget-key` | Supprime la clé d'hôte SSH connue de `10.50.30.100` après recréation |
 
+## Étape 8 — SUPERVISION01, Zabbix (`supervision:*`)
+
+| Tâche | Description |
+|---|---|
+| `mise run supervision:plan` | OpenTofu : affiche les changements prévus dans libvirt |
+| `mise run supervision:apply` | OpenTofu : crée ou met à jour la VM `supervision01` (Debian, Zabbix) |
+| `mise run supervision:ansible` | Ansible : configure le serveur Zabbix et les agents, sauf CLIENT01 |
+| `mise run supervision:client` | Ouvre F21, installe l'agent de CLIENT01, puis referme F21 même en cas d'échec |
+| `mise run supervision:verify` | Contrôles en lecture seule du serveur et des agents, sauf CLIENT01 |
+| `mise run supervision:proof` | Contrôles + enregistrement dans `report/preuves/supervision-verify.txt` |
+| `mise run supervision:up` | Enchaîne `supervision:apply`, `supervision:ansible` puis `supervision:proof` |
+| `mise run supervision:web` | Ouvre le tunnel vers la console Zabbix (`https://localhost:8443`, `Ctrl-C` pour fermer) |
+| `mise run supervision:ssh` | Ouvre une session SSH sur SUPERVISION01 (rebond hôte + OVS) |
+| `mise run supervision:forget-key` | Supprime la clé d'hôte SSH connue de `10.50.20.40` après recréation |
+
 ## Orchestration et exploitation du labo
 
 | Tâche | Description |
 |---|---|
-| `mise run lab:up` | Lance toutes les étapes dans l'ordre (`host:up`, `network:up`, `firewall:up`, `admin:up`, `dc:up`, `files:up`, `client:up`), en s'arrêtant à la première erreur |
-| `mise run lab:proof` | Régénère les preuves des étapes 1 à 6 (`host:proof`, `network:proof`, `firewall:proof`, `admin:proof`, `dc:proof`, `files:proof`) ; celle de CLIENT01 demande F21 ouverte (`client:up`) |
+| `mise run lab:up` | Lance toutes les étapes dans l'ordre (`host:up`, `network:up`, `firewall:up`, `admin:up`, `dc:up`, `files:up`, `client:up`, `supervision:up`, `supervision:client`), en s'arrêtant à la première erreur |
+| `mise run lab:proof` | Régénère les preuves des étapes 1 à 6 et 8 (`host:proof`, `network:proof`, `firewall:proof`, `admin:proof`, `dc:proof`, `files:proof`, `supervision:proof`) ; celle de CLIENT01 demande F21 ouverte (`client:up`) |
 | `mise run ssh` | Session SSH sur `lab-vm-host` (avec un argument : exécute la commande à distance) |
 | `mise run cockpit` | Ouvre le tunnel SSH vers Cockpit (`https://localhost:9090`, `Ctrl-C` pour fermer) |
 | `mise run start` | Démarre la VM hôte GCP (`lab-vm-host`) |

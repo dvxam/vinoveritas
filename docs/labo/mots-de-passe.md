@@ -17,6 +17,7 @@ Deux règles suffisent dans la plupart des cas :
 | ADMIN01 | `debian` | Aucun (verrouillé) | `mise run admin:ssh` |
 | DC01 | `debian` | Aucun (verrouillé) ; annuaire : `Administrator` | `mise run dc:ssh` |
 | FS01 | `debian` | Aucun (verrouillé) ; partages : comptes du domaine | `mise run files:ssh` |
+| SUPERVISION01 | `debian` | Aucun (verrouillé) ; console Zabbix : `Admin` | `mise run supervision:ssh` |
 | CLIENT01 | `ubuntu` | Aucun ; session graphique : comptes du domaine | `mise run client:ssh` (F21 ouverte) |
 
 SIEM01 et BACKUP01 ne sont pas encore déployés.
@@ -52,6 +53,16 @@ pbcopy < infra/ansible/secrets/ad-administrator-password
 - **CLIENT01** : ouvrir la session avec le nom court (`sophie.morel`). `Administrator` et les comptes `adm-` y sont refusés (mesure 7).
 - **FS01** : partages `\\fs01\<partage>`, selon la matrice des droits de la mission 5.
 - **`Administrator`** : utilisé par Ansible pour joindre FS01 et CLIENT01 au domaine.
+
+## Console Zabbix
+
+Ouvrir la console avec `mise run supervision:web`, puis `https://localhost:8443`. Le compte est `Admin` ; son mot de passe, aléatoire, est créé au premier lancement de l'étape 8 :
+
+```bash
+cat infra/ansible/secrets/zabbix-admin-password; echo
+```
+
+Si ce mot de passe est changé dans la console, écrire le même dans le fichier : Ansible s'en sert à chaque lancement de l'étape 8.
 
 ## Cockpit
 
@@ -92,6 +103,6 @@ Le mot de passe doit respecter la politique du domaine : 12 caractères au moins
 
     Si le fichier est supprimé alors que le domaine existe, Ansible en génère un nouveau **qui ne correspond pas** au mot de passe du domaine : réinitialiser alors `Administrator` avec la valeur du nouveau fichier.
 
-## Sauvegarder le secret
+## Sauvegarder les secrets
 
-`infra/ansible/secrets/` n'existe que sur le poste qui a lancé Ansible. Garder une copie du mot de passe d'`Administrator` dans un gestionnaire de mots de passe ; ne jamais l'envoyer dans Git, un message ou une capture d'écran du rapport.
+`infra/ansible/secrets/` n'existe que sur le poste qui a lancé Ansible. Garder une copie du mot de passe d'`Administrator` et des fichiers `zabbix-*` dans un gestionnaire de mots de passe ; ne jamais les envoyer dans Git, un message ou une capture d'écran du rapport.

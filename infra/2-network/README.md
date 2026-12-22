@@ -16,7 +16,7 @@ flowchart LR
         nat["Réseau nat<br/>192.168.206.0/24"]
         ovs["VM ovs<br/>1 vCPU, 1 Gio"]
         trunk["seg-trunk"]
-        segs["seg-admin, seg-dc, seg-fs<br/>seg-siem, seg-cli, seg-backup"]
+        segs["seg-admin, seg-dc, seg-fs<br/>seg-siem, seg-supervision,<br/>seg-cli, seg-backup"]
         pool[("Pool lab<br/>disques des VM")]
     end
 
@@ -42,7 +42,7 @@ flowchart LR
     fw["seg-trunk<br/>vers FW01"]
     br0["Pont br0"]
     v10["VLAN 10, ADMIN<br/>seg-admin et mgmt (10.50.10.2)"]
-    v20["VLAN 20, SERVEURS<br/>seg-dc, seg-fs, seg-siem"]
+    v20["VLAN 20, SERVEURS<br/>seg-dc, seg-fs, seg-siem,<br/>seg-supervision"]
     v30["VLAN 30, POSTES<br/>seg-cli"]
     v40["VLAN 40, SAUVEGARDE<br/>seg-backup"]
 

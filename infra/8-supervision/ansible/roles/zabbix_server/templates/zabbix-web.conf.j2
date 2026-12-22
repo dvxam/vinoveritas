@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+<VirtualHost *:443>
+	ServerName {{ zabbix_server_fqdn }}
+	SSLEngine on
+	SSLProtocol -all +TLSv1.2 +TLSv1.3
+	SSLCertificateFile {{ zabbix_server_tls_cert }}
+	SSLCertificateKeyFile {{ zabbix_server_tls_key }}
+	RedirectMatch ^/$ /zabbix/
+</VirtualHost>

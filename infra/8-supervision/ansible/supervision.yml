@@ -1,0 +1,50 @@
+# mise run supervision:ansible leaves CLIENT01 out: it is only reachable while the temporary
+# rule F21 is open (mise run supervision:client)
+- name: Configure SUPERVISION01
+  hosts: supervision01
+  become: true
+  gather_facts: false
+  pre_tasks:
+    # Right after tofu apply, cloud-init is still creating the SSH keys and the account
+    - name: Wait for SUPERVISION01 to accept SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Gather facts
+      ansible.builtin.setup:
+  roles:
+    - debian_base
+    - zabbix_server
+
+- name: Install the agents
+  hosts: supervised
+  become: true
+  gather_facts: false
+  roles:
+    - zabbix_agent
+
+- name: Check the agents
+  hosts: supervised
+  become: true # the pre-shared key is not readable by everyone
+  gather_facts: false
+  tags: [verify]
+  tasks:
+    - name: Check the agent
+      ansible.builtin.include_role:
+        name: zabbix_agent
+        tasks_from: verify
+
+- name: Check SUPERVISION01
+  hosts: supervision01
+  become: true # sshd -T and nft need root
+  tags: [verify]
+  tasks:
+    - name: Check the base of SUPERVISION01
+      ansible.builtin.include_role:
+        name: debian_base
+        tasks_from: verify
+
+    - name: Check the Zabbix server
+      ansible.builtin.include_role:
+        name: zabbix_server
+        tasks_from: verify

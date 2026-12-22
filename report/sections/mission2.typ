@@ -96,9 +96,10 @@
 
   boite(-6.3, -1.5, 2.25, 0.7)[ADMIN01]
   if avec-ovs { boite(-6.3, -3.6, 2.25, 0.7)[OVS] }
-  boite(-2.1, -1.5, 2.25, 0.7)[DC01]
-  boite(-2.1, -2.6, 2.25, 0.7)[FS01]
-  boite(-2.1, -3.7, 2.25, 0.7)[SIEM01]
+  boite(-2.1, -1.45, 2.25, 0.6)[DC01]
+  boite(-2.1, -2.25, 2.25, 0.6)[FS01]
+  boite(-2.1, -3.05, 2.25, 0.6)[SIEM01]
+  boite(-2.1, -3.85, 2.25, 0.6)[SUPERVISION01]
   boite( 2.1, -1.5, 2.25, 0.7)[CLIENT01]
   boite( 6.3, -1.5, 2.25, 0.7)[BACKUP01]
 }
@@ -118,7 +119,8 @@
 - *Périmètre machines* : les cinq machines du sujet (pare-feu, OVS, DC01,
   FS01, CLIENT01), sous Linux plutôt que pfSense et Windows
   (#section(<ctx-ecart>)), complétées par ADMIN01, BACKUP01 et SIEM01 pour
-  traiter les risques de la mission~1 (voir le tableau du contexte).
+  traiter les risques de la mission~1, et par SUPERVISION01 pour la
+  disponibilité (voir le tableau du contexte).
 - *Hors périmètre* : VPN des commerciaux itinérants ; aucune entrée n'est
   ouverte depuis l'extérieur (évolution en #section(<m2-limites>)).
 
@@ -147,7 +149,7 @@
    comme potentiellement compromis],
 
   [SERVEURS],   [20], [`10.50.20.0/24`],
-  [DC01 (Samba AD), FS01 (Samba), SIEM01 (Wazuh), tous sous Debian],
+  [DC01 (Samba AD), FS01 (Samba), SIEM01 (Wazuh), SUPERVISION01 (Zabbix), tous sous Debian],
   [*Élevée*],
   [Contient l'annuaire et les données sensibles ; accès strictement
    limités aux flux nécessaires],
@@ -219,7 +221,7 @@ matrice (#section(<m2-flux>)) sont ouverts.
         ( 2, zone-poste,     [*VLAN 30* \ *POSTES* \ `10.50.30.0/24`]),
         ( 6, zone-sauve,     [*VLAN 40* \ *SAUVEGARDE* \ `10.50.40.0/24`]),
       ) {
-        cadre-zone(x - 1.85, -6, x + 1.85, -11.8, zone)
+        cadre-zone(x - 1.85, -6, x + 1.85, -13.2, zone)
         content((x, -6.1), anchor: "north",
           text(size: tres-petit, align(center, titre)))
       }
@@ -230,6 +232,7 @@ matrice (#section(<m2-flux>)) sont ouverts.
       boite(-2,  -8.1, 3.2, 1)[DC01 \ #detail[Samba AD + DNS, .10]]
       boite(-2,  -9.5, 3.2, 1)[FS01 \ #detail[fichiers Samba, .20]]
       boite(-2, -10.9, 3.2, 1)[SIEM01 \ #detail[Wazuh, Debian, .30]]
+      boite(-2, -12.3, 3.2, 1)[SUPERVISION01 \ #detail[Zabbix, Debian, .40]]
       boite( 2,  -8.1, 3.2, 1)[CLIENT01 \ #detail[Ubuntu, DHCP .100–.199]]
       boite( 6,  -8.1, 3.2, 1)[BACKUP01 \ #detail[Debian, .10]]
 
@@ -265,8 +268,8 @@ Veritas.
   [Accès],       [Aucune adresse publique ; sortie par Cloud NAT ; SSH par IAP uniquement ; Cockpit par tunnel SSH],
 )
 
-*Atouts* : 64~Go de RAM pour faire tourner les huit VM simultanément
-(~26~Go), rien d'exposé sur Internet, indépendance vis-à-vis du réseau de
+*Atouts* : 64~Go de RAM pour faire tourner les neuf VM simultanément
+(~30~Go), rien d'exposé sur Internet, indépendance vis-à-vis du réseau de
 l'école, hébergement en UE et reconstruction à l'identique par IaC
 (#section(<ctx-iac>)). *Limites* : surcoût de la virtualisation imbriquée
 (surtout pour le bureau graphique de CLIENT01), arrêt hors séances (collecte SIEM démontrée
@@ -304,6 +307,7 @@ les autres VM n'ont aucun réglage VLAN à faire.
   [CLIENT01], [virtio],               [Segment `seg-cli`],      [`seg-cli`],    [Accès], [30],
   [BACKUP01], [virtio (prévu)],       [Segment `seg-backup`],   [`seg-backup`], [Accès], [40],
   [SIEM01],   [virtio],               [Segment `seg-siem`],     [`seg-siem`],   [Accès], [20],
+  [SUPERVISION01], [virtio],           [Segment `seg-supervision`], [`seg-supervision`], [Accès], [20],
   [OVS],      [interface interne `mgmt`], [—],                  [interne],      [Accès], [10],
 )
 
@@ -349,6 +353,9 @@ les autres VM n'ont aucun réglage VLAN à faire.
   [SIEM01],            [SIEM Wazuh (Debian, hors domaine)], [20],
   [`10.50.20.30`],     [/24], [`10.50.20.1`],    [`10.50.20.10`],
 
+  [SUPERVISION01],     [Supervision Zabbix (Debian, hors domaine)], [20],
+  [`10.50.20.40`],     [/24], [`10.50.20.1`],    [`10.50.20.10`],
+
   [CLIENT01],          [Poste utilisateur (Ubuntu)], [30],
   [DHCP, plage `.100`–`.199` (réservé : `.100`)],
                        [/24], [`10.50.30.1`],    [`10.50.20.10`],
@@ -368,7 +375,7 @@ dans le DNS du domaine ; aucune règle ne vise cette adresse.
 // ------------------------------------------------------------------
 == Matrice des flux minimaux <m2-flux>
 // ------------------------------------------------------------------
-Seuls les flux autorisés (`F1`–`F27`, `F5` supprimé) sont ouverts ; *tout le reste
+Seuls les flux autorisés (`F1`–`F29`, `F5` supprimé) sont ouverts ; *tout le reste
 est refusé et journalisé* (dont les 8 interdictions majeures `X1`–`X8`). Les
 *règles temporaires* (`F21`, `F22`, GitHub dans `F18`) restent désactivées
 hors intervention. `F14` et `F27` restent dans un même VLAN : ils ne traversent
@@ -392,8 +399,10 @@ pas FW01 et relèvent du pare-feu local de la machine jointe.
 - *Entre serveurs (`F27`)* : RPC de FS01 vers DC01, ouvert à FS01 seul dans
   le pare-feu local de DC01. FS01, membre du domaine par winbind, en a
   besoin, contrairement aux postes (`F5` supprimé).
+- *Supervision (`F28`, `F29`)* : les agents Zabbix contactent SUPERVISION01,
+  jamais l'inverse ; console réservée à la zone ADMIN.
 
-Voir la #link(<tab-flux-ouverts>)[matrice des flux autorisés (`F1`–`F27`)]
+Voir la #link(<tab-flux-ouverts>)[matrice des flux autorisés (`F1`–`F29`)]
 et le #link(<tab-flux-refuses>)[tableau des 8 flux refusés (`X1`–`X8`)] en
 #section(<annexe-flux>). Les deux schémas ci-dessous en donnent la vue
 d'ensemble (vert : permanents ; orange pointillé : temporaires ; rouge :
@@ -408,7 +417,7 @@ refusés).
       fleche((0, 3.2), (0, 4.2))
       etiquette((0.1, 3.7))[F20 (443, DNS, NTP)]
 
-      // Bus au-dessus des zones ; F9, F10 et F26 partagent la ligne
+      // Bus au-dessus des zones ; F9, F10, F26 et F28 partagent la ligne
       // des SERVEURS (double flèche)
       cetz.draw.line((-7.2, 1.5), (5.4, 1.5), stroke: ouvert)
       fleche((0, 1.5), (0, 2.4))
@@ -416,7 +425,7 @@ refusés).
       etiquette((-7.1, 0.75))[F13, F19 : FW01 \ F18 : Internet]
       fleche((-3.0, 0), (-3.0, 1.5), double: true)
       etiquette((-2.9, 0.75))[
-        F9 : FW01 \ F10 : Internet \ F26 : syslog vers SIEM01]
+        F9 : FW01 \ F10 : Internet \ F26, F28 : journaux, mesures]
       fleche((1.2, 0), (1.2, 1.5))
       etiquette((1.3, 0.75))[F16 : FW01 \ F8 : Internet]
       fleche((5.4, 0), (5.4, 1.5))
@@ -426,13 +435,13 @@ refusés).
       fleche((-6.3, -1.85), (-6.3, -3.25))
       etiquette((-6.2, -2.55))[F14]
       fleche((-4.9, -2.2), (-3.5, -2.2))
-      etiquette((-4.2, -2.15), ancre: "south")[F11, F12 \ F25]
+      etiquette((-4.2, -2.15), ancre: "south")[F11, F12 \ F25, F28, F29]
       fleche((0.7, -2.2), (-0.7, -2.2))
-      etiquette((0, -2.15), ancre: "south")[F1–F4, F6, F7 \ F23]
+      etiquette((0, -2.15), ancre: "south")[F1–F4, F6, F7 \ F23, F28]
 
       // --- Entre zones éloignées (sous les cadres) -----------------
       fleche((6.0, -4.4), (6.0, -5.0), (-1.6, -5.0), (-1.6, -4.4))
-      etiquette((4.1, -4.95), ancre: "south")[F15, F24]
+      etiquette((4.1, -4.95), ancre: "south")[F15, F24, F28]
       fleche((-6.0, -4.4), (-6.0, -5.6), (1.6, -5.6), (1.6, -4.4),
         style: temporaire)
       etiquette((-2.2, -5.65), ancre: "north")[F21 (temporaire)]

@@ -47,7 +47,7 @@ flowchart LR
 | VLAN | Zone | Réseau | Passerelle (FW01) | Services / Machines |
 |---:|---|---|---|---|
 | **10** | `ADMIN` | `10.50.10.0/24` | `10.50.10.1` | `FW01` (`.1`), `OVS mgmt` (`.2`), `ADMIN01` (`.10`, Debian 13) |
-| **20** | `SERVEURS` | `10.50.20.0/24` | `10.50.20.1` | `DC01` (`.10`, Debian 13 / Samba AD), `FS01` (`.20`, Debian 13 / Samba), `SIEM01` (`.30`, Debian 13 / Wazuh) |
+| **20** | `SERVEURS` | `10.50.20.0/24` | `10.50.20.1` | `DC01` (`.10`, Debian 13 / Samba AD), `FS01` (`.20`, Debian 13 / Samba), `SIEM01` (`.30`, Debian 13 / Wazuh), `SUPERVISION01` (`.40`, Debian 13 / Zabbix) |
 | **30** | `POSTES` | `10.50.30.0/24` | `10.50.30.1` | `CLIENT01` (Ubuntu Desktop 26.04) — DHCP `.100` à `.199` (réservation `.100` pour CLIENT01), DNS = `DC01` |
 | **40** | `SAUVEGARDE` | `10.50.40.0/24` | `10.50.40.1` | `BACKUP01` (`.10`, Debian 13) |
 
@@ -91,7 +91,7 @@ flowchart TB
         nat["réseau nat 192.168.206.0/24<br/>(le réseau de l'école : NAT vers Internet)"]
         ovs["VM OVS (Debian 13)<br/>pont br0, mgmt 10.50.10.2 (VLAN 10)"]
         trunk["seg-trunk<br/>(vers FW01, étape suivante)"]
-        segs["seg-admin · seg-dc · seg-fs · seg-siem<br/>seg-cli · seg-backup"]
+        segs["seg-admin · seg-dc · seg-fs · seg-siem<br/>seg-supervision · seg-cli · seg-backup"]
     end
 
     mac -- "IAP, puis SSH (ProxyCommand)" --> host
@@ -100,7 +100,7 @@ flowchart TB
     ovs -- "ports d'accès<br/>VLAN 10, 20, 30, 40" --- segs
 ```
 
-- Chaque machine dispose de son propre segment isolé (`seg-admin`, `seg-dc`, `seg-fs`, `seg-siem`, `seg-cli`, `seg-backup`), raccordé à un port d'accès du pont `br0` dans la VM OVS.
+- Chaque machine dispose de son propre segment isolé (`seg-admin`, `seg-dc`, `seg-fs`, `seg-siem`, `seg-supervision`, `seg-cli`, `seg-backup`), raccordé à un port d'accès du pont `br0` dans la VM OVS.
 - `seg-trunk` transporte les trames étiquetées 802.1Q entre OVS et FW01 sans filtrage VLAN au niveau du pont de l'hôte.
 
 ### Étape 3 — Pare-feu et routeur FW01

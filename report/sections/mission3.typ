@@ -129,7 +129,7 @@ règles nftables (table `inet filter`) selon quatre principes :
   ([Variable ou ensemble], [Contenu], [Utilisé par]),
   taille: petit,
 
-  [`$DC01`, `$FS01`, `$SIEM01`, `$ADMIN01`, `$OVS`, `$BACKUP01`],
+  [`$DC01`, `$FS01`, `$SIEM01`, `$SUPERVISION01`, `$ADMIN01`, `$OVS`, `$BACKUP01`],
   [Adresse de chaque machine],                                   [Toutes les zones],
   [`$NET_ADMIN`, `$NET_SERVEURS`, `$NET_POSTES`, `$NET_SAUVEGARDE`],
   [Réseau de chaque zone],                                       [F11, F21…],
@@ -142,6 +142,7 @@ règles nftables (table `inet filter`) selon quatre principes :
   [`$AD_UDP`],         [53, 88, 464, 389, 123],                  [F1–F3, F6],
   [`$WAZUH_AGENT`],    [1514, 1515],                             [F23, F24],
   [`$SIEM_ADMIN`],     [443, 22, 1514, 1515],                    [F25],
+  [`$ZABBIX_SERVER`],  [10051],                                  [F28],
 )
 
 Écrire « Internet » comme `oifname "wan" ip daddr != $PRIVATE_NETS` empêche aussi les

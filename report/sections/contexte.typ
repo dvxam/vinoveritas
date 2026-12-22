@@ -100,6 +100,8 @@ Un audit de sécurité récent a rendu des conclusions défavorables :
   [BACKUP01],            [Debian 13],            [Serveur de sauvegarde, hors domaine],
   [SIEM01],              [Debian 13 (Wazuh)],
                          [Collecte et analyse des journaux de sécurité, détection],
+  [SUPERVISION01],       [Debian 13 (Zabbix)],
+                         [Supervision : disponibilité des machines et des services],
 )
 
 Toutes les machines sont sous Linux : Debian~13 pour les serveurs,

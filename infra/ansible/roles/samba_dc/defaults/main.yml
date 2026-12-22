@@ -18,4 +18,5 @@ samba_dc_dns_records:
   ovs: "{{ ips.ovs }}"
   admin01: "{{ ips.admin01 }}"
   siem01: "{{ ips.siem01 }}"
+  supervision01: "{{ ips.supervision01 }}"
   backup01: "{{ ips.backup01 }}"

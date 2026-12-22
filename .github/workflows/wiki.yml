@@ -62,6 +62,7 @@ jobs:
               "labo/etape-5-dc.md": "Etape-5-DC01",
               "labo/etape-6-files.md": "Etape-6-FS01",
               "labo/etape-7-client.md": "Etape-7-CLIENT01",
+              "labo/etape-8-supervision.md": "Etape-8-SUPERVISION01",
               "labo/mots-de-passe.md": "Mots-de-passe",
               "plan-migration-linux.md": "Migration-Linux",
               "commandes.md": "Commandes",
@@ -159,6 +160,7 @@ jobs:
                 - [Étape 5 — DC01 (Samba AD)](Etape-5-DC01)
                 - [Étape 6 — FS01 (Samba)](Etape-6-FS01)
                 - [Étape 7 — CLIENT01 (Ubuntu)](Etape-7-CLIENT01)
+                - [Étape 8 — SUPERVISION01 (Zabbix)](Etape-8-SUPERVISION01)
                 - [Mots de passe et accès](Mots-de-passe)
               - [Migration Linux](Migration-Linux)
               - [Commandes](Commandes)
