@@ -83,6 +83,7 @@ mise tasks
 | `mise run dc:proof` | Contrôles + enregistrement dans `report/preuves/dc-verify.txt` |
 | `mise run dc:up` | Enchaîne `dc:apply`, `dc:ansible` puis `dc:proof` |
 | `mise run dc:ssh` | Ouvre une session SSH sur DC01 (rebond hôte + OVS) |
+| `mise run dc:web` | Ouvre le tunnel SSH vers l'interface web de l'annuaire (`http://localhost:9091`, `Ctrl-C` pour fermer) |
 | `mise run dc:forget-key` | Supprime la clé d'hôte SSH connue de `10.50.20.10` après recréation |
 
 ## Étape 6 — FS01, Samba (`files:*`)

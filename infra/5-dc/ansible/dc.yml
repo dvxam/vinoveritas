@@ -14,6 +14,7 @@
     - debian_base
     - samba_dc
     - ad_directory
+    - ad_web
 
 # Second play: handlers (sshd, nftables, chrony) have run
 - name: Check DC01
@@ -34,4 +35,9 @@
     - name: Check the directory
       ansible.builtin.include_role:
         name: ad_directory
+        tasks_from: verify
+
+    - name: Check the web interface of the directory
+      ansible.builtin.include_role:
+        name: ad_web
         tasks_from: verify

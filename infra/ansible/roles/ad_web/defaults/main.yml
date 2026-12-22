@@ -1,0 +1,31 @@
+# On 127.0.0.1 of DC01 only: reached through SSH (mise run dc:web)
+ad_web_port: 8080
+ad_web_dir: /var/lib/ldap-account-manager/config
+
+# Accounts offered on the login page: Administrator and the adm- accounts (measure 7)
+ad_web_admins: >-
+  {{ ['CN=Administrator,CN=Users,' ~ lab_base_dn]
+     + (ad_users | selectattr('admin', 'defined') | map(attribute='login')
+        | map('regex_replace', '^(.*)$', 'CN=adm-\1,OU=Administrateurs,' ~ lab_base_dn) | list) }}
+
+# What differs from LAM's own sample for Samba AD. LDAPS: AD refuses to set a password otherwise.
+ad_web_profile:
+  ServerURL: "ldaps://dc01.{{ lab_domain }}:636"
+  Passwd: "{{ ad_web_locked }}"
+  Admins: "{{ ad_web_admins | join(';') }}"
+  serverDisplayName: "{{ lab_domain }}"
+  defaultLanguage: fr_FR.utf8
+  timeZone: Europe/Paris
+  pagedResults: "true"
+  typeSettings:
+    suffix_user: "{{ lab_base_dn }}"
+    attr_user: "#sAMAccountName;#givenName;#sn;#department;#title"
+    suffix_group: "OU=Groupes,{{ lab_base_dn }}"
+    suffix_host: "{{ lab_base_dn }}"
+  moduleSettings:
+    windowsUser_domains: ["{{ lab_domain }}"]
+  toolSettings:
+    treeViewSuffix: "{{ lab_base_dn }}"
+
+# No password matches it: the settings are here, not in LAM's pages (its default password is public)
+ad_web_locked: "{CRYPT-SHA512}! !"

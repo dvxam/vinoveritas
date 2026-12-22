@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+<VirtualHost 127.0.0.1:{{ ad_web_port }}>
+    ServerName localhost
+    RedirectMatch ^/$ /lam/
+
+    # Configured by Ansible only
+    <Location /lam/templates/config>
+        Require all denied
+    </Location>
+</VirtualHost>
