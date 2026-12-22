@@ -315,6 +315,24 @@ règle F21 ouverte), rôle `client`.
 #preuve("client-verify.txt", [Contrôles de CLIENT01 : domaine, DHCP,
   administrateurs, pare-feu]) <preuve-client>
 
+== Recette transverse (flux, annuaire et partages)
+
+Playbook #gh-fichier("infra/tests/recette.yml") exécuté par
+`mise run lab:test-proof` en trois phases (`pre-f21`, ouverture temporaire de
+F21 puis `with-f21`, fermeture de F21 puis `post-f21`).
+
+#preuve("recette-verify.txt", [Tests de recette transverses : flux réseau
+  M3, annuaire M4, partages SMB~3 et audit M5]) <preuve-recette>
+
+== Dérive IaC et idempotence
+
+Tâche `mise run lab:idempotence-proof` : `tofu plan -detailed-exitcode` sur
+`2-network` et `3-firewall`, puis relance complète de `network.yml`,
+`firewall.yml`, `dc.yml` (M4~T3) et `files.yml` (M5~T2).
+
+#preuve("idempotence-verify.txt", [Absence de dérive OpenTofu et idempotence
+  Ansible (`changed=0`)]) <preuve-idempotence>
+
 #todo[extraits de journaux (SIEM01, mission~7)]
 
 

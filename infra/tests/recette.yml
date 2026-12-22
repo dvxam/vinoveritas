@@ -1,0 +1,657 @@
+# Cross-machine acceptance tests (Mission 3 flows, Mission 4 directory, Mission 5 file server).
+# Run in three phases through `mise run lab:test` or `mise run lab:test-proof` so that the
+# temporary rule F21 is opened only for the `with-f21` plays and always closed afterwards:
+#   1. --tags pre-f21   (F21 closed: ADMIN, SERVEURS, host WAN scan, AD & SMB controls)
+#   2. --tags with-f21  (F21 open: ADMIN -> CLIENT01 SSH, flows from CLIENT01)
+#   3. --tags post-f21  (F21 closed again: FW01 drop logs)
+
+# ----------------------------------------------------------------------------
+# Phase 1: F21 closed
+# ----------------------------------------------------------------------------
+- name: Check flows from ADMIN01 (F21 closed)
+  hosts: admin01
+  gather_facts: false
+  tags: [pre-f21]
+  tasks:
+    - name: M3 T13 — Try SSH from ADMIN01 to DC01 and FS01 (F11)
+      ansible.builtin.command: nc -zv -w 3 {{ item.host }} 22
+      loop:
+        - { name: DC01, host: "{{ ips.dc01 }}" }
+        - { name: FS01, host: "{{ ips.fs01 }}" }
+      loop_control:
+        label: "{{ item.name }} ({{ item.host }}:22)"
+      register: recette_m3_t13
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T13 — ADMIN01 reaches DC01 and FS01 over SSH (F11, measure 7)
+      ansible.builtin.assert:
+        that: item.rc == 0
+        fail_msg: "{{ item.item.name }}: {{ item.stderr }}"
+        quiet: true
+      loop: "{{ recette_m3_t13.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+
+    - name: M3 T14 — Try SSH and HTTPS from ADMIN01 to FW01 (F13)
+      ansible.builtin.command: nc -zv -w 3 {{ ips.fw01 }} {{ item }}
+      loop: [22, 443]
+      register: recette_m3_t14
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T14 — FW01 accepts SSH (22) and refuses HTTPS (443) from ADMIN01 (F13, measure 7)
+      ansible.builtin.assert:
+        that:
+          - recette_m3_t14.results[0].rc == 0
+          - recette_m3_t14.results[1].rc != 0
+        fail_msg: "22 rc={{ recette_m3_t14.results[0].rc }}, 443 rc={{ recette_m3_t14.results[1].rc }}"
+        quiet: true
+
+    - name: M3 T15 — Try SSH from ADMIN01 to CLIENT01 while F21 is closed
+      ansible.builtin.command: nc -zv -w 3 {{ client01_ip }} 22
+      register: recette_m3_t15
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T15 — SSH from ADMIN01 to CLIENT01 is refused while F21 is closed (measures 1, 7)
+      ansible.builtin.assert:
+        that: recette_m3_t15.rc != 0
+        fail_msg: "CLIENT01 answered on 22 while F21 should be closed: {{ recette_m3_t15.stderr }}"
+        quiet: true
+
+    - name: M3 T23 — Try DNS on FW01 from ADMIN01 (F19 is reserved for OVS and BACKUP01)
+      ansible.builtin.command: dig +time=2 +tries=1 @{{ ips.fw01 }} debian.org
+      register: recette_m3_t23
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T23 — FW01 refuses DNS queries from ADMIN01 (F19, measure 1)
+      ansible.builtin.assert:
+        that: recette_m3_t23.rc != 0
+        fail_msg: "{{ recette_m3_t23.stdout }}"
+        quiet: true
+
+- name: Check flows from DC01 (SERVEURS zone)
+  hosts: dc01
+  become: true
+  gather_facts: false
+  tags: [pre-f21]
+  tasks:
+    - name: M3 T9 — Try plain HTTP from DC01 to Internet (X6)
+      ansible.builtin.command: curl -4 -IsS --max-time 5 http://deb.debian.org
+      register: recette_m3_t9
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T9 — Plain HTTP from DC01 to Internet is refused (X6, measure 10)
+      ansible.builtin.assert:
+        that: recette_m3_t9.rc != 0
+        fail_msg: "HTTP succeeded from DC01: {{ recette_m3_t9.stdout }}"
+        quiet: true
+
+    - name: M3 T10 — Run apt-get update over HTTPS from DC01 (F10)
+      ansible.builtin.command: apt-get update
+      register: recette_m3_t10
+      changed_when: false
+
+    - name: M3 T10 — DC01 updates package lists over HTTPS (F10, measure 6)
+      ansible.builtin.assert:
+        that:
+          - recette_m3_t10.rc == 0
+          - "'https://deb.debian.org/debian' in recette_m3_t10.stdout"
+        fail_msg: "{{ recette_m3_t10.stdout }}{{ recette_m3_t10.stderr }}"
+        quiet: true
+
+- name: Check flows from FS01 (SERVEURS zone and lateral)
+  hosts: fs01
+  gather_facts: false
+  tags: [pre-f21]
+  tasks:
+    - name: M3 T11 — Try SSH from FS01 to CLIENT01 (X8)
+      ansible.builtin.command: nc -zv -w 3 {{ client01_ip }} 22
+      register: recette_m3_t11
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T11 — FS01 cannot reach CLIENT01 (X8, measure 1)
+      ansible.builtin.assert:
+        that: recette_m3_t11.rc != 0
+        fail_msg: "FS01 reached CLIENT01 on 22: {{ recette_m3_t11.stderr }}"
+        quiet: true
+
+    - name: M3 T21 — Try lateral SSH from FS01 to DC01 inside VLAN 20
+      ansible.builtin.command: nc -zv -w 3 {{ ips.dc01 }} 22
+      register: recette_m3_t21
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T21 — Lateral SSH from FS01 to DC01 is refused by DC01 local firewall (measure 1)
+      ansible.builtin.assert:
+        that: recette_m3_t21.rc != 0
+        fail_msg: "FS01 reached DC01 on 22: {{ recette_m3_t21.stderr }}"
+        quiet: true
+
+    - name: M3 T24 — Try lateral SMB from FS01 to DC01 inside VLAN 20
+      ansible.builtin.command: nc -zv -w 3 {{ ips.dc01 }} 445
+      register: recette_m3_t24
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T24 — Lateral SMB from FS01 to DC01 is open (AD service, measure 1)
+      ansible.builtin.assert:
+        that: recette_m3_t24.rc == 0
+        fail_msg: "{{ recette_m3_t24.stderr }}"
+        quiet: true
+
+- name: Check WAN exposure and removed ADMIN01 temporary link from lab-vm-host
+  hosts: lab-vm-host
+  gather_facts: false
+  tags: [pre-f21]
+  tasks:
+    - name: Read the WAN DHCP lease of FW01 on the nat network
+      ansible.builtin.shell: |
+        set -euo pipefail
+        virsh -c qemu:///system net-dhcp-leases nat | awk '$6 == "fw01" { split($5, a, "/"); print a[1]; exit }'
+      args:
+        executable: /bin/bash
+      register: recette_fw01_wan
+      changed_when: false
+
+    - name: FW01 has a WAN address on the nat network
+      ansible.builtin.assert:
+        that: recette_fw01_wan.stdout | trim | length > 0
+        fail_msg: "No DHCP lease found for fw01 on network nat"
+        quiet: true
+
+    - name: M3 T19 — Scan TCP ports on FW01 WAN from the nat network (X1, X2)
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import concurrent.futures, socket, sys
+            ip = sys.argv[1]
+            ports = [22, 53, 80, 88, 135, 389, 443, 445, 1514, 3389, 8443, 9090, 10051]
+            def probe(port):
+                s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                s.settimeout(1.5)
+                try:
+                    return port, s.connect_ex((ip, port)) == 0
+                finally:
+                    s.close()
+            with concurrent.futures.ThreadPoolExecutor(max_workers=len(ports)) as ex:
+                results = list(ex.map(probe, ports))
+            open_ports = [p for p, ok in results if ok]
+            for port, ok in results:
+                print(f"{ip}:{port}/tcp {'OPEN' if ok else 'filtered/closed'}")
+            sys.exit(1 if open_ports else 0)
+          - "{{ recette_fw01_wan.stdout | trim }}"
+      register: recette_m3_t19
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T19 — No TCP port is open on FW01 WAN (X1, X2, measures 1, 6)
+      ansible.builtin.assert:
+        that:
+          - recette_m3_t19.rc == 0
+          - "'OPEN' not in recette_m3_t19.stdout"
+        fail_msg: "{{ recette_m3_t19.stdout }}"
+        quiet: true
+
+    - name: M3 T22 — Try SSH to the former temporary nat address of ADMIN01 (192.168.206.10)
+      ansible.builtin.command: nc -zv -w 3 192.168.206.10 22
+      register: recette_m3_t22
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T22 — ADMIN01 is unreachable on the nat network (measure 1)
+      ansible.builtin.assert:
+        that: recette_m3_t22.rc != 0
+        fail_msg: "192.168.206.10 answered on 22: {{ recette_m3_t22.stderr }}"
+        quiet: true
+
+- name: Check directory and file server functional controls (M4 T4/T6, M5 T3-T7)
+  hosts: dc01
+  become: true
+  gather_facts: false
+  tags: [pre-f21]
+  vars:
+    recette_accounts:
+      - { login: thomas.bernard, file: /run/recette-thomas.auth }
+      - { login: camille.petit, file: /run/recette-camille.auth }
+      - { login: helene.garnier, file: /run/recette-helene.auth }
+    recette_canary: "VINOVERITAS-SMB3-CANARY-2026"
+  tasks:
+    - name: M4 T4 — Read pwdLastSet of work accounts in Samba AD
+      ansible.builtin.command:
+        argv: [samba-tool, user, show, "{{ item.login }}", --attributes=pwdLastSet]
+      loop: "{{ recette_accounts }}"
+      loop_control:
+        label: "{{ item.login }}"
+      register: recette_pwd_state
+      changed_when: false
+
+    - name: Remember accounts whose pwdLastSet was 0 so we restore them untouched
+      ansible.builtin.set_fact:
+        recette_dns_to_restore: >-
+          {{ recette_pwd_state.results
+             | selectattr('stdout_lines', 'contains', 'pwdLastSet: 0')
+             | map(attribute='stdout_lines')
+             | map('first')
+             | map('regex_replace', '^dn: ', '')
+             | list }}
+
+    - name: Run AD and SMB functional tests, then restore pwdLastSet and clean up
+      block:
+        # Temporary auth files keep passwords out of command lines and proof transcripts
+        - name: Prepare temporary authentication files for functional tests
+          ansible.builtin.copy:
+            dest: "{{ item.file }}"
+            mode: "0600"
+            content: |
+              username = {{ item.login }}
+              password = {{ item.login.title() }}{{ ad_initial_password_suffix }}
+              domain = {{ lab_netbios }}
+          loop: "{{ recette_accounts }}"
+          loop_control:
+            label: "{{ item.login }}"
+          changed_when: false
+          no_log: true
+
+        - name: M4 T4 — Try SMB logon with an untouched work account (camille.petit)
+          ansible.builtin.command:
+            argv: [smbclient, -A, /run/recette-camille.auth, "//{{ ips.fs01 }}/Commercial", -c, ls]
+          register: recette_m4_t4
+          changed_when: false
+          failed_when: false
+
+        - name: M4 T4 — First logon requires a password change (measure 4)
+          ansible.builtin.assert:
+            that:
+              - "'pwdLastSet: 0' in recette_pwd_state.results[1].stdout_lines"
+              - recette_m4_t4.rc != 0
+              - "'NT_STATUS_PASSWORD_MUST_CHANGE' in (recette_m4_t4.stdout ~ recette_m4_t4.stderr)"
+            fail_msg: "{{ recette_pwd_state.results[1].stdout }}\n{{ recette_m4_t4.stdout }}{{ recette_m4_t4.stderr }}"
+            quiet: true
+
+        - name: M5 T7 — Try SMB 1 connection to FS01 (//fs01/Commun)
+          ansible.builtin.command:
+            argv:
+              - smbclient
+              - --option=client min protocol=NT1
+              - -m
+              - NT1
+              - -N
+              - "//{{ ips.fs01 }}/Commun"
+              - -c
+              - exit
+          register: recette_m5_t7
+          changed_when: false
+          failed_when: false
+
+        - name: M5 T7 — FS01 refuses SMB 1 protocol negotiation (measure 2)
+          ansible.builtin.assert:
+            that:
+              - recette_m5_t7.rc != 0
+              - "(recette_m5_t7.stdout ~ recette_m5_t7.stderr) is search('No compatible protocol|NT_STATUS_INVALID_NETWORK_RESPONSE|PROTOCOL')"
+            fail_msg: "{{ recette_m5_t7.stdout }}{{ recette_m5_t7.stderr }}"
+            quiet: true
+
+        # Setting pwdLastSet to -1 lifts "must change at next login" without changing the password hash
+        - name: Temporarily clear must-change-at-next-login for the test accounts
+          ansible.builtin.command:
+            argv: [ldbmodify, -H, /var/lib/samba/private/sam.ldb]
+            stdin: |
+              dn:: {{ item | b64encode }}
+              changetype: modify
+              replace: pwdLastSet
+              pwdLastSet: -1
+          loop: "{{ recette_dns_to_restore }}"
+          changed_when: false
+          no_log: true
+
+        - name: M4 T6 — Try creating an AD user over LDAP with work account thomas.bernard
+          ansible.builtin.command:
+            argv:
+              - samba-tool
+              - user
+              - add
+              - recette-non-admin
+              - Recette.Denied-2026
+              - -H
+              - ldap://127.0.0.1
+              - -A
+              - /run/recette-thomas.auth
+          register: recette_m4_t6
+          changed_when: false
+          failed_when: false
+
+        - name: M4 T6 — Work account of IT service cannot create AD users (measure 7)
+          ansible.builtin.assert:
+            that:
+              - recette_m4_t6.rc != 0
+              - "(recette_m4_t6.stdout ~ recette_m4_t6.stderr) is search('insufficient access rights|INSUFFICIENT_ACCESS_RIGHTS|LDAP error 50|00002098', ignorecase=True)"
+            fail_msg: "{{ recette_m4_t6.stdout }}{{ recette_m4_t6.stderr }}"
+            quiet: true
+
+        - name: Write canary test file for M5 T3/T5/T6
+          ansible.builtin.copy:
+            dest: /tmp/recette-m5-canary.txt
+            mode: "0644"
+            content: "{{ recette_canary }}\n"
+          changed_when: false
+          no_log: true
+
+        # Start SMB3 packet capture on OVS (seg-fs) right before the M5 T3 file upload
+        - name: Start SMB traffic capture on OVS (seg-fs) for M5 T6
+          ansible.builtin.command:
+            argv: [tcpdump, -i, seg-fs, -U, --immediate-mode, -nn, -s, "0", -c, "60", -w, /tmp/recette-smb3.pcap, "tcp port 445 or (vlan and tcp port 445)"]
+          delegate_to: ovs
+          async: 20
+          poll: 0
+          register: recette_tcpdump_job
+          changed_when: false
+          no_log: true
+
+        - name: Pause briefly so tcpdump attaches before SMB transfer
+          ansible.builtin.command: sleep 1
+          changed_when: false
+          no_log: true
+
+        - name: M5 T3 — Create, list and remove a file in Commercial as camille.petit
+          ansible.builtin.command:
+            argv:
+              - smbclient
+              - -A
+              - /run/recette-camille.auth
+              - "//{{ ips.fs01 }}/Commercial"
+              - -c
+              - "put /tmp/recette-m5-canary.txt recette-m5-t3.txt; ls recette-m5-t3.txt; del recette-m5-t3.txt"
+          register: recette_m5_t3
+          changed_when: false
+
+        - name: M5 T3 — camille.petit can write to Commercial (measure 5)
+          ansible.builtin.assert:
+            that:
+              - recette_m5_t3.rc == 0
+              - "'recette-m5-t3.txt' in recette_m5_t3.stdout"
+            fail_msg: "{{ recette_m5_t3.stdout }}{{ recette_m5_t3.stderr }}"
+            quiet: true
+
+        - name: M5 T6 — Inspect SMB traffic captured on OVS for SMB 3 encryption header and absent plaintext
+          ansible.builtin.shell: |
+            set -euo pipefail
+            pkill -INT -x tcpdump 2>/dev/null || true
+            sleep 0.5
+            python3 - <<'PY'
+            from pathlib import Path
+            data = Path("/tmp/recette-smb3.pcap").read_bytes()
+            encrypted_headers = data.count(b"\xfdSMB")
+            canary_hits = data.count(b"{{ recette_canary }}")
+            print(f"pcap_bytes={len(data)} smb3_transform_headers={encrypted_headers} plaintext_canary_hits={canary_hits}")
+            assert encrypted_headers > 0, "No SMB3 encrypted transform header (\\xfdSMB) captured"
+            assert canary_hits == 0, "Plaintext canary leaked in capture!"
+            PY
+          args:
+            executable: /bin/bash
+          delegate_to: ovs
+          register: recette_m5_t6
+          changed_when: false
+
+        - name: M5 T6 — Captured SMB traffic on OVS is encrypted with SMB 3 (no plaintext canary)
+          ansible.builtin.assert:
+            that:
+              - recette_m5_t6.rc == 0
+              - "'plaintext_canary_hits=0' in recette_m5_t6.stdout"
+            fail_msg: "{{ recette_m5_t6.stdout }}{{ recette_m5_t6.stderr }}"
+            quiet: true
+
+        - name: M5 T4 — List visible shares as camille.petit (Access-Based Enumeration)
+          ansible.builtin.command:
+            argv: [smbclient, -A, /run/recette-camille.auth, -L, "//{{ ips.fs01 }}", -g]
+          register: recette_m5_t4_list
+          changed_when: false
+
+        - name: M5 T4 — Try opening RH share as camille.petit
+          ansible.builtin.command:
+            argv: [smbclient, -A, /run/recette-camille.auth, "//{{ ips.fs01 }}/RH", -c, ls]
+          register: recette_m5_t4_open
+          changed_when: false
+          failed_when: false
+
+        - name: M5 T4 — RH share is hidden (ABE) and access is denied to camille.petit (measure 5)
+          ansible.builtin.assert:
+            that:
+              - "'Disk|Commercial|' in recette_m5_t4_list.stdout"
+              - "'Disk|Commun|' in recette_m5_t4_list.stdout"
+              - "'Disk|RH|' not in recette_m5_t4_list.stdout"
+              - recette_m5_t4_open.rc != 0
+              - "'NT_STATUS_ACCESS_DENIED' in (recette_m5_t4_open.stdout ~ recette_m5_t4_open.stderr)"
+            fail_msg: "List:\n{{ recette_m5_t4_list.stdout }}\nOpen:\n{{ recette_m5_t4_open.stdout }}{{ recette_m5_t4_open.stderr }}"
+            quiet: true
+
+        - name: M5 T5 — Read Comptabilite share as helene.garnier (Direction, read-only)
+          ansible.builtin.command:
+            argv: [smbclient, -A, /run/recette-helene.auth, "//{{ ips.fs01 }}/Comptabilite", -c, ls]
+          register: recette_m5_t5_read
+          changed_when: false
+
+        - name: M5 T5 — Try writing to Comptabilite share as helene.garnier (Direction, read-only)
+          ansible.builtin.command:
+            argv:
+              - smbclient
+              - -A
+              - /run/recette-helene.auth
+              - "//{{ ips.fs01 }}/Comptabilite"
+              - -c
+              - "put /tmp/recette-m5-canary.txt recette-m5-t5-denied.txt"
+          register: recette_m5_t5_write
+          changed_when: false
+          failed_when: false
+
+        - name: M5 T5 — Read Samba full_audit events on FS01 for Comptabilite
+          ansible.builtin.command: journalctl -t smbd_audit --since "5 minutes ago" --no-pager
+          delegate_to: fs01
+          register: recette_m5_t5_audit
+          changed_when: false
+          vars:
+            proof_filter: 'helene\.garnier\|.*Comptabilite'
+            proof_max_lines: 10
+
+        - name: M5 T5 — helene.garnier can read Comptabilite, cannot write, and full_audit logs it (measures 5, 8)
+          ansible.builtin.assert:
+            that:
+              - recette_m5_t5_read.rc == 0
+              - recette_m5_t5_write.rc != 0
+              - "'NT_STATUS_ACCESS_DENIED' in (recette_m5_t5_write.stdout ~ recette_m5_t5_write.stderr)"
+              - "'helene.garnier' in recette_m5_t5_audit.stdout"
+              - "'Comptabilite' in recette_m5_t5_audit.stdout"
+            fail_msg: "Read rc={{ recette_m5_t5_read.rc }}, Write={{ recette_m5_t5_write.stdout }}{{ recette_m5_t5_write.stderr }}, Audit={{ recette_m5_t5_audit.stdout }}"
+            quiet: true
+
+      always:
+        - name: Restore pwdLastSet to 0 on untouched test accounts
+          ansible.builtin.command:
+            argv: [ldbmodify, -H, /var/lib/samba/private/sam.ldb]
+            stdin: |
+              dn:: {{ item | b64encode }}
+              changetype: modify
+              replace: pwdLastSet
+              pwdLastSet: 0
+          loop: "{{ recette_dns_to_restore }}"
+          changed_when: false
+          no_log: true
+
+        - name: Remove temporary authentication and canary files on DC01
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: absent
+          loop:
+            - /run/recette-thomas.auth
+            - /run/recette-camille.auth
+            - /run/recette-helene.auth
+            - /tmp/recette-m5-canary.txt
+          changed_when: false
+          no_log: true
+
+        - name: Remove temporary capture file on OVS
+          ansible.builtin.file:
+            path: /tmp/recette-smb3.pcap
+            state: absent
+          delegate_to: ovs
+          changed_when: false
+          no_log: true
+
+# ----------------------------------------------------------------------------
+# Phase 2: F21 temporarily opened
+# ----------------------------------------------------------------------------
+- name: Check temporary rule F21 open from ADMIN01
+  hosts: admin01
+  gather_facts: false
+  tags: [with-f21]
+  tasks:
+    - name: M3 T16 — Try SSH from ADMIN01 to CLIENT01 while F21 is open
+      ansible.builtin.command: nc -zv -w 5 {{ client01_ip }} 22
+      register: recette_m3_t16
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T16 — SSH from ADMIN01 to CLIENT01 is open while F21 is active (measure 7)
+      ansible.builtin.assert:
+        that: recette_m3_t16.rc == 0
+        fail_msg: "{{ recette_m3_t16.stderr }}"
+        quiet: true
+
+- name: Check flows from CLIENT01 (POSTES zone)
+  hosts: client01
+  gather_facts: false
+  tags: [with-f21]
+  tasks:
+    - name: M3 T1 — Resolve dc01.vinoveritas.local from CLIENT01 (F1)
+      ansible.builtin.command: dig +short +time=3 +tries=1 dc01.{{ lab_domain }}
+      register: recette_m3_t1
+      changed_when: false
+
+    - name: M3 T1 — CLIENT01 resolves DC01 via internal DNS (F1, measure 1)
+      ansible.builtin.assert:
+        that: ips.dc01 in recette_m3_t1.stdout_lines
+        fail_msg: "{{ recette_m3_t1.stdout }}"
+        quiet: true
+
+    - name: M3 T2 — Try Kerberos (88/tcp) from CLIENT01 to DC01 (F2)
+      ansible.builtin.command: nc -zv -w 3 {{ ips.dc01 }} 88
+      register: recette_m3_t2
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T2 — CLIENT01 reaches DC01 on port 88 (F2, measure 1)
+      ansible.builtin.assert:
+        that: recette_m3_t2.rc == 0
+        fail_msg: "{{ recette_m3_t2.stderr }}"
+        quiet: true
+
+    - name: M3 T3 — Try SMB (445/tcp) from CLIENT01 to FS01 (F7)
+      ansible.builtin.command: nc -zv -w 3 {{ ips.fs01 }} 445
+      register: recette_m3_t3
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T3 — CLIENT01 reaches FS01 on port 445 (F7, measure 1)
+      ansible.builtin.assert:
+        that: recette_m3_t3.rc == 0
+        fail_msg: "{{ recette_m3_t3.stderr }}"
+        quiet: true
+
+    - name: M3 T4 — Fetch HTTPS headers from Internet on CLIENT01 (F8)
+      ansible.builtin.command: curl -4 -IsS --max-time 10 https://www.debian.org
+      register: recette_m3_t4
+      changed_when: false
+      vars:
+        proof_max_lines: 6
+
+    - name: M3 T4 — CLIENT01 reaches HTTPS on Internet (F8, measure 10)
+      ansible.builtin.assert:
+        that:
+          - recette_m3_t4.rc == 0
+          - recette_m3_t4.stdout is search('^HTTP/[0-9.]+ 200', multiline=True)
+        fail_msg: "{{ recette_m3_t4.stdout }}{{ recette_m3_t4.stderr }}"
+        quiet: true
+
+    - name: M3 T5 — Try SSH from CLIENT01 to DC01 (X3)
+      ansible.builtin.command: nc -zv -w 3 {{ ips.dc01 }} 22
+      register: recette_m3_t5
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T5 — CLIENT01 cannot SSH to DC01 (X3, measures 1, 7)
+      ansible.builtin.assert:
+        that: recette_m3_t5.rc != 0
+        fail_msg: "CLIENT01 reached DC01 on 22: {{ recette_m3_t5.stderr }}"
+        quiet: true
+
+    - name: M3 T6 — Try SSH from CLIENT01 to ADMIN01 (X4)
+      ansible.builtin.command: nc -zv -w 3 {{ ips.admin01 }} 22
+      register: recette_m3_t6
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T6 — CLIENT01 cannot SSH to ADMIN01 (X4, measures 1, 7)
+      ansible.builtin.assert:
+        that: recette_m3_t6.rc != 0
+        fail_msg: "CLIENT01 reached ADMIN01 on 22: {{ recette_m3_t6.stderr }}"
+        quiet: true
+
+    - name: M3 T7 — Try external DNS (8.8.8.8) from CLIENT01 (X5)
+      ansible.builtin.command: dig +time=2 +tries=1 @8.8.8.8 debian.org
+      register: recette_m3_t7
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T7 — CLIENT01 cannot query external DNS (X5, measure 10)
+      ansible.builtin.assert:
+        that: recette_m3_t7.rc != 0
+        fail_msg: "{{ recette_m3_t7.stdout }}"
+        quiet: true
+
+# ----------------------------------------------------------------------------
+# Phase 3: F21 closed again
+# ----------------------------------------------------------------------------
+- name: Check firewall drop logs on FW01
+  hosts: fw01
+  become: true
+  gather_facts: false
+  tags: [post-f21]
+  tasks:
+    - name: Confirm F21 is closed again in nftables
+      ansible.builtin.command: nft list ruleset
+      register: recette_fw01_rules
+      changed_when: false
+      vars:
+        proof_filter: 'F21|policy drop|fw01 drop'
+
+    - name: Temporary rule F21 is closed again
+      ansible.builtin.assert:
+        that: "'F21 SSH POSTES' not in recette_fw01_rules.stdout"
+        fail_msg: "F21 is still loaded on FW01"
+        quiet: true
+
+    - name: M3 T20 — Read recent firewall drop logs on FW01
+      ansible.builtin.command: journalctl -k --grep "fw01 drop" --since "10 minutes ago" --no-pager
+      register: recette_m3_t20
+      changed_when: false
+      vars:
+        proof_filter: 'DPT=(22|53|80) |IN=wan'
+        proof_max_lines: 20
+
+    - name: M3 T20 — Refused flows (T5, T6, T7, T9, T11, T19) appear in FW01 kernel logs (measure 10)
+      ansible.builtin.assert:
+        that:
+          - recette_m3_t20.stdout is search('fw01 drop forward:.*SRC=' ~ (client01_ip | regex_escape) ~ ' DST=' ~ (ips.dc01 | regex_escape) ~ '.*DPT=22')
+          - recette_m3_t20.stdout is search('fw01 drop forward:.*SRC=' ~ (client01_ip | regex_escape) ~ ' DST=' ~ (ips.admin01 | regex_escape) ~ '.*DPT=22')
+          - recette_m3_t20.stdout is search('fw01 drop forward:.*SRC=' ~ (client01_ip | regex_escape) ~ ' DST=8\.8\.8\.8.*DPT=53')
+          - recette_m3_t20.stdout is search('fw01 drop forward:.*SRC=' ~ (ips.dc01 | regex_escape) ~ '.*DPT=80')
+          - recette_m3_t20.stdout is search('fw01 drop forward:.*SRC=' ~ (ips.fs01 | regex_escape) ~ ' DST=' ~ (client01_ip | regex_escape) ~ '.*DPT=22')
+          - "recette_m3_t20.stdout is search('fw01 drop input: IN=wan')"
+        fail_msg: "{{ recette_m3_t20.stdout }}"
+        quiet: true

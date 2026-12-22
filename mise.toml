@@ -428,6 +428,129 @@ run = [
   { task = "dc:proof" }, { task = "files:proof" }, { task = "supervision:proof" },
 ]
 
+[tasks."lab:test"]
+description = "Tests: run cross-machine acceptance checks (pre-F21, open F21, post-F21)"
+run = '''
+set +e
+(cd infra/tests && ansible-playbook recette.yml --tags pre-f21) || exit 1
+mise run firewall:open-f21 || exit 1
+(cd infra/tests && ansible-playbook recette.yml --tags with-f21)
+status=$?
+mise run firewall:close || status=1
+if [ "$status" -eq 0 ]; then
+  (cd infra/tests && ansible-playbook recette.yml --tags post-f21)
+  status=$?
+fi
+exit $status
+'''
+
+[tasks."lab:test-proof"]
+description = "Tests: run cross-machine acceptance checks and save their output as a report proof"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+set +e
+proof={{config_root}}/report/preuves/recette-verify.txt
+(cd infra/tests && ANSIBLE_STDOUT_CALLBACK=proof ansible-playbook recette.yml --tags pre-f21) > "$proof" 2>&1
+status=$?
+if [ "$status" -eq 0 ]; then
+  mise run firewall:open-f21 || { cat "$proof"; exit 1; }
+  printf '\n' >> "$proof"
+  (cd infra/tests && ANSIBLE_STDOUT_CALLBACK=proof ansible-playbook recette.yml --tags with-f21) >> "$proof" 2>&1
+  status=$?
+  mise run firewall:close || status=1
+fi
+if [ "$status" -eq 0 ]; then
+  printf '\n' >> "$proof"
+  (cd infra/tests && ANSIBLE_STDOUT_CALLBACK=proof ansible-playbook recette.yml --tags post-f21) >> "$proof" 2>&1
+  status=$?
+fi
+cat "$proof"
+exit $status
+'''
+
+[tasks."lab:idempotence-proof"]
+description = "Tests: verify zero IaC drift (network, firewall) and changed=0 (network, firewall, dc, files)"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+proof={{config_root}}/report/preuves/idempotence-verify.txt
+now=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
+{
+  printf '========================================================================\n'
+  printf 'PROOF : IaC drift and Ansible idempotency checks (M4 T3, M5 T2, M8 T1)\n'
+  printf 'Date  : %s\n' "$now"
+  printf '========================================================================\n'
+} > "$proof"
+
+status=0
+for step in "2-network" "3-firewall"; do
+  printf '\n--- [tofu] Drift check: infra/%s/tofu ---\n' "$step" >> "$proof"
+  printf '$ tofu plan -detailed-exitcode -input=false\n' >> "$proof"
+  out=$(cd "infra/$step/tofu" && tofu init -input=false >/dev/null 2>&1 && tofu plan -detailed-exitcode -input=false -no-color 2>&1)
+  rc=$?
+  printf '%s\n' "$out" | grep -E 'No changes|Plan:|Error:' >> "$proof" || true
+  if [ "$rc" -eq 0 ]; then
+    printf '[OK] infra/%s/tofu has no drift\n' "$step" >> "$proof"
+  else
+    printf '[FAIL] infra/%s/tofu returned exit code %d\n' "$step" "$rc" >> "$proof"
+    status=1
+  fi
+done
+
+run_idem() {
+  label=$1; dir=$2; playbook=$3
+  printf '\n--- [ansible] Idempotency check: %s ---\n' "$label" >> "$proof"
+  printf '$ ansible-playbook %s\n' "$playbook" >> "$proof"
+  out=$(cd "$dir" && ansible-playbook "$playbook" 2>&1)
+  rc=$?
+  recap=$(printf '%s\n' "$out" | sed -n '/^PLAY RECAP/,$p')
+  printf '%s\n' "$recap" >> "$proof"
+  if [ "$rc" -eq 0 ] && printf '%s\n' "$recap" | grep -q 'changed=0' && ! printf '%s\n' "$recap" | grep -qE 'changed=[1-9]|failed=[1-9]|unreachable=[1-9]'; then
+    printf '[OK] %s is idempotent (changed=0, failed=0)\n' "$label" >> "$proof"
+  else
+    printf '[FAIL] %s reported changes or errors (rc=%d)\n' "$label" "$rc" >> "$proof"
+    status=1
+  fi
+}
+
+run_idem "2-network (OVS)" "infra/2-network/ansible" "network.yml"
+run_idem "3-firewall (FW01)" "infra/3-firewall/ansible" "firewall.yml"
+run_idem "5-dc (DC01, M4 T3)" "infra/5-dc/ansible" "dc.yml"
+run_idem "6-files (FS01, M5 T2)" "infra/6-files/ansible" "files.yml"
+
+cat "$proof"
+exit $status
+'''
+
+[tasks."firewall:rebuild-proof"]
+description = "Step 3 (Measure 12): destroy and rebuild FW01 from IaC, reattach Zabbix agent, verify and record RTO"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+proof={{config_root}}/report/preuves/firewall-rebuild.txt
+start_ts=$(date +%s)
+now=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
+{
+  printf '========================================================================\n'
+  printf 'PROOF : Full IaC rebuild of FW01 (Measure 12 / R10)\n'
+  printf 'Date  : %s\n' "$now"
+  printf '========================================================================\n'
+} > "$proof"
+
+(
+  cd infra/3-firewall/tofu \
+    && tofu init -input=false -no-color \
+    && tofu apply -auto-approve -no-color -replace=module.fw01.libvirt_domain.vm
+) >> "$proof" 2>&1 || { cat "$proof"; exit 1; }
+
+mise run firewall:forget-key >> "$proof" 2>&1 || true
+mise run firewall:ansible >> "$proof" 2>&1 || { cat "$proof"; exit 1; }
+(cd infra/8-supervision/ansible && ansible-playbook supervision.yml --limit fw01) >> "$proof" 2>&1 || { cat "$proof"; exit 1; }
+ANSIBLE_STDOUT_CALLBACK=proof mise run firewall:verify >> "$proof" 2>&1 || { cat "$proof"; exit 1; }
+
+elapsed=$(( $(date +%s) - start_ts ))
+printf '\n[OK] FW01 rebuilt, configured and verified in %d seconds\n' "$elapsed" >> "$proof"
+cat "$proof"
+'''
+
 [tasks.ssh]
 description = "SSH to the host VM through IAP"
 run = "ssh -t {{vars.ssh_args}} lab-vm-host"

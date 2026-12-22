@@ -56,6 +56,7 @@ mise tasks
 | `mise run firewall:up` | Enchaîne `firewall:apply`, `firewall:ansible` puis `firewall:proof` |
 | `mise run firewall:open-f21` | Active la règle temporaire F21 (SSH d'ADMIN vers POSTES) sur FW01 |
 | `mise run firewall:close` | Retire toutes les règles temporaires de FW01 |
+| `mise run firewall:rebuild-proof` | Détruit puis reconstruit FW01 depuis l'IaC, rattache l'agent Zabbix, vérifie et enregistre le RTO dans `report/preuves/firewall-rebuild.txt` |
 | `mise run firewall:ssh` | Ouvre une session SSH sur FW01 (`debian`) (rebond hôte + OVS) |
 | `mise run firewall:forget-key` | Supprime la clé d'hôte SSH connue de `10.50.10.1` après recréation |
 
@@ -133,6 +134,9 @@ mise tasks
 |---|---|
 | `mise run lab:up` | Lance toutes les étapes dans l'ordre (`host:up`, `network:up`, `firewall:up`, `admin:up`, `dc:up`, `files:up`, `client:up`, `supervision:up`, `supervision:client`), en s'arrêtant à la première erreur |
 | `mise run lab:proof` | Régénère les preuves des étapes 1 à 6 et 8 (`host:proof`, `network:proof`, `firewall:proof`, `admin:proof`, `dc:proof`, `files:proof`, `supervision:proof`) ; celle de CLIENT01 demande F21 ouverte (`client:up`) |
+| `mise run lab:test` | Exécute la recette transverse inter-machines (`infra/tests/recette.yml`) en trois phases (`pre-f21`, `F21` ouverte puis refermée) |
+| `mise run lab:test-proof` | Exécute la recette transverse et enregistre la preuve dans `report/preuves/recette-verify.txt` |
+| `mise run lab:idempotence-proof` | Vérifie l'absence de dérive OpenTofu (`2-network`, `3-firewall`) et `changed=0` sur `network.yml`, `firewall.yml`, `dc.yml` et `files.yml` (`report/preuves/idempotence-verify.txt`) |
 | `mise run ssh` | Session SSH sur `lab-vm-host` (avec un argument : exécute la commande à distance) |
 | `mise run cockpit` | Ouvre le tunnel SSH vers Cockpit (`https://localhost:9090`, `Ctrl-C` pour fermer) |
 | `mise run passwords` | Affiche en clair les comptes et leurs mots de passe : domaine, Zabbix, Cockpit (lecture locale, sans connexion au labo) |
