@@ -1,0 +1,39 @@
+========================================================================
+PROOF : IaC drift and Ansible idempotency checks (M4 T3, M5 T2, M8 T1)
+Date  : 2026-12-22 17:22:52 UTC
+========================================================================
+
+--- [tofu] Drift check: infra/2-network/tofu ---
+$ tofu plan -detailed-exitcode -input=false
+No changes. Your infrastructure matches the configuration.
+[OK] infra/2-network/tofu has no drift
+
+--- [tofu] Drift check: infra/3-firewall/tofu ---
+$ tofu plan -detailed-exitcode -input=false
+No changes. Your infrastructure matches the configuration.
+[OK] infra/3-firewall/tofu has no drift
+
+--- [ansible] Idempotency check: 2-network (OVS) ---
+$ ansible-playbook network.yml
+PLAY RECAP *********************************************************************
+lab-vm-host                : ok=8    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+ovs                        : ok=22   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+[OK] 2-network (OVS) is idempotent (changed=0, failed=0)
+
+--- [ansible] Idempotency check: 3-firewall (FW01) ---
+$ ansible-playbook firewall.yml
+PLAY RECAP *********************************************************************
+fw01                       : ok=39   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+[OK] 3-firewall (FW01) is idempotent (changed=0, failed=0)
+
+--- [ansible] Idempotency check: 5-dc (DC01, M4 T3) ---
+$ ansible-playbook dc.yml
+PLAY RECAP *********************************************************************
+dc01                       : ok=79   changed=0    unreachable=0    failed=0    skipped=8    rescued=0    ignored=0   
+[OK] 5-dc (DC01, M4 T3) is idempotent (changed=0, failed=0)
+
+--- [ansible] Idempotency check: 6-files (FS01, M5 T2) ---
+$ ansible-playbook files.yml
+PLAY RECAP *********************************************************************
+fs01                       : ok=70   changed=0    unreachable=0    failed=0    skipped=4    rescued=0    ignored=0   
+[OK] 6-files (FS01, M5 T2) is idempotent (changed=0, failed=0)

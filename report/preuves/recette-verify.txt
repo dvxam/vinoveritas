@@ -1,0 +1,354 @@
+========================================================================
+PROOF : Check flows from ADMIN01 (F21 closed)
+Source: recette.yml (--tags verify)
+Target: admin01
+Date  : 2026-12-22 17:21:19 UTC
+========================================================================
+
+--- M3 T13 — Try SSH from ADMIN01 to DC01 and FS01 (F11) ---
+$ nc -zv -w 3 10.50.20.10 22
+Connection to 10.50.20.10 22 port [tcp/ssh] succeeded!
+$ nc -zv -w 3 10.50.20.20 22
+Connection to 10.50.20.20 22 port [tcp/ssh] succeeded!
+[OK] M3 T13 — ADMIN01 reaches DC01 and FS01 over SSH (F11, measure 7) (DC01, FS01)
+
+--- M3 T14 — Try SSH and HTTPS from ADMIN01 to FW01 (F13) ---
+$ nc -zv -w 3 10.50.10.1 22
+Connection to 10.50.10.1 22 port [tcp/ssh] succeeded!
+$ nc -zv -w 3 10.50.10.1 443   # rc=1
+nc: connect to 10.50.10.1 port 443 (tcp) timed out: Operation now in progress
+[OK] M3 T14 — FW01 accepts SSH (22) and refuses HTTPS (443) from ADMIN01 (F13, measure 7)
+
+--- M3 T15 — Try SSH from ADMIN01 to CLIENT01 while F21 is closed ---
+$ nc -zv -w 3 10.50.30.100 22   # rc=1
+nc: connect to 10.50.30.100 port 22 (tcp) timed out: Operation now in progress
+[OK] M3 T15 — SSH from ADMIN01 to CLIENT01 is refused while F21 is closed (measures 1, 7)
+
+--- M3 T23 — Try DNS on FW01 from ADMIN01 (F19 is reserved for OVS and BACKUP01) ---
+$ dig +time=2 +tries=1 @10.50.10.1 debian.org   # rc=9
+;; communications error to 10.50.10.1#53: timed out
+
+; <<>> DiG 9.20.30-1~deb13u1-Debian <<>> +time=2 +tries=1 @10.50.10.1 debian.org
+; (1 server found)
+;; global options: +cmd
+;; no servers could be reached
+[OK] M3 T23 — FW01 refuses DNS queries from ADMIN01 (F19, measure 1)
+
+========================================================================
+PROOF : Check flows from DC01 (SERVEURS zone)
+Source: recette.yml (--tags verify)
+Target: dc01
+Date  : 2026-12-22 17:21:19 UTC
+========================================================================
+
+--- M3 T9 — Try plain HTTP from DC01 to Internet (X6) ---
+$ curl -4 -IsS --max-time 5 http://deb.debian.org   # rc=28
+curl: (28) Connection timed out after 5001 milliseconds
+[OK] M3 T9 — Plain HTTP from DC01 to Internet is refused (X6, measure 10)
+
+--- M3 T10 — Run apt-get update over HTTPS from DC01 (F10) ---
+$ apt-get update
+Hit:1 https://security.debian.org/debian-security trixie-security InRelease
+Hit:2 https://deb.debian.org/debian trixie InRelease
+Hit:3 https://deb.debian.org/debian trixie-updates InRelease
+Reading package lists...
+[OK] M3 T10 — DC01 updates package lists over HTTPS (F10, measure 6)
+
+========================================================================
+PROOF : Check flows from FS01 (SERVEURS zone and lateral)
+Source: recette.yml (--tags verify)
+Target: fs01
+Date  : 2026-12-22 17:21:19 UTC
+========================================================================
+
+--- M3 T11 — Try SSH from FS01 to CLIENT01 (X8) ---
+$ nc -zv -w 3 10.50.30.100 22   # rc=1
+nc: connect to 10.50.30.100 port 22 (tcp) timed out: Operation now in progress
+[OK] M3 T11 — FS01 cannot reach CLIENT01 (X8, measure 1)
+
+--- M3 T21 — Try lateral SSH from FS01 to DC01 inside VLAN 20 ---
+$ nc -zv -w 3 10.50.20.10 22   # rc=1
+nc: connect to 10.50.20.10 port 22 (tcp) timed out: Operation now in progress
+[OK] M3 T21 — Lateral SSH from FS01 to DC01 is refused by DC01 local firewall (measure 1)
+
+--- M3 T24 — Try lateral SMB from FS01 to DC01 inside VLAN 20 ---
+$ nc -zv -w 3 10.50.20.10 445
+Connection to 10.50.20.10 445 port [tcp/microsoft-ds] succeeded!
+[OK] M3 T24 — Lateral SMB from FS01 to DC01 is open (AD service, measure 1)
+
+========================================================================
+PROOF : Check WAN exposure and removed ADMIN01 temporary link from lab-vm-host
+Source: recette.yml (--tags verify)
+Target: lab-vm-host
+Date  : 2026-12-22 17:21:19 UTC
+========================================================================
+
+--- Read the WAN DHCP lease of FW01 on the nat network ---
+$ set -euo pipefail
+  virsh -c qemu:///system net-dhcp-leases nat | awk '$6 == "fw01" { split($5, a, "/"); print a[1]; exit }'
+192.168.206.166
+[OK] FW01 has a WAN address on the nat network
+
+--- M3 T19 — Scan TCP ports on FW01 WAN from the nat network (X1, X2) ---
+$ python3 -c 'import concurrent.futures, socket, sys
+  ip = sys.argv[1]
+  ports = [22, 53, 80, 88, 135, 389, 443, 445, 1514, 3389, 8443, 9090, 10051]
+  def probe(port):
+      s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+      s.settimeout(1.5)
+      try:
+          return port, s.connect_ex((ip, port)) == 0
+      finally:
+          s.close()
+  with concurrent.futures.ThreadPoolExecutor(max_workers=len(ports)) as ex:
+      results = list(ex.map(probe, ports))
+  open_ports = [p for p, ok in results if ok]
+  for port, ok in results:
+      print(f"{ip}:{port}/tcp {'"'"'OPEN'"'"' if ok else '"'"'filtered/closed'"'"'}")
+  sys.exit(1 if open_ports else 0)
+  ' 192.168.206.166
+192.168.206.166:22/tcp filtered/closed
+192.168.206.166:53/tcp filtered/closed
+192.168.206.166:80/tcp filtered/closed
+192.168.206.166:88/tcp filtered/closed
+192.168.206.166:135/tcp filtered/closed
+192.168.206.166:389/tcp filtered/closed
+192.168.206.166:443/tcp filtered/closed
+192.168.206.166:445/tcp filtered/closed
+192.168.206.166:1514/tcp filtered/closed
+192.168.206.166:3389/tcp filtered/closed
+192.168.206.166:8443/tcp filtered/closed
+192.168.206.166:9090/tcp filtered/closed
+192.168.206.166:10051/tcp filtered/closed
+[OK] M3 T19 — No TCP port is open on FW01 WAN (X1, X2, measures 1, 6)
+
+--- M3 T22 — Try SSH to the former temporary nat address of ADMIN01 (192.168.206.10) ---
+$ nc -zv -w 3 192.168.206.10 22   # rc=1
+nc: connect to 192.168.206.10 port 22 (tcp) timed out: Operation now in progress
+[OK] M3 T22 — ADMIN01 is unreachable on the nat network (measure 1)
+
+========================================================================
+PROOF : Check directory and file server functional controls (M4 T4/T6, M5 T3-T7)
+Source: recette.yml (--tags verify)
+Target: dc01
+Date  : 2026-12-22 17:21:19 UTC
+========================================================================
+
+--- M4 T4 — Read pwdLastSet of work accounts in Samba AD ---
+$ samba-tool user show thomas.bernard --attributes=pwdLastSet
+dn: CN=Thomas Bernard,OU=Informatique,OU=Utilisateurs,DC=vinoveritas,DC=local
+pwdLastSet: 0
+
+$ samba-tool user show camille.petit --attributes=pwdLastSet
+dn: CN=Camille Petit,OU=Commercial,OU=Utilisateurs,DC=vinoveritas,DC=local
+pwdLastSet: 0
+
+$ samba-tool user show helene.garnier --attributes=pwdLastSet
+dn: CN=Hélène Garnier,OU=Direction,OU=Utilisateurs,DC=vinoveritas,DC=local
+pwdLastSet: 0
+
+--- M4 T4 — Try SMB logon with an untouched work account (camille.petit) ---
+$ smbclient -A /run/recette-camille.auth //10.50.20.20/Commercial -c ls   # rc=1
+session setup failed: NT_STATUS_PASSWORD_MUST_CHANGE
+[OK] M4 T4 — First logon requires a password change (measure 4)
+
+--- M5 T7 — Try SMB 1 connection to FS01 (//fs01/Commun) ---
+$ smbclient '--option=client min protocol=NT1' -m NT1 -N //10.50.20.20/Commun -c exit   # rc=1
+Protocol negotiation to server 10.50.20.20 (for a protocol between NT1 and NT1) failed: NT_STATUS_INVALID_NETWORK_RESPONSE
+smbXcli_negprot_smb1_done: No compatible protocol selected by server.
+[OK] M5 T7 — FS01 refuses SMB 1 protocol negotiation (measure 2)
+
+--- M4 T6 — Try creating an AD user over LDAP with work account thomas.bernard ---
+$ samba-tool user add recette-non-admin Recette.Denied-2026 -H ldap://127.0.0.1 -A /run/recette-thomas.auth   # rc=255
+ERROR: User has insufficient access rights
+[OK] M4 T6 — Work account of IT service cannot create AD users (measure 7)
+
+--- M5 T3 — Create, list and remove a file in Commercial as camille.petit ---
+$ smbclient -A /run/recette-camille.auth //10.50.20.20/Commercial -c 'put /tmp/recette-m5-canary.txt recette-m5-t3.txt; ls recette-m5-t3.txt; del recette-m5-t3.txt'
+  recette-m5-t3.txt                   A       29  Tue Dec 22 17:22:06 2026
+
+		20431752 blocks of size 1024. 18476832 blocks available
+putting file /tmp/recette-m5-canary.txt as \recette-m5-t3.txt (9.4 kb/s) (average 9.4 kb/s)
+[OK] M5 T3 — camille.petit can write to Commercial (measure 5)
+
+--- M5 T6 — Inspect SMB traffic captured on OVS for SMB 3 encryption header and absent plaintext ---
+$ set -euo pipefail
+  pkill -INT -x tcpdump 2>/dev/null || true
+  sleep 0.5
+  python3 - <<'PY'
+  from pathlib import Path
+  data = Path("/tmp/recette-smb3.pcap").read_bytes()
+  encrypted_headers = data.count(b"\xfdSMB")
+  canary_hits = data.count(b"VINOVERITAS-SMB3-CANARY-2026")
+  print(f"pcap_bytes={len(data)} smb3_transform_headers={encrypted_headers} plaintext_canary_hits={canary_hits}")
+  assert encrypted_headers > 0, "No SMB3 encrypted transform header (\\xfdSMB) captured"
+  assert canary_hits == 0, "Plaintext canary leaked in capture!"
+  PY
+pcap_bytes=13662 smb3_transform_headers=42 plaintext_canary_hits=0
+[OK] M5 T6 — Captured SMB traffic on OVS is encrypted with SMB 3 (no plaintext canary)
+
+--- M5 T4 — List visible shares as camille.petit (Access-Based Enumeration) ---
+$ smbclient -A /run/recette-camille.auth -L //10.50.20.20 -g
+Disk|Commercial|D4, fichier clients, tarifs
+Disk|Logistique|D5, commandes, stocks, livraisons
+Disk|Commun|D7, documents communs
+IPC|IPC$|IPC Service (Samba 4.22.11-Debian-4.22.11+dfsg-0+deb13u3)
+SMB1 disabled -- no workgroup available
+
+--- M5 T4 — Try opening RH share as camille.petit ---
+$ smbclient -A /run/recette-camille.auth //10.50.20.20/RH -c ls   # rc=1
+tree connect failed: NT_STATUS_ACCESS_DENIED
+[OK] M5 T4 — RH share is hidden (ABE) and access is denied to camille.petit (measure 5)
+
+--- M5 T5 — Read Comptabilite share as helene.garnier (Direction, read-only) ---
+$ smbclient -A /run/recette-helene.auth //10.50.20.20/Comptabilite -c ls
+  .                                   D        0  Tue Dec 22 13:57:19 2026
+  ..                                  D        0  Tue Dec 22 13:57:19 2026
+
+		20431752 blocks of size 1024. 18476840 blocks available
+
+--- M5 T5 — Try writing to Comptabilite share as helene.garnier (Direction, read-only) ---
+$ smbclient -A /run/recette-helene.auth //10.50.20.20/Comptabilite -c 'put /tmp/recette-m5-canary.txt recette-m5-t5-denied.txt'   # rc=1
+NT_STATUS_ACCESS_DENIED opening remote file \recette-m5-t5-denied.txt
+
+--- M5 T5 — Read Samba full_audit events on FS01 for Comptabilite ---
+$ journalctl -t smbd_audit --since '5 minutes ago' --no-pager
+Dec 22 17:19:35 fs01 smbd_audit[18772]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|connect|ok|Comptabilite
+Dec 22 17:19:35 fs01 smbd_audit[18772]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
+Dec 22 17:19:35 fs01 smbd_audit[18772]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
+Dec 22 17:19:35 fs01 smbd_audit[18772]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
+Dec 22 17:19:35 fs01 smbd_audit[18772]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
+Dec 22 17:19:35 fs01 smbd_audit[18772]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
+Dec 22 17:19:35 fs01 smbd_audit[18772]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
+Dec 22 17:19:35 fs01 smbd_audit[18772]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
+Dec 22 17:19:35 fs01 smbd_audit[18772]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|disconnect|ok|Comptabilite
+Dec 22 17:19:36 fs01 smbd_audit[18773]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|connect|ok|Comptabilite
+... (+18 lines truncated; see full output in annex)
+[OK] M5 T5 — helene.garnier can read Comptabilite, cannot write, and full_audit logs it (measures 5, 8)
+
+
+========================================================================
+SUMMARY
+  admin01          PASS  (4 checks, 4 assertions, 0 failed)
+  dc01             PASS  (13 checks, 9 assertions, 0 failed)
+  fs01             PASS  (3 checks, 3 assertions, 0 failed)
+  lab-vm-host      PASS  (3 checks, 3 assertions, 0 failed)
+========================================================================
+
+========================================================================
+PROOF : Check temporary rule F21 open from ADMIN01
+Source: recette.yml (--tags verify)
+Target: admin01
+Date  : 2026-12-22 17:22:21 UTC
+========================================================================
+
+--- M3 T16 — Try SSH from ADMIN01 to CLIENT01 while F21 is open ---
+$ nc -zv -w 5 10.50.30.100 22
+Connection to 10.50.30.100 22 port [tcp/ssh] succeeded!
+[OK] M3 T16 — SSH from ADMIN01 to CLIENT01 is open while F21 is active (measure 7)
+
+========================================================================
+PROOF : Check flows from CLIENT01 (POSTES zone)
+Source: recette.yml (--tags verify)
+Target: client01
+Date  : 2026-12-22 17:22:21 UTC
+========================================================================
+
+--- M3 T1 — Resolve dc01.vinoveritas.local from CLIENT01 (F1) ---
+$ dig +short +time=3 +tries=1 dc01.vinoveritas.local
+10.50.20.10
+[OK] M3 T1 — CLIENT01 resolves DC01 via internal DNS (F1, measure 1)
+
+--- M3 T2 — Try Kerberos (88/tcp) from CLIENT01 to DC01 (F2) ---
+$ nc -zv -w 3 10.50.20.10 88
+Connection to 10.50.20.10 88 port [tcp/kerberos] succeeded!
+[OK] M3 T2 — CLIENT01 reaches DC01 on port 88 (F2, measure 1)
+
+--- M3 T3 — Try SMB (445/tcp) from CLIENT01 to FS01 (F7) ---
+$ nc -zv -w 3 10.50.20.20 445
+Connection to 10.50.20.20 445 port [tcp/microsoft-ds] succeeded!
+[OK] M3 T3 — CLIENT01 reaches FS01 on port 445 (F7, measure 1)
+
+--- M3 T4 — Fetch HTTPS headers from Internet on CLIENT01 (F8) ---
+$ curl -4 -IsS --max-time 10 https://www.debian.org
+HTTP/2 200 
+content-location: index.en.html
+vary: negotiate,accept-language,Accept-Encoding,cookie
+tcn: choice
+x-content-type-options: nosniff
+x-frame-options: sameorigin
+... (+15 lines truncated; see full output in annex)
+[OK] M3 T4 — CLIENT01 reaches HTTPS on Internet (F8, measure 10)
+
+--- M3 T5 — Try SSH from CLIENT01 to DC01 (X3) ---
+$ nc -zv -w 3 10.50.20.10 22   # rc=1
+nc: connect to 10.50.20.10 port 22 (tcp) timed out: Operation now in progress
+[OK] M3 T5 — CLIENT01 cannot SSH to DC01 (X3, measures 1, 7)
+
+--- M3 T6 — Try SSH from CLIENT01 to ADMIN01 (X4) ---
+$ nc -zv -w 3 10.50.10.10 22   # rc=1
+nc: connect to 10.50.10.10 port 22 (tcp) timed out: Operation now in progress
+[OK] M3 T6 — CLIENT01 cannot SSH to ADMIN01 (X4, measures 1, 7)
+
+--- M3 T7 — Try external DNS (8.8.8.8) from CLIENT01 (X5) ---
+$ dig +time=2 +tries=1 @8.8.8.8 debian.org   # rc=9
+;; communications error to 8.8.8.8#53: timed out
+
+; <<>> DiG 9.20.24-1ubuntu0.5-Ubuntu <<>> +time=2 +tries=1 @8.8.8.8 debian.org
+; (1 server found)
+;; global options: +cmd
+;; no servers could be reached
+[OK] M3 T7 — CLIENT01 cannot query external DNS (X5, measure 10)
+
+
+========================================================================
+SUMMARY
+  admin01          PASS  (1 checks, 1 assertions, 0 failed)
+  client01         PASS  (7 checks, 7 assertions, 0 failed)
+========================================================================
+
+========================================================================
+PROOF : Check firewall drop logs on FW01
+Source: recette.yml (--tags verify)
+Target: fw01
+Date  : 2026-12-22 17:22:41 UTC
+========================================================================
+
+--- Confirm F21 is closed again in nftables ---
+$ nft list ruleset
+		type filter hook input priority filter; policy drop;
+		log prefix "fw01 drop input: " level info
+		type filter hook forward priority filter; policy drop;
+		log prefix "fw01 drop forward: " level info
+# (filtered: 4/64 lines matching /F21|policy drop|fw01 drop/)
+[OK] Temporary rule F21 is closed again
+
+--- M3 T20 — Read recent firewall drop logs on FW01 ---
+$ journalctl -k --grep 'fw01 drop' --since '10 minutes ago' --no-pager
+Dec 22 17:14:46 fw01 kernel: fw01 drop forward: IN=admin OUT=postes MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.30.100 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=35195 DF PROTO=TCP SPT=58552 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 22 17:14:47 fw01 kernel: fw01 drop forward: IN=admin OUT=postes MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.30.100 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=35196 DF PROTO=TCP SPT=58552 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 22 17:14:48 fw01 kernel: fw01 drop forward: IN=admin OUT=postes MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.30.100 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=35197 DF PROTO=TCP SPT=58552 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 22 17:14:49 fw01 kernel: fw01 drop input: IN=admin OUT= MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.10.1 LEN=79 TOS=0x00 PREC=0x00 TTL=64 ID=41541 PROTO=UDP SPT=38833 DPT=53 LEN=59 
+Dec 22 17:14:53 fw01 kernel: fw01 drop forward: IN=serveurs OUT=wan MAC=02:50:00:00:00:01:02:50:00:00:20:10:08:00 SRC=10.50.20.10 DST=199.232.170.132 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=10062 DF PROTO=TCP SPT=55782 DPT=80 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 22 17:14:54 fw01 kernel: fw01 drop forward: IN=serveurs OUT=wan MAC=02:50:00:00:00:01:02:50:00:00:20:10:08:00 SRC=10.50.20.10 DST=199.232.170.132 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=10063 DF PROTO=TCP SPT=55782 DPT=80 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 22 17:14:55 fw01 kernel: fw01 drop forward: IN=serveurs OUT=wan MAC=02:50:00:00:00:01:02:50:00:00:20:10:08:00 SRC=10.50.20.10 DST=199.232.170.132 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=10064 DF PROTO=TCP SPT=55782 DPT=80 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 22 17:14:56 fw01 kernel: fw01 drop forward: IN=serveurs OUT=wan MAC=02:50:00:00:00:01:02:50:00:00:20:10:08:00 SRC=10.50.20.10 DST=199.232.170.132 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=10065 DF PROTO=TCP SPT=55782 DPT=80 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 22 17:14:57 fw01 kernel: fw01 drop forward: IN=serveurs OUT=wan MAC=02:50:00:00:00:01:02:50:00:00:20:10:08:00 SRC=10.50.20.10 DST=199.232.170.132 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=10066 DF PROTO=TCP SPT=55782 DPT=80 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 22 17:15:01 fw01 kernel: fw01 drop forward: IN=serveurs OUT=postes MAC=02:50:00:00:00:01:02:50:00:00:20:20:08:00 SRC=10.50.20.20 DST=10.50.30.100 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=19384 DF PROTO=TCP SPT=45310 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 22 17:15:02 fw01 kernel: fw01 drop forward: IN=serveurs OUT=postes MAC=02:50:00:00:00:01:02:50:00:00:20:20:08:00 SRC=10.50.20.20 DST=10.50.30.100 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=19385 DF PROTO=TCP SPT=45310 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 22 17:15:03 fw01 kernel: fw01 drop forward: IN=serveurs OUT=postes MAC=02:50:00:00:00:01:02:50:00:00:20:20:08:00 SRC=10.50.20.20 DST=10.50.30.100 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=19386 DF PROTO=TCP SPT=45310 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 22 17:15:10 fw01 kernel: fw01 drop input: IN=wan OUT= MAC=02:50:00:00:00:00:52:54:00:cf:40:c5:08:00 SRC=192.168.206.1 DST=192.168.206.166 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=59652 DF PROTO=TCP SPT=46832 DPT=22 WINDOW=65320 RES=0x00 SYN URGP=0 
+Dec 22 17:15:10 fw01 kernel: fw01 drop input: IN=wan OUT= MAC=02:50:00:00:00:00:52:54:00:cf:40:c5:08:00 SRC=192.168.206.1 DST=192.168.206.166 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=19620 DF PROTO=TCP SPT=43632 DPT=88 WINDOW=65320 RES=0x00 SYN URGP=0 
+Dec 22 17:15:10 fw01 kernel: fw01 drop input: IN=wan OUT= MAC=02:50:00:00:00:00:52:54:00:cf:40:c5:08:00 SRC=192.168.206.1 DST=192.168.206.166 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=47335 DF PROTO=TCP SPT=55732 DPT=53 WINDOW=65320 RES=0x00 SYN URGP=0 
+Dec 22 17:15:10 fw01 kernel: fw01 drop input: IN=wan OUT= MAC=02:50:00:00:00:00:52:54:00:cf:40:c5:08:00 SRC=192.168.206.1 DST=192.168.206.166 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=35231 DF PROTO=TCP SPT=35898 DPT=135 WINDOW=65320 RES=0x00 SYN URGP=0 
+Dec 22 17:15:10 fw01 kernel: fw01 drop input: IN=wan OUT= MAC=02:50:00:00:00:00:52:54:00:cf:40:c5:08:00 SRC=192.168.206.1 DST=192.168.206.166 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=11340 DF PROTO=TCP SPT=50398 DPT=389 WINDOW=65320 RES=0x00 SYN URGP=0 
+Dec 22 17:15:10 fw01 kernel: fw01 drop input: IN=wan OUT= MAC=02:50:00:00:00:00:52:54:00:cf:40:c5:08:00 SRC=192.168.206.1 DST=192.168.206.166 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=45867 DF PROTO=TCP SPT=52072 DPT=443 WINDOW=65320 RES=0x00 SYN URGP=0 
+Dec 22 17:15:10 fw01 kernel: fw01 drop input: IN=wan OUT= MAC=02:50:00:00:00:00:52:54:00:cf:40:c5:08:00 SRC=192.168.206.1 DST=192.168.206.166 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=36898 DF PROTO=TCP SPT=48236 DPT=445 WINDOW=65320 RES=0x00 SYN URGP=0 
+Dec 22 17:15:10 fw01 kernel: fw01 drop input: IN=wan OUT= MAC=02:50:00:00:00:00:52:54:00:cf:40:c5:08:00 SRC=192.168.206.1 DST=192.168.206.166 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=38768 DF PROTO=TCP SPT=52660 DPT=3389 WINDOW=65320 RES=0x00 SYN URGP=0 
+... (+215 lines truncated; see full output in annex)
+[OK] M3 T20 — Refused flows (T5, T6, T7, T9, T11, T19) appear in FW01 kernel logs (measure 10)
+
+========================================================================
+SUMMARY
+  fw01             PASS  (2 checks, 2 assertions, 0 failed)
+========================================================================

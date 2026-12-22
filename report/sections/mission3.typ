@@ -228,9 +228,12 @@ depuis les machines Linux de chaque zone.
 
 Voir le #link(<annexe-tests-m3>)[tableau détaillé des tests de flux (`T1`–`T24`)]
 en #section(<annexe-tests-m3>) ainsi que le cahier de recette global
-(#section(<m8-recette>)). Les tests SIEM01 (F23 à F26) sont réalisés en
-mission~7. Les tests passés sur l'ancienne maquette (pfSense, Windows) sont
-à refaire sur FW01.
+(#section(<m8-recette>)). Les 20~tests portant sur les machines déployées
+(FW01, OVS, ADMIN01, DC01, FS01, CLIENT01) sont exécutés et enregistrés par
+`mise run lab:test-proof` (#ref(<preuve-recette>), #section(<annexe-preuves>)) ;
+seuls les quatre tests liés à BACKUP01 (`T8`, `T12`, `T17`, `T18`) restent en
+attente de l'étape sauvegarde. Les tests SIEM01 (F23 à F26) sont réalisés en
+mission~7.
 
 #capture("m3-16-tests-admin01.png", [Tests depuis ADMIN01 : flux F13/T14 et
   F14, DNS de FW01 refusé F19/T23 ; preuve complète en #ref(<preuve-admin>)])
