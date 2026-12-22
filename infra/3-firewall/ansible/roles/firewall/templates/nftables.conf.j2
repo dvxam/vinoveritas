@@ -54,8 +54,15 @@ table inet filter {
 	}
 }
 
-# Outbound NAT on wan only; no port forwarding (X1)
+# Outbound NAT on wan; the only port forwarding leads to the portal of the DMZ (F30, X1)
 table ip nat {
+	chain prerouting {
+		type nat hook prerouting priority dstnat; policy accept;
+{% for forward in firewall_port_forwards %}
+		iifname "{{ fw01_wan }}" tcp dport {{ forward.port }} dnat to {{ forward.to }}:{{ forward.port }} comment "{{ forward.name }}"
+{% endfor %}
+	}
+
 	chain postrouting {
 		type nat hook postrouting priority srcnat; policy accept;
 		oifname "{{ fw01_wan }}" masquerade comment "Outbound NAT"

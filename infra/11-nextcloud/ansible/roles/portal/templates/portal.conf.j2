@@ -1,0 +1,41 @@
+# {{ ansible_managed }}
+limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;
+
+server {
+	listen 443 ssl;
+	http2 on;
+	server_name {{ nextcloud_portal_fqdn }} localhost;
+	server_tokens off;
+
+	# No HSTS: with the tunnel, it would apply to every service on the visitor's localhost
+	ssl_certificate {{ portal_tls_cert }};
+	ssl_certificate_key {{ portal_tls_key }};
+	ssl_protocols TLSv1.2 TLSv1.3;
+
+	client_max_body_size {{ portal_upload_max }};
+	proxy_request_buffering off;
+	proxy_read_timeout 300s;
+	proxy_http_version 1.1;
+
+	# $http_host keeps the port of the tunnel; X-Forwarded-For is replaced, never extended:
+	# a client cannot forge the address used against brute force
+	proxy_set_header Host $http_host;
+	proxy_set_header X-Forwarded-For $remote_addr;
+	proxy_set_header X-Forwarded-Proto https;
+
+	proxy_ssl_verify on;
+	proxy_ssl_trusted_certificate {{ portal_backend_cert }};
+	proxy_ssl_name {{ portal_backend_fqdn }};
+	proxy_ssl_protocols TLSv1.2 TLSv1.3;
+
+	# Password and TOTP forms. Not /login/v2/poll, which the mobile app calls in a loop.
+	location ~ ^/(index\.php/)?login(/challenge/.*)?$ {
+		limit_req zone=login burst=10 nodelay;
+		limit_req_status 429;
+		proxy_pass https://{{ ips.nextcloud01 }};
+	}
+
+	location / {
+		proxy_pass https://{{ ips.nextcloud01 }};
+	}
+}

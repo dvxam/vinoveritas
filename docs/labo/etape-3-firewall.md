@@ -1,12 +1,12 @@
 # Étape 3 — Le pare-feu (FW01)
 
-**FW01** est le point de passage obligé de tout le réseau de Vino Veritas : il sépare les quatre zones de l'entreprise (administration, serveurs, postes, sauvegardes) et contrôle tous les accès vers Internet.
+**FW01** est le point de passage obligé de tout le réseau de Vino Veritas : il sépare les cinq zones de l'entreprise (administration, serveurs, postes, sauvegardes, DMZ) et contrôle tous les accès vers Internet.
 
 Son principe est simple : **tout ce qui n'est pas explicitement autorisé est bloqué et enregistré**. Si un poste collaborateur est infecté, il ne peut donc pas atteindre librement le serveur d'administration ni les sauvegardes.
 
 !!! abstract "En bref"
-    - **Rôle** : pare-feu, routeur entre les 4 zones, distribution d'adresses aux postes (DHCP), résolveur DNS interne, horloge réseau et transfert des journaux.
-    - **Emplacement** : passerelle `.1` de chaque zone (`10.50.10.1` à `10.50.40.1`).
+    - **Rôle** : pare-feu, routeur entre les 5 zones, distribution d'adresses aux postes (DHCP), résolveur DNS interne, horloge réseau et transfert des journaux.
+    - **Emplacement** : passerelle `.1` de chaque zone (`10.50.10.1` à `10.50.60.1`).
     - **Risques traités** : propagation d'une attaque entre zones, accès non autorisés depuis l'extérieur ([Mission 2 — Flux](../rapport/mission-2.md#m2-flux), [Mission 3 — Pare-feu](../rapport/mission-3.md#m3)).
     - **Déployer** : `mise run up firewall` · **Vérifier** : `mise run verify firewall`
 

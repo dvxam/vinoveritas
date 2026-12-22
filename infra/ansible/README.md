@@ -8,7 +8,7 @@ Contient ce que plusieurs étapes partagent : inventaire, variables du labo, rô
 
 | Emplacement | Rôle |
 |---|---|
-| `inventory.yml` | Inventaire unique des machines (étapes 1 à 10), connecté via [`infra/ssh_config`](../ssh_config) |
+| `inventory.yml` | Inventaire unique des machines (étapes 1 à 11), connecté via [`infra/ssh_config`](../ssh_config) |
 | `group_vars/all.yml` | Adressage (`zones`, `ips`), comptes (`ad_users`), matrice (`shares`), chemins de secrets |
 | `roles/debian_base/` | Mises à jour automatiques de sécurité, SSH par clé, pare-feu local |
 | `roles/samba_dc/`, `ad_directory/` | Provisionnement Samba AD, DNS, NTP, audit JSON, OU, comptes et groupes AGDLP |

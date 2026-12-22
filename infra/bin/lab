@@ -3,7 +3,7 @@
 set -eu
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-STEPS="host network firewall admin dc files client supervision siem backup"
+STEPS="host network firewall admin dc files client supervision siem backup nextcloud"
 
 resolve_step() {
   step_limit=""
@@ -19,6 +19,7 @@ resolve_step() {
     supervision) step_dir="8-supervision"; step_playbook="supervision.yml"; step_limit="!client01" ;;
     siem)        step_dir="9-siem";        step_playbook="siem.yml";        step_limit="!client01" ;;
     backup)      step_dir="10-backup";     step_playbook="backup.yml"; step_rule="F22" ;;
+    nextcloud)   step_dir="11-nextcloud";  step_playbook="nextcloud.yml" ;;
     *)
       echo "Unknown step: '$1'. Expected one of: $STEPS" >&2
       exit 2
@@ -38,6 +39,8 @@ resolve_host() {
     supervision|supervision01) echo supervision01 ;;
     siem|siem01)               echo siem01 ;;
     backup|backup01)           echo backup01 ;;
+    nextcloud|nextcloud01)     echo nextcloud01 ;;
+    portail|portail01)         echo portail01 ;;
     *)                         echo "$1" ;;
   esac
 }

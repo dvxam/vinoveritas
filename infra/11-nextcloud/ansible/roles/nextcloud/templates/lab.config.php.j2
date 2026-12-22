@@ -1,0 +1,29 @@
+<?php
+// {{ ansible_managed }}
+$CONFIG = [
+  // Everything comes through the portal, which gives the real address of the client
+  'trusted_domains' => ['{{ nextcloud_portal_fqdn }}', 'localhost'],
+  'trusted_proxies' => ['{{ ips.portail01 }}'],
+  'overwriteprotocol' => 'https',
+  'overwrite.cli.url' => 'https://{{ nextcloud_portal_fqdn }}',
+
+  // TOTP for every account, set up at the first login
+  'twofactor_enforced' => 'true',
+  'auth.bruteforce.protection.enabled' => true,
+
+  // The code is read-only: applications come from the archive only
+  'appstoreenabled' => false,
+  'files_external_allow_create_new_local' => false,
+
+  'memcache.local' => '\OC\Memcache\APCu',
+  'memcache.distributed' => '\OC\Memcache\Redis',
+  'memcache.locking' => '\OC\Memcache\Redis',
+  'redis' => ['host' => '127.0.0.1', 'port' => 6379],
+
+  'default_language' => 'fr',
+  'default_locale' => 'fr_FR',
+  'default_phone_region' => 'FR',
+  'logtimezone' => 'Europe/Paris',
+  'maintenance_window_start' => 1,
+  'skeletondirectory' => '',
+];

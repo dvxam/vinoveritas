@@ -19,6 +19,7 @@ module "fw01" {
     serveurs   = { id = 20, card = 1, ip = "10.50.20.1/24" }
     postes     = { id = 30, card = 1, ip = "10.50.30.1/24" }
     sauvegarde = { id = 40, card = 1, ip = "10.50.40.1/24" }
+    dmz        = { id = 60, card = 1, ip = "10.50.60.1/24" }
   }
 
   pool       = "lab" # pool and networks (nat, seg-trunk) of step 2

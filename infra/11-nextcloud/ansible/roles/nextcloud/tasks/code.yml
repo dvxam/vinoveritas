@@ -1,0 +1,42 @@
+- name: Look for Nextcloud
+  ansible.builtin.stat:
+    path: "{{ nextcloud_root }}/version.php"
+  register: nextcloud_code
+
+- name: Download the official archive
+  ansible.builtin.get_url:
+    url: https://download.nextcloud.com/server/releases/nextcloud-{{ nextcloud_version }}.tar.bz2
+    dest: /var/cache/nextcloud-{{ nextcloud_version }}.tar.bz2
+    checksum: sha256:{{ nextcloud_sha256 }}
+    mode: "0644"
+    timeout: 60
+  when: not nextcloud_code.stat.exists
+
+# root owns the code: a flaw in the web application cannot rewrite it
+- name: Unpack it
+  ansible.builtin.unarchive:
+    src: /var/cache/nextcloud-{{ nextcloud_version }}.tar.bz2
+    dest: /var/www
+    remote_src: true
+    owner: root
+    group: root
+    creates: "{{ nextcloud_root }}/version.php"
+
+- name: Only the configuration and the data are writable by the web server
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0750"
+  loop: ["{{ nextcloud_root }}/config", "{{ nextcloud_data }}"]
+
+# Nextcloud merges config/*.config.php over config.php, which it writes itself
+- name: Settings of the lab
+  ansible.builtin.template:
+    src: lab.config.php.j2
+    dest: "{{ nextcloud_root }}/config/lab.config.php"
+    owner: root
+    group: www-data
+    mode: "0640"
+  notify: Restart apache
