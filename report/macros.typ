@@ -217,6 +217,10 @@
 // ------------------------------------------------------------------
 #let _preuve-est-structuree(texte) = texte.contains("\n--- ") or texte.starts-with("--- ")
 
+// Séparateur exact du callback `proof` : certaines commandes (chronyc sources)
+// affichent aussi une ligne de « = », d'une autre longueur.
+#let _preuve-separateur = "=" * 72
+
 #let _preuve-decouper(texte) = {
   // Sépare le fichier en blocs typés : en-tête/résumé ("bandeau") et contrôles ("controle").
   let lignes = texte.split("\n")
@@ -225,11 +229,11 @@
   let i = 0
   while i < lignes.len() {
     let l = lignes.at(i)
-    if l.starts-with("====") {
+    if l == _preuve-separateur {
       if courant != none { blocs.push(courant); courant = none }
       let contenu = ()
       i += 1
-      while i < lignes.len() and not lignes.at(i).starts-with("====") {
+      while i < lignes.len() and lignes.at(i) != _preuve-separateur {
         contenu.push(lignes.at(i))
         i += 1
       }
@@ -329,10 +333,9 @@
 
 #let _preuve-blocs-en-texte(blocs) = {
   let parties = ()
-  let sep = "========================================================================"
   for b in blocs {
     if b.type == "bandeau" {
-      parties.push(sep + "\n" + b.lignes.join("\n") + "\n" + sep)
+      parties.push(_preuve-separateur + "\n" + b.lignes.join("\n") + "\n" + _preuve-separateur)
     } else {
       parties.push("--- " + b.titre + " ---\n" + b.lignes.join("\n"))
     }

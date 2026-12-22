@@ -1,156 +1,366 @@
-/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
+========================================================================
+PROOF : Check FS01
+Source: files.yml (--tags verify)
+Target: fs01
+Date  : 2026-12-22 16:58:33 UTC
+========================================================================
 
-PLAY [Configure FS01] **********************************************************
+--- [debian_base] Read the APT sources ---
+$ cat /etc/apt/sources.list.d/debian.sources
+Types: deb
+URIs: https://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 
-PLAY [Check FS01] **************************************************************
+Types: deb
+URIs: https://security.debian.org/debian-security
+Suites: trixie-security
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+[OK] APT sources use HTTPS only
 
-TASK [Gathering Facts] *********************************************************
-ok: [fs01]
+--- [debian_base] Read the automatic update settings ---
+$ apt-config dump APT::Periodic
+APT::Periodic "";
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+[OK] Security updates are installed automatically
 
-TASK [Check the base of FS01] **************************************************
-included: debian_base for fs01
+--- [debian_base] Read the effective SSH server configuration ---
+$ sshd -T
+port 22
+listenaddress [::]:22
+listenaddress 0.0.0.0:22
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+x11forwarding yes
+# (filtered: 8/103 security directives from sshd -T)
+[OK] SSH accepts keys only, never root
 
-TASK [debian_base : Read the APT sources] **************************************
-ok: [fs01]
+--- [debian_base] Read the loaded firewall rules ---
+$ nft list chain inet filter input
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iif "lo" accept
+		ip saddr 10.50.10.0/24 tcp dport 22 accept comment "F11 SSH from ADMIN"
+		ip saddr 10.50.0.0/16 tcp dport 445 accept comment "F7 F15 SMB"
+		limit rate 10/minute burst 5 packets log prefix "local-drop: " level info
+	}
+}
+[OK] Input is dropped by default and SSH only comes from ADMIN
+[OK] Every rule of the host is loaded (F7 F15 SMB)
 
-TASK [debian_base : APT sources use HTTPS only] ********************************
-ok: [fs01]
+--- [file_server] Check the membership of the domain ---
+$ net ads testjoin
+Join is OK
+[OK] FS01 is a member of the domain
 
-TASK [debian_base : Read the automatic update settings] ************************
-ok: [fs01]
+--- [file_server] Read the time sources ---
+$ chronyc -n sources
+MS Name/IP address         Stratum Poll Reach LastRx Last sample               
+===============================================================================
+^* 10.50.20.10                   4  10   377   856    +82us[ +202us] +/- 5882us
+[OK] The time comes from DC01
 
-TASK [debian_base : Security updates are installed automatically] **************
-ok: [fs01]
+--- [file_server] Read the domain accounts seen by winbind ---
+$ wbinfo -u
+ines.robin
+camille.petit
+claire.martin
+emilie.faure
+paul.lefevre
+hugo.lambert
+lea.girard
+helene.garnier
+antoine.durand
+adm-lea.girard
+marc.blanc
+adm-thomas.bernard
+julien.fabre
+krbtgt
+sophie.morel
+guest
+administrator
+lucas.chevalier
+thomas.bernard
+nicolas.roux
+[OK] The domain accounts are visible (15 items)
 
-TASK [debian_base : Read the effective SSH server configuration] ***************
-ok: [fs01]
+--- [file_server] Resolve the access groups ---
+$ getent group dl_direction_rw
+dl_direction_rw:x:11126:
+$ getent group dl_rh_rw
+dl_rh_rw:x:11127:
+$ getent group dl_comptabilite_rw
+dl_comptabilite_rw:x:11128:
+$ getent group dl_informatique_rw
+dl_informatique_rw:x:11130:
+$ getent group dl_commercial_rw
+dl_commercial_rw:x:11131:
+$ getent group dl_logistique_rw
+dl_logistique_rw:x:11133:
+$ getent group dl_commun_rw
+dl_commun_rw:x:11135:
 
-TASK [debian_base : SSH accepts keys only, never root] *************************
-ok: [fs01]
+--- [file_server] Read the effective Samba configuration ---
+$ testparm -s
+# Global parameters
+[global]
+	disable netbios = Yes
+	disable spoolss = Yes
+	kerberos method = secrets and keytab
+	load printers = No
+	printcap name = /dev/null
+	realm = VINOVERITAS.LOCAL
+	restrict anonymous = 2
+	security = ADS
+	server min protocol = SMB3
+	server role = member server
+	smb ports = 445
+	template shell = /usr/sbin/nologin
+	winbind refresh tickets = Yes
+	winbind use default domain = Yes
+	workgroup = VINOVERITAS
+	full_audit:priority = notice
+	full_audit:facility = local5
+	full_audit:failure = connect openat
+	full_audit:success = connect disconnect openat renameat unlinkat mkdirat
+	full_audit:prefix = %u|%I|%S
+	idmap config vinoveritas : range = 10000-999999
+	idmap config vinoveritas : backend = rid
+	idmap config * : range = 3000-7999
+	idmap config * : backend = tdb
+	map acl inherit = Yes
+	printing = bsd
+	server smb encrypt = required
+	vfs objects = acl_xattr
 
-TASK [debian_base : Read the loaded firewall rules] ****************************
-ok: [fs01]
 
-TASK [debian_base : Input is dropped by default and SSH only comes from ADMIN] ***
-ok: [fs01]
+[Direction]
+	access based share enum = Yes
+	comment = D3, stratégie, contrats, marges
+	path = /srv/partages/Direction
+	read only = No
+	valid users = "@domain admins" @dl_direction_rw
+	write list = "@domain admins" @dl_direction_rw
 
-TASK [debian_base : Every rule of the host is loaded] **************************
-ok: [fs01] => (item=F7 F15 SMB)
 
-TASK [Check the file server] ***************************************************
-included: file_server for fs01
+[RH]
+	access based share enum = Yes
+	comment = D1, dossiers du personnel, salaires
+	path = /srv/partages/RH
+	read only = No
+	valid users = "@domain admins" @dl_rh_rw
+	vfs objects = acl_xattr full_audit
+	write list = "@domain admins" @dl_rh_rw
 
-TASK [file_server : Check the membership of the domain] ************************
-ok: [fs01]
 
-TASK [file_server : FS01 is a member of the domain] ****************************
-ok: [fs01]
+[Comptabilite]
+	access based share enum = Yes
+	comment = D2, factures, paie, RIB fournisseurs
+	path = /srv/partages/Comptabilite
+	read list = @dl_comptabilite_ro
+	read only = No
+	valid users = "@domain admins" @dl_comptabilite_rw @dl_comptabilite_ro
+	vfs objects = acl_xattr full_audit
+	write list = "@domain admins" @dl_comptabilite_rw
 
-TASK [file_server : Read the time sources] *************************************
-ok: [fs01]
 
-TASK [file_server : The time comes from DC01] **********************************
-ok: [fs01]
+[Informatique]
+	access based share enum = Yes
+	comment = Documentation technique
+	path = /srv/partages/Informatique
+	read only = No
+	valid users = "@domain admins" @dl_informatique_rw
+	write list = "@domain admins" @dl_informatique_rw
 
-TASK [file_server : Read the domain accounts seen by winbind] ******************
-ok: [fs01]
 
-TASK [file_server : The domain accounts are visible] ***************************
-ok: [fs01] => (item=helene.garnier)
-ok: [fs01] => (item=paul.lefevre)
-ok: [fs01] => (item=sophie.morel)
-ok: [fs01] => (item=julien.fabre)
-ok: [fs01] => (item=claire.martin)
-ok: [fs01] => (item=nicolas.roux)
-ok: [fs01] => (item=emilie.faure)
-ok: [fs01] => (item=thomas.bernard)
-ok: [fs01] => (item=lea.girard)
-ok: [fs01] => (item=antoine.durand)
-ok: [fs01] => (item=camille.petit)
-ok: [fs01] => (item=hugo.lambert)
-ok: [fs01] => (item=marc.blanc)
-ok: [fs01] => (item=ines.robin)
-ok: [fs01] => (item=lucas.chevalier)
+[Commercial]
+	access based share enum = Yes
+	comment = D4, fichier clients, tarifs
+	path = /srv/partages/Commercial
+	read list = @dl_commercial_ro
+	read only = No
+	valid users = "@domain admins" @dl_commercial_rw @dl_commercial_ro
+	vfs objects = acl_xattr full_audit
+	write list = "@domain admins" @dl_commercial_rw
 
-TASK [file_server : Resolve the access groups] *********************************
-ok: [fs01] => (item=DL_Direction_RW)
-ok: [fs01] => (item=DL_RH_RW)
-ok: [fs01] => (item=DL_Comptabilite_RW)
-ok: [fs01] => (item=DL_Informatique_RW)
-ok: [fs01] => (item=DL_Commercial_RW)
-ok: [fs01] => (item=DL_Logistique_RW)
-ok: [fs01] => (item=DL_Commun_RW)
 
-TASK [file_server : Read the effective Samba configuration] ********************
-ok: [fs01]
+[Logistique]
+	access based share enum = Yes
+	comment = D5, commandes, stocks, livraisons
+	path = /srv/partages/Logistique
+	read list = @dl_logistique_ro
+	read only = No
+	valid users = "@domain admins" @dl_logistique_rw @dl_logistique_ro
+	write list = "@domain admins" @dl_logistique_rw
 
-TASK [file_server : SMB 3 only, encryption required, no anonymous access] ******
-ok: [fs01]
 
-TASK [file_server : Each share exists, with access-based enumeration, and the audited ones are logged] ***
-ok: [fs01] => (item=Direction)
-ok: [fs01] => (item=RH)
-ok: [fs01] => (item=Comptabilite)
-ok: [fs01] => (item=Informatique)
-ok: [fs01] => (item=Commercial)
-ok: [fs01] => (item=Logistique)
-ok: [fs01] => (item=Commun)
+[Commun]
+	access based share enum = Yes
+	comment = D7, documents communs
+	path = /srv/partages/Commun
+	read only = No
+	valid users = "@domain admins" @dl_commun_rw
+	write list = "@domain admins" @dl_commun_rw
+Load smb config files from /etc/samba/smb.conf
+Loaded services file OK.
+Weak crypto is allowed by GnuTLS (e.g. NTLM as a compatibility fallback)
 
-TASK [file_server : Read the ACL of each share] ********************************
-ok: [fs01] => (item=Direction)
-ok: [fs01] => (item=RH)
-ok: [fs01] => (item=Comptabilite)
-ok: [fs01] => (item=Informatique)
-ok: [fs01] => (item=Commercial)
-ok: [fs01] => (item=Logistique)
-ok: [fs01] => (item=Commun)
+SUGGESTION: You may want to use 'sync machine password to keytab' parameter instead of 'kerberos method'.
 
-TASK [file_server : Each share has exactly the ACL of the rights matrix] *******
-ok: [fs01] => (item=Direction)
-ok: [fs01] => (item=RH)
-ok: [fs01] => (item=Comptabilite)
-ok: [fs01] => (item=Informatique)
-ok: [fs01] => (item=Commercial)
-ok: [fs01] => (item=Logistique)
-ok: [fs01] => (item=Commun)
+Server role: ROLE_DOMAIN_MEMBER
+[OK] SMB 3 only, encryption required, no anonymous access
+[OK] Each share exists, with access-based enumeration, and the audited ones are logged (7 items)
 
-TASK [file_server : Try to list the shares anonymously] ************************
-ok: [fs01]
+--- [file_server] Read the ACL of each share ---
+$ getfacl --omit-header --absolute-names /srv/partages/Direction
+user::rwx
+group::---
+group:domain\040admins:rwx
+group:dl_direction_rw:rwx
+mask::rwx
+other::---
+default:user::rwx
+default:group::---
+default:group:domain\040admins:rwx
+default:group:dl_direction_rw:rwx
+default:mask::rwx
+default:other::---
 
-TASK [file_server : Anonymous listing is refused] ******************************
-ok: [fs01]
+$ getfacl --omit-header --absolute-names /srv/partages/RH
+user::rwx
+group::---
+group:domain\040admins:rwx
+group:dl_rh_rw:rwx
+mask::rwx
+other::---
+default:user::rwx
+default:group::---
+default:group:domain\040admins:rwx
+default:group:dl_rh_rw:rwx
+default:mask::rwx
+default:other::---
 
-TASK [Check Cockpit] ***********************************************************
-included: cockpit for fs01
+$ getfacl --omit-header --absolute-names /srv/partages/Comptabilite
+user::rwx
+group::---
+group:domain\040admins:rwx
+group:dl_comptabilite_rw:rwx
+group:dl_comptabilite_ro:r-x
+mask::rwx
+other::---
+default:user::rwx
+default:group::---
+default:group:domain\040admins:rwx
+default:group:dl_comptabilite_rw:rwx
+default:group:dl_comptabilite_ro:r-x
+default:mask::rwx
+default:other::---
 
-TASK [cockpit : Read the sockets listening on the Cockpit port] ****************
-ok: [fs01]
+$ getfacl --omit-header --absolute-names /srv/partages/Informatique
+user::rwx
+group::---
+group:domain\040admins:rwx
+group:dl_informatique_rw:rwx
+mask::rwx
+other::---
+default:user::rwx
+default:group::---
+default:group:domain\040admins:rwx
+default:group:dl_informatique_rw:rwx
+default:mask::rwx
+default:other::---
 
-TASK [cockpit : Cockpit listens on 127.0.0.1 only] *****************************
-ok: [fs01]
+$ getfacl --omit-header --absolute-names /srv/partages/Commercial
+user::rwx
+group::---
+group:domain\040admins:rwx
+group:dl_commercial_rw:rwx
+group:dl_commercial_ro:r-x
+mask::rwx
+other::---
+default:user::rwx
+default:group::---
+default:group:domain\040admins:rwx
+default:group:dl_commercial_rw:rwx
+default:group:dl_commercial_ro:r-x
+default:mask::rwx
+default:other::---
 
-TASK [cockpit : Cockpit answers] ***********************************************
-ok: [fs01]
+$ getfacl --omit-header --absolute-names /srv/partages/Logistique
+user::rwx
+group::---
+group:domain\040admins:rwx
+group:dl_logistique_rw:rwx
+group:dl_logistique_ro:r-x
+mask::rwx
+other::---
+default:user::rwx
+default:group::---
+default:group:domain\040admins:rwx
+default:group:dl_logistique_rw:rwx
+default:group:dl_logistique_ro:r-x
+default:mask::rwx
+default:other::---
 
-TASK [Check the rights page] ***************************************************
-included: share_rights for fs01
+$ getfacl --omit-header --absolute-names /srv/partages/Commun
+user::rwx
+group::---
+group:domain\040admins:rwx
+group:dl_commun_rw:rwx
+mask::rwx
+other::---
+default:user::rwx
+default:group::---
+default:group:domain\040admins:rwx
+default:group:dl_commun_rw:rwx
+default:mask::rwx
+default:other::---
+[OK] Each share has exactly the ACL of the rights matrix (7 items)
 
-TASK [share_rights : Read the rights in force] *********************************
-ok: [fs01]
+--- [file_server] Try to list the shares anonymously ---
+$ smbclient -N -L //localhost   # rc=1
+session setup failed: NT_STATUS_ACCESS_DENIED
+[OK] Anonymous listing is refused
 
-TASK [share_rights : Each user has exactly the rights of the matrix] ***********
-ok: [fs01] => (item=Direction)
-ok: [fs01] => (item=RH)
-ok: [fs01] => (item=Comptabilite)
-ok: [fs01] => (item=Informatique)
-ok: [fs01] => (item=Commercial)
-ok: [fs01] => (item=Logistique)
-ok: [fs01] => (item=Commun)
+--- [cockpit] Read the sockets listening on the Cockpit port ---
+$ ss --listening --tcp --numeric --no-header sport = :9090
+LISTEN 0      4096   127.0.0.1:9090 0.0.0.0:*
+[OK] Cockpit listens on 127.0.0.1 only
 
-TASK [share_rights : Cockpit offers the rights page] ***************************
-ok: [fs01]
+--- [cockpit] Cockpit answers ---
+[http] GET https://127.0.0.1:9090/ -> HTTP 200
 
-PLAY RECAP *********************************************************************
-fs01                       : ok=34   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+--- [share_rights] Read the rights in force ---
+$ /usr/local/sbin/share-rights
+Direction: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, helene.garnier, paul.lefevre]
+RH: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, julien.fabre, sophie.morel]
+Comptabilite: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, claire.martin, emilie.faure, nicolas.roux] | ro=[helene.garnier, paul.lefevre]
+Informatique: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, lea.girard, thomas.bernard]
+Commercial: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, antoine.durand, camille.petit, hugo.lambert] | ro=[helene.garnier, paul.lefevre]
+Logistique: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, ines.robin, lucas.chevalier, marc.blanc] | ro=[antoine.durand, camille.petit, helene.garnier, hugo.lambert, paul.lefevre]
+Commun: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, antoine.durand, camille.petit, claire.martin, emilie.faure, helene.garnier, hugo.lambert, ines.robin, julien.fabre, lea.girard, lucas.chevalier, marc.blanc, nicolas.roux, paul.lefevre, sophie.morel, thomas.bernard]
+[OK] Each user has exactly the rights of the matrix (7 items)
 
+--- [share_rights] Cockpit offers the rights page ---
+$ cockpit-bridge --packages
+base1                                                         /usr/share/cockpit/base1
+files                File browser                             /usr/share/cockpit/files
+metrics                                                       /usr/share/cockpit/metrics
+share-rights         Droits des partages                      /usr/local/share/cockpit/share-rights
+shell                                                         /usr/share/cockpit/shell
+static                                                        /usr/share/cockpit/static
+system               Overview, Services, Logs, Terminal       /usr/share/cockpit/systemd
+users                Accounts                                 /usr/share/cockpit/users
+
+========================================================================
+SUMMARY
+  fs01             PASS  (15 checks, 14 assertions, 0 failed)
+========================================================================
