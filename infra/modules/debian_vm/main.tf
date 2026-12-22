@@ -152,6 +152,7 @@ resource "libvirt_domain" "vm" {
 
     # Console in Cockpit (Machines page)
     graphics = [{ vnc = { auto_port = true, listen = "127.0.0.1" } }]
+    videos   = var.video == null ? null : [{ model = { type = var.video } }]
   }
 
   # A new disk is only read by a new VM: otherwise QEMU keeps running on the deleted old disk

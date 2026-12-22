@@ -66,3 +66,9 @@ variable "ssh_keys" {
   description = "SSH public keys installed by cloud-init for admin_user"
   type        = list(string)
 }
+
+variable "video" {
+  description = "Model of the video card; null leaves libvirt's default (cirrus), enough for a text console"
+  type        = string
+  default     = null
+}
