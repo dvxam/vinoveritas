@@ -1,3 +1,13 @@
+## [1.10.0](https://github.com/dvxam/vinoveritas/compare/v1.9.1...v1.10.0) (2026-12-22)
+
+### Features
+
+* **files:** show the files and the share rights in Cockpit on FS01 ([#26](https://github.com/dvxam/vinoveritas/issues/26)) ([9614d0d](https://github.com/dvxam/vinoveritas/commit/9614d0d1b7b02515698e0d73ea79fa952c772d59))
+
+### Bug Fixes
+
+* **supervision:** generate the locales of the Zabbix console ([#25](https://github.com/dvxam/vinoveritas/issues/25)) ([100f7f0](https://github.com/dvxam/vinoveritas/commit/100f7f066edd6f903e45b40c4068672bed03ef44))
+
 ## [1.9.1](https://github.com/dvxam/vinoveritas/compare/v1.9.0...v1.9.1) (2026-12-22)
 
 ### Bug Fixes
