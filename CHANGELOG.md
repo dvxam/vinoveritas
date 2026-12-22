@@ -1,3 +1,9 @@
+## [1.20.0](https://github.com/dvxam/vinoveritas/compare/v1.19.0...v1.20.0) (2026-12-22)
+
+### Features
+
+* **files:** add fictitious documents to the shares of FS01 ([#45](https://github.com/dvxam/vinoveritas/issues/45)) ([ac77158](https://github.com/dvxam/vinoveritas/commit/ac771583682cee922b71040e95c9ed7b78663cee))
+
 ## [1.19.0](https://github.com/dvxam/vinoveritas/compare/v1.18.1...v1.19.0) (2026-12-22)
 
 ### Features
