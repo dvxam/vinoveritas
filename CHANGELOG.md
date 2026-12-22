@@ -1,3 +1,9 @@
+## [1.12.1](https://github.com/dvxam/vinoveritas/compare/v1.12.0...v1.12.1) (2026-12-22)
+
+### Bug Fixes
+
+* **report:** keep chronyc output intact in proofs and refresh the lab proofs ([#31](https://github.com/dvxam/vinoveritas/issues/31)) ([3765ede](https://github.com/dvxam/vinoveritas/commit/3765ede5af5184b70432f434916105c8145ffb8b))
+
 ## [1.12.0](https://github.com/dvxam/vinoveritas/compare/v1.11.0...v1.12.0) (2026-12-22)
 
 ### Features
