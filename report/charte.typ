@@ -76,7 +76,7 @@
   )
   set text(font: "Source Sans 3", size: taille)
   show raw: set text(font: "Source Code Pro")
-  set par(justify: true, leading: 0.58em, spacing: 1.15em, first-line-indent: 0pt)
+  set par(justify: true, leading: 0.64em, spacing: 1.25em, first-line-indent: 0pt)
   show strong: set text(fill: marine)
   // ∗ manque à Source Sans 3
   set list(marker: ([•], [–], [◦]))
@@ -91,14 +91,20 @@
   set figure(supplement: [Fig.])
   set figure.caption(separator: [. ])
   show figure.caption: it => text(size: 10pt, [#text(weight: "bold", fill: marine)[#it.supplement #context it.counter.display(it.numbering)]#it.separator#it.body])
+  // De l'air autour des tableaux et des figures
+  show table: set block(above: 1.4em, below: 1.7em)
+  show figure: set block(above: 1.6em, below: 1.8em)
+  set figure(gap: 0.9em)
   show figure.where(kind: "preuve"): set block(breakable: true)
   show link: set text(fill: accent)
   show ref: set text(fill: accent)
 
   show heading: set par(justify: false)
   show heading: set text(fill: marine)
-  show heading.where(level: 1): it => block(above: 2.2em, below: 1.1em, sticky: true,
-    grid(
+  // Chaque chapitre commence sur une nouvelle page
+  show heading.where(level: 1): it => {
+    pagebreak(weak: true)
+    block(below: 1.6em, sticky: true, grid(
       columns: (auto, 1fr),
       column-gutter: 0.7em,
       rect(width: 3pt, height: 1.3em, fill: accent, stroke: none),
@@ -108,13 +114,14 @@
         it.body
       })),
     ))
-  show heading.where(level: 2): it => block(above: 1.6em, below: 0.9em, sticky: true, {
+  }
+  show heading.where(level: 2): it => block(above: 1.9em, below: 1em, sticky: true, {
     set text(size: 12pt, weight: "bold")
     text(fill: accent, numero-titre(it))
     if it.numbering != none { h(0.7em) }
     it.body
   })
-  show heading.where(level: 3): it => block(above: 1.2em, below: 0.8em, sticky: true,
+  show heading.where(level: 3): it => block(above: 1.5em, below: 0.9em, sticky: true,
     text(size: taille, weight: "bold", it.body))
 
   show outline.entry.where(level: 1): it => block(above: 1.1em, text(weight: "bold", fill: marine,

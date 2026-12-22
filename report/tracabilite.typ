@@ -281,7 +281,7 @@
 
 // Tests de flux : Test | Depuis | Vers | Commande | Attendu | Résultat | Flux
 #let tests-flux(mission, groupe: none) = tableau(
-  (auto, 1.9cm, 1.9cm, 1fr, 1.8cm, 2.4cm, auto),
+  (auto, 1.9cm, 1.9cm, 1fr, 2.5cm, 2.4cm, auto),
   ([Test], [Depuis], [Vers], [Commande], [Attendu], [Résultat], [Flux]),
   taille: tres-petit,
   marge: 3pt,

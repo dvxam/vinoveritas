@@ -112,7 +112,7 @@
 == Hypothèses de départ
 // ------------------------------------------------------------------
 - *Architecture réseau à 2 couches* (*cœur / routage L3* assuré par FW01
-  + *accès L2* assuré par Open vSwitch) : adaptée à une PME de 30 personnes
+  et *accès L2* assuré par Open vSwitch) : adaptée à une PME de 30 personnes
   sur site unique ; une architecture à 3 couches (cœur / distribution /
   accès) ne se justifie que sur un campus multi-bâtiments.
 - *Adressage et domaine* : `10.50.0.0/16` et `vinoveritas.local`.
@@ -130,7 +130,7 @@
 // ------------------------------------------------------------------
 // Colonnes : Zone | VLAN | Réseau | Contenu | Confiance | Justification
 #tableau(
-  (auto, auto, auto, 2.6cm, auto, 1fr),
+  (auto, auto, auto, 1fr, auto, 1.2fr),
   ([Zone], [VLAN], [Réseau], [Contenu], [Confiance],
    [Pourquoi une zone à part]),
   centre: (1,),
