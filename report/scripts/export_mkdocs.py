@@ -382,6 +382,7 @@ class ChapterRenderer:
         proof_div = fig.find_first("div", "vv-proof")
         if proof_div is not None:
             proof_file = proof_div.attrs.get("data-file", "")
+            is_excerpt = proof_div.attrs.get("data-excerpt") == "true"
             code_node = proof_div.find_first("code")
             code_text = code_node.plain_text().rstrip("\n") if code_node else proof_div.plain_text().rstrip("\n")
             title = cap_plain or proof_file
@@ -391,8 +392,9 @@ class ChapterRenderer:
             fence = fence_for(code_text)
             indented_code = "\n".join(("    " + line) if line else "" for line in code_text.splitlines())
             anchor = f'<a id="{fig_id}"></a>\n\n' if fig_id else ""
+            marker = "???+" if is_excerpt else "???"
             return (
-                f'{anchor}??? example "{title_escaped}"\n\n'
+                f'{anchor}{marker} example "{title_escaped}"\n\n'
                 f"    {fence}text\n"
                 f"{indented_code}\n"
                 f"    {fence}"
