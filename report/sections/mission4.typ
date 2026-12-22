@@ -158,6 +158,13 @@ entrée et le vérifie (constat de l'audit : utilisateurs administrateurs).
 Les membres de `Domain Admins` ne peuvent pas ouvrir de session sur les
 postes (#section(<m4-client01>)).
 
+*Interface web* : LDAP Account Manager, sur DC01, montre l'annuaire dans un
+navigateur. Un serveur web sur un contrôleur de domaine augmente la surface
+d'attaque (R5) ; il n'écoute donc que sur `127.0.0.1` et ne s'atteint que par
+un tunnel SSH, sans nouveau flux. Il parle à l'annuaire en LDAPS, seuls
+`Administrator` et les comptes `adm-` sont proposés, et ses pages de réglages
+sont fermées. Contrôle : `verify.yml` du rôle `ad_web`.
+
 *Limites de Samba* : le niveau fonctionnel 2008~R2 n'offre ni le groupe
 _Protected Users_ ni les silos d'authentification, qui empêcheraient la
 mise en cache des identifiants d'administration. Compensation : comptes

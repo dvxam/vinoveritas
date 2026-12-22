@@ -91,7 +91,7 @@ Quand un identifiant change dans une mission, vérifier les autres sections et l
 
 ## Points de vigilance
 
-- **Debian partout sauf CLIENT01 (Ubuntu Desktop)**. L'administration se fait en SSH depuis ADMIN01 ; l'annuaire s'administre avec `samba-tool` sur DC01.
+- **Debian partout sauf CLIENT01 (Ubuntu Desktop)**. L'administration se fait en SSH depuis ADMIN01 ; l'annuaire s'administre avec `samba-tool` sur DC01, ou par son interface web (`mise run dc:web`, tunnel SSH).
 - **Noms de machines explicites** (ADMIN01, BACKUP01), pas d'abréviations comme ADM ou BKP.
 - **Le labo tourne sur KVM/libvirt dans une VM Google Cloud (virtualisation imbriquée), pas sous VMware** : le sujet parle de VMware, la mission 2 explique l'équivalence (réseaux libvirt isolés à la place des LAN Segments).
 - **L'hôte KVM est la maquette du TP, pas un actif** de l'entreprise : ne pas l'inventorier ni raisonner sur des risques propres à la VM. Open vSwitch, lui, représente un vrai commutateur et reste un actif.

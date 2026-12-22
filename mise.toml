@@ -241,6 +241,13 @@ run = [{ task = "dc:apply" }, { task = "dc:ansible" }, { task = "dc:proof" }]
 description = "Step 5: SSH to DC01, through the host and OVS"
 run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.20.10"
 
+[tasks."dc:web"]
+description = "Step 5: tunnel to the web interface of the directory: open http://localhost:9091 while it runs, Ctrl-C to close"
+run = [
+  "echo 'Tunnel open: http://localhost:9091 (Ctrl-C to close)'",
+  "ssh -N -L 9091:127.0.0.1:8080 -o ExitOnForwardFailure=yes -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.20.10",
+]
+
 [tasks."dc:forget-key"]
 description = "Step 5: forget the host key of DC01, after re-creating it"
 run = "ssh-keygen -R 10.50.20.10"

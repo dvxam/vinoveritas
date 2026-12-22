@@ -38,6 +38,7 @@ flowchart LR
 | `debian_base` | Mises à jour automatiques, SSH par clé, pare-feu local |
 | `samba_dc` | Crée le domaine, son DNS, son heure et sa politique de mots de passe |
 | `ad_directory` | Crée les OU, les comptes et les groupes |
+| `ad_web` | Installe l'interface web de l'annuaire (LAM), sur DC01 |
 | `ad_passwords` | Tire au hasard les secrets manquants (`Administrator`, Zabbix), sur le Mac |
 | `file_server` | Joint FS01 au domaine, crée les partages et leurs droits |
 

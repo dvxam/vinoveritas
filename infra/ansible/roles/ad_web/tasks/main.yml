@@ -1,0 +1,92 @@
+# LDAP Account Manager: web interface of the directory, on DC01 itself and on 127.0.0.1 only.
+
+- name: Install LDAP Account Manager
+  ansible.builtin.apt:
+    name: [ldap-account-manager, apache2, libapache2-mod-php, locales]
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Choose the French locale
+  ansible.builtin.lineinfile:
+    path: /etc/locale.gen
+    regexp: '^#?\s*fr_FR\.UTF-8 UTF-8'
+    line: fr_FR.UTF-8 UTF-8
+  register: ad_web_locale
+
+- name: Build the French locale
+  ansible.builtin.command: locale-gen
+  when: ad_web_locale is changed
+  changed_when: true
+  notify: Restart apache2
+
+- name: Listen on 127.0.0.1 only
+  ansible.builtin.copy:
+    dest: /etc/apache2/ports.conf
+    mode: "0644"
+    content: |
+      Listen 127.0.0.1:{{ ad_web_port }}
+  notify: Restart apache2
+
+- name: Write the site
+  ansible.builtin.template:
+    src: lam-site.conf.j2
+    dest: /etc/apache2/sites-available/lam.conf
+    mode: "0644"
+  notify: Restart apache2
+
+- name: Enable the site
+  ansible.builtin.file:
+    src: ../sites-available/lam.conf
+    dest: /etc/apache2/sites-enabled/lam.conf
+    state: link
+  notify: Restart apache2
+
+- name: Disable the default site
+  ansible.builtin.file:
+    path: /etc/apache2/sites-enabled/000-default.conf
+    state: absent
+  notify: Restart apache2
+
+# LAM trusts this file for LDAPS
+- name: Trust the certificate authority of Samba
+  ansible.builtin.copy:
+    src: /var/lib/samba/private/tls/ca.pem
+    dest: "{{ ad_web_dir }}/serverCerts.pem"
+    remote_src: true
+    owner: www-data
+    group: www-data
+    mode: "0600"
+  notify: Restart apache2
+
+- name: Read the settings shipped with LAM
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop:
+    - "{{ ad_web_dir }}/windows_samba4.sample.conf"
+    - "{{ ad_web_dir }}/config.cfg.sample"
+  register: ad_web_samples
+
+- name: Describe the domain to LAM
+  ansible.builtin.copy:
+    dest: "{{ ad_web_dir }}/lam.conf"
+    owner: www-data
+    group: www-data
+    mode: "0600"
+    content: "{{ ad_web_samples.results[0].content | b64decode | from_json | combine(ad_web_profile, recursive=true) | to_nice_json }}\n"
+
+- name: Lock the settings pages of LAM
+  ansible.builtin.copy:
+    dest: /etc/ldap-account-manager/config.cfg
+    owner: www-data
+    group: www-data
+    mode: "0600"
+    content: >-
+      {{ ad_web_samples.results[1].content | b64decode | from_json
+         | combine({'password': ad_web_locked, 'allowedHosts': '127.0.0.1'}) | to_nice_json }}
+
+- name: Start Apache at boot
+  ansible.builtin.systemd_service:
+    name: apache2
+    enabled: true
+    state: started

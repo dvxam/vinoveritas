@@ -52,7 +52,7 @@ pbcopy < infra/ansible/secrets/ad-administrator-password
 
 - **CLIENT01** : ouvrir la session avec le nom court (`sophie.morel`). `Administrator` et les comptes `adm-` y sont refusés (mesure 7).
 - **FS01** : partages `\\fs01\<partage>`, selon la matrice des droits de la mission 5.
-- **`Administrator`** : utilisé par Ansible pour joindre FS01 et CLIENT01 au domaine.
+- **`Administrator`** : utilisé par Ansible pour joindre FS01 et CLIENT01 au domaine, et pour ouvrir l'[interface web de l'annuaire](etape-5-dc.md#interface-web-de-lannuaire) (`mise run dc:web`).
 
 ## Console Zabbix
 

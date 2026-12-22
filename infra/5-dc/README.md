@@ -22,16 +22,17 @@ Son DNS est lui-même une fois le domaine créé, et FW01 en secours avant cela.
 
 ## Ce que fait Ansible (`ansible/`)
 
-Trois rôles [partagés](../ansible/README.md) passent dans l'ordre :
+Quatre rôles [partagés](../ansible/README.md) passent dans l'ordre :
 
 ```mermaid
 flowchart LR
     base["1. debian_base<br/>mises à jour, SSH par clé,<br/>pare-feu local"]
     samba["2. samba_dc<br/>domaine, DNS, heure,<br/>politique de mots de passe"]
     dir["3. ad_directory<br/>OU, comptes, groupes"]
-    verify["4. contrôles<br/>lecture seule"]
+    web["4. ad_web<br/>interface web, par SSH"]
+    verify["5. contrôles<br/>lecture seule"]
 
-    base --> samba --> dir --> verify
+    base --> samba --> dir --> web --> verify
 ```
 
 Les comptes et les droits viennent de `infra/ansible/group_vars/all.yml`. Un compte n'a jamais de droit direct : il passe par le groupe de son service. Exemple avec la comptabilité :
@@ -53,4 +54,5 @@ Un membre ajouté à la main dans l'un de ces groupes est retiré au lancement s
 ```bash
 mise run dc:up       # OpenTofu, Ansible, puis contrôles et preuve
 mise run dc:verify   # Contrôles seuls
+mise run dc:web      # Interface web de l'annuaire : http://localhost:9091
 ```
