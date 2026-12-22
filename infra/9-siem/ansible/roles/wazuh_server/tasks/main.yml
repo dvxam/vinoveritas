@@ -138,7 +138,7 @@
   ansible.builtin.command:
     argv:
       - bash
-      - /usr/share/wazuh-indexer/tools/wazuh-passwords-tool.sh
+      - /usr/share/wazuh-indexer/plugins/opensearch-security/tools/wazuh-passwords-tool.sh
       - -u
       - admin
       - -p

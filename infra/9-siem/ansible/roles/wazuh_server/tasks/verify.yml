@@ -135,10 +135,10 @@
       log: "Dec 22 18:00:00 fs01 smbd_audit[1234]: claire.martin|10.50.30.100|Comptabilite|openat|ok|w|Fournisseurs/RIB.xlsx"
     - name: DC01 Samba AD failed auth (R3)
       rule: "100131"
-      log: '  JSON Authentication: {"timestamp": "2026-12-22T18:00:00+0100", "type": "Authentication", "Authentication": {"status": "NT_STATUS_WRONG_PASSWORD", "clientAccount": "sophie.morel", "remoteAddress": "ipv4:10.50.30.100:54321"}}'
+      log: '  {"timestamp": "2026-12-22T18:00:00+0100", "type": "Authentication", "Authentication": {"status": "NT_STATUS_WRONG_PASSWORD", "clientAccount": "sophie.morel", "remoteAddress": "ipv4:10.50.30.100:54321"}}'
     - name: DC01 Samba AD Domain Admins change (R5)
       rule: "100136"
-      log: '  JSON dsdbChange: {"timestamp": "2026-12-22T18:00:00+0100", "type": "dsdbChange", "dsdbChange": {"operation": "Modify", "dn": "CN=Domain Admins,CN=Users,DC=vinoveritas,DC=local", "status": "Success"}}'
+      log: '  {"timestamp": "2026-12-22T18:00:00+0100", "type": "dsdbChange", "dsdbChange": {"operation": "Modify", "dn": "CN=Domain Admins,CN=Users,DC=vinoveritas,DC=local", "status": "Success"}}'
   loop_control:
     label: "{{ item.name }}"
   register: wazuh_server_logtest

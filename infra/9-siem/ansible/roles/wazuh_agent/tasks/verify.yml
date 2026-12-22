@@ -1,9 +1,13 @@
 # Read-only checks of the Wazuh agent
 
+# The agent reloads itself after its first centralized configuration arrives
 - name: Read the state of the agent
   ansible.builtin.systemd_service:
     name: wazuh-agent
   register: wazuh_agent_state
+  until: wazuh_agent_state.status.ActiveState != 'reloading'
+  retries: 12
+  delay: 5
 
 - name: The agent is running
   ansible.builtin.assert:

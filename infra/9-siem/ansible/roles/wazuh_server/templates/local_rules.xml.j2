@@ -3,14 +3,15 @@
 
 <group name="vinoveritas,samba,smbd_audit,">
   <rule id="100100" level="3">
-    <decoded_as>smbd-audit</decoded_as>
+    <if_sid>13100</if_sid>
+    <program_name>^smbd_audit</program_name>
     <description>Samba full_audit: $(action) on $(share) ($(path)) by $(srcuser) from $(srcip)</description>
   </rule>
 
   <!-- R4, R7: unauthorized access attempt to an audited share -->
   <rule id="100101" level="6">
     <if_sid>100100</if_sid>
-    <field name="status">^fail</field>
+    <status type="pcre2">^fail</status>
     <description>Samba full_audit: refused $(action) on share $(share) for $(srcuser) from $(srcip)</description>
     <group>access_denied,</group>
   </rule>
@@ -19,8 +20,8 @@
   <rule id="100102" level="10">
     <if_sid>100100</if_sid>
     <field name="share">^Comptabilite$</field>
-    <field name="action">^openat$</field>
-    <field name="status">^ok$</field>
+    <action type="pcre2">^openat$</action>
+    <status type="pcre2">^ok$</status>
     <field name="path" type="pcre2">(?i)^w\|.*(fournisseur|rib)</field>
     <description>Comptabilite: modification of a supplier or RIB file ($(path)) by $(srcuser) from $(srcip)</description>
     <group>rib_fraud,r12,</group>
@@ -30,8 +31,8 @@
   <rule id="100103" level="10">
     <if_sid>100100</if_sid>
     <field name="share">^Comptabilite$</field>
-    <field name="action" type="pcre2">^(renameat|unlinkat)$</field>
-    <field name="status">^ok$</field>
+    <action type="pcre2">^(renameat|unlinkat)$</action>
+    <status type="pcre2">^ok$</status>
     <field name="path" type="pcre2">(?i)(fournisseur|rib)</field>
     <description>Comptabilite: rename or deletion of a supplier or RIB file ($(path)) by $(srcuser) from $(srcip)</description>
     <group>rib_fraud,r12,</group>
@@ -40,8 +41,8 @@
   <!-- R1, R7: deletion or rename on any audited share (RH, Comptabilite, Commercial) -->
   <rule id="100104" level="7">
     <if_sid>100100</if_sid>
-    <field name="action" type="pcre2">^(unlinkat|renameat)$</field>
-    <field name="status">^ok$</field>
+    <action type="pcre2">^(unlinkat|renameat)$</action>
+    <status type="pcre2">^ok$</status>
     <description>Samba full_audit: $(action) on sensitive share $(share) ($(path)) by $(srcuser) from $(srcip)</description>
   </rule>
 
