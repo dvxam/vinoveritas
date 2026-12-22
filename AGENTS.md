@@ -25,6 +25,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 | `infra/ansible/` | Ansible partagé par les étapes : `inventory.yml`, `group_vars/all.yml` (adressage, comptes `ad_users`, matrice `shares`, chemins des secrets), `roles/` (`debian_base`), `secrets/` (hors Git) |
 | `infra/modules/` | Modules OpenTofu communs aux étapes (`debian_vm` : VM cloud-init, Debian ou Ubuntu, cartes nommées, VLAN) |
 | `infra/bin/lab-ssh` | ssh par IAP avec les options de `mise.toml`, pour le provider libvirt et en `ProxyCommand` vers les VM |
+| `infra/bin/lab-passwords` | Liste des comptes et de leurs mots de passe (`mise run passwords`), lue dans `group_vars/all.yml` et `secrets/` |
 | `mise.toml` | Versions des outils et tâches de chaque étape |
 | `.github/workflows/` | `report.yml` (compile le rapport), `pr-title.yml` (titre de PR), `release.yml` (semantic-release) |
 

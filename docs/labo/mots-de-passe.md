@@ -7,6 +7,14 @@ Deux règles suffisent dans la plupart des cas :
 - **Administrer une machine** : SSH par clé, sans mot de passe, puis `sudo` sans mot de passe.
 - **Agir comme un utilisateur du domaine** (session sur CLIENT01, partages de FS01) : le mot de passe initial se déduit du login, `Sophie.Morel-2026` pour `sophie.morel`.
 
+Pour tout afficher d'un coup, sur le poste qui a lancé Ansible :
+
+```bash
+mise run passwords
+```
+
+La commande lit `infra/ansible/` sans se connecter au labo : elle donne les mots de passe **initiaux** des comptes du domaine, pas ceux choisis ensuite. Ils s'affichent en clair : pas de capture d'écran.
+
 ## Par machine
 
 | Machine | Compte d'administration | Mot de passe | Commande d'accès |
