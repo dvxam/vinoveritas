@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/dvxam/vinoveritas/compare/v1.7.1...v1.8.0) (2026-12-22)
+
+### Features
+
+* **dc:** derive the initial account passwords from the logins ([#22](https://github.com/dvxam/vinoveritas/issues/22)) ([09ec817](https://github.com/dvxam/vinoveritas/commit/09ec817d9e150769572e11848bdf47ff490a9130))
+
 ## [1.7.1](https://github.com/dvxam/vinoveritas/compare/v1.7.0...v1.7.1) (2026-12-22)
 
 ### Bug Fixes
