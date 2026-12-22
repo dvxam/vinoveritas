@@ -25,6 +25,7 @@
 #let zone-serveur     = sch.zones.serveurs
 #let zone-poste       = sch.zones.postes
 #let zone-sauve       = sch.zones.sauvegarde
+#let zone-dmz         = sch.zones.dmz
 #let vert             = sch.ouvert
 #let orange-fonce     = sch.temporaire
 #let rouge            = sch.interdit
@@ -76,12 +77,18 @@
 // Disposition commune aux deux cartographies des flux (coordonnées en cm) :
 //   - quatre zones en colonnes, centrées en x = -6.3, -2.1, 2.1, 6.3,
 //     de 2,8 cm de large, entre y = 0 et y = -4.4 ;
-//   - FW01 et Internet au-dessus, au centre ;
+//   - FW01 et Internet au-dessus, au centre ; la DMZ à droite de FW01 ;
 //   - flux entre zones voisines : flèches horizontales entre les cadres ;
 //   - flux entre zones éloignées : chemins sous les cadres.
 #let decor-flux(avec-ovs: true) = {
   boite(0, 4.6, 4.2, 0.8, fond: fond-externe)[Internet / réseau école]
   boite(0, 2.8, 4.2, 0.8, fond: fond-parefeu)[*FW01*]
+
+  cadre-zone(4.9, 1.95, 7.7, 4.6, zone-dmz)
+  cetz.draw.content((6.3, 4.5), anchor: "north",
+    text(size: minuscule, weight: "bold", align(center)[VLAN 60 \ DMZ]))
+  boite(6.3, 3.35, 2.25, 0.6)[PORTAIL01]
+  boite(6.3, 2.5, 2.25, 0.6)[NEXTCLOUD01]
 
   for (x, zone, titre) in (
     (-6.3, zone-admin,     [VLAN 10 \ ADMIN]),
@@ -119,10 +126,12 @@
 - *Périmètre machines* : les cinq machines du sujet (pare-feu, OVS, DC01,
   FS01, CLIENT01), sous Linux plutôt que pfSense et Windows
   (#section(<ctx-ecart>)), complétées par ADMIN01, BACKUP01 et SIEM01 pour
-  traiter les risques de la mission~1, et par SUPERVISION01 pour la
-  disponibilité (voir le tableau du contexte).
-- *Hors périmètre* : VPN des commerciaux itinérants ; aucune entrée n'est
-  ouverte depuis l'extérieur (évolution en #section(<m2-limites>)).
+  traiter les risques de la mission~1, par SUPERVISION01 pour la
+  disponibilité, et par PORTAIL01 et NEXTCLOUD01 pour l'accès distant des
+  commerciaux (voir le tableau du contexte).
+- *Accès distant* : les commerciaux itinérants consultent leurs fichiers par
+  Nextcloud, derrière un portail en DMZ, seule entrée ouverte depuis
+  l'extérieur (#section(<m2-portail>)). Un VPN reste hors périmètre.
 
 
 // ------------------------------------------------------------------
@@ -165,6 +174,12 @@
   [*Isolée*],
   [Les sauvegardes ne doivent pas être joignables depuis la production
    (R6, ransomware)],
+
+  [DMZ],        [60], [`10.50.60.0/24`],
+  [PORTAIL01 (nginx), NEXTCLOUD01 (Nextcloud), sous Debian],
+  [*Faible*],
+  [Seule zone joignable depuis le WAN, par PORTAIL01 : NEXTCLOUD01 n'atteint que
+   l'annuaire et les fichiers, PORTAIL01 ni l'un ni l'autre (R16)],
 )
 
 Principe : *par défaut tout est interdit* entre zones. Seuls les flux de la
@@ -176,7 +191,7 @@ matrice (#section(<m2-flux>)) sont ouverts.
 // ------------------------------------------------------------------
 // Placement en coordonnées fixes (en cm) :
 //   - colonne centrale x = 0 : réseau externe, FW01, Open vSwitch ;
-//   - une zone par colonne, centrée en x = -6, -2, 2, 6, de 3,7 cm de large ;
+//   - une zone par colonne, centrée en x = -6.5, -3.25, 0, 3.25, 6.5, de 3,1 cm de large ;
 //   - le bus d'OVS (y = -5.3) passe au-dessus des cadres des zones (y = -6).
 // En export HTML, Typst rend un schéma CeTZ en SVG via html.frame
 #let schema-cetz(corps) = context if target() == "html" {
@@ -211,35 +226,38 @@ matrice (#section(<m2-flux>)) sont ouverts.
       line((-0.035, -2.5), (-0.035, -3.5), stroke: 0.6pt)
       line(( 0.035, -2.5), ( 0.035, -3.5), stroke: 0.6pt)
       content((0.15, -3), anchor: "west", text(size: tres-petit)[
-        trunk 802.1Q : VLAN 10, 20, 30, 40 \
+        trunk 802.1Q : VLAN 10, 20, 30, 40, 60 \
         passerelle .1 dans chaque VLAN])
 
       // --- Cadres et titres des zones -----------------------------
       for (x, zone, titre) in (
-        (-6, zone-admin,     [*VLAN 10* \ *ADMIN* \ `10.50.10.0/24`]),
-        (-2, zone-serveur, [*VLAN 20* \ *SERVEURS* \ `10.50.20.0/24`]),
-        ( 2, zone-poste,     [*VLAN 30* \ *POSTES* \ `10.50.30.0/24`]),
-        ( 6, zone-sauve,     [*VLAN 40* \ *SAUVEGARDE* \ `10.50.40.0/24`]),
+        (-6.5, zone-admin,     [*VLAN 10* \ *ADMIN* \ `10.50.10.0/24`]),
+        (-3.25, zone-serveur, [*VLAN 20* \ *SERVEURS* \ `10.50.20.0/24`]),
+        ( 0, zone-poste,     [*VLAN 30* \ *POSTES* \ `10.50.30.0/24`]),
+        ( 3.25, zone-sauve,  [*VLAN 40* \ *SAUVEGARDE* \ `10.50.40.0/24`]),
+        ( 6.5, zone-dmz,     [*VLAN 60* \ *DMZ* \ `10.50.60.0/24`]),
       ) {
-        cadre-zone(x - 1.85, -6, x + 1.85, -13.2, zone)
+        cadre-zone(x - 1.52, -6, x + 1.52, -13.2, zone)
         content((x, -6.1), anchor: "north",
           text(size: tres-petit, align(center, titre)))
       }
 
       // --- Machines -----------------------------------------------
       let detail(corps) = text(size: tres-petit, corps)
-      boite(-6,  -8.1, 3.2, 1)[ADMIN01 \ #detail[Debian, .10]]
-      boite(-2,  -8.1, 3.2, 1)[DC01 \ #detail[Samba AD + DNS, .10]]
-      boite(-2,  -9.5, 3.2, 1)[FS01 \ #detail[fichiers Samba, .20]]
-      boite(-2, -10.9, 3.2, 1)[SIEM01 \ #detail[Wazuh, Debian, .30]]
-      boite(-2, -12.3, 3.2, 1)[SUPERVISION01 \ #detail[Zabbix, Debian, .40]]
-      boite( 2,  -8.1, 3.2, 1)[CLIENT01 \ #detail[Ubuntu, DHCP .100–.199]]
-      boite( 6,  -8.1, 3.2, 1)[BACKUP01 \ #detail[Debian, .10]]
+      boite(-6.5,  -8.1, 2.75, 1)[ADMIN01 \ #detail[Debian, .10]]
+      boite(-3.25,  -8.1, 2.75, 1)[DC01 \ #detail[Samba AD + DNS, .10]]
+      boite(-3.25,  -9.5, 2.75, 1)[FS01 \ #detail[fichiers Samba, .20]]
+      boite(-3.25, -10.9, 2.75, 1)[SIEM01 \ #detail[Wazuh, Debian, .30]]
+      boite(-3.25, -12.3, 2.75, 1)[SUPERVISION01 \ #detail[Zabbix, Debian, .40]]
+      boite( 0,  -8.1, 2.75, 1)[CLIENT01 \ #detail[Ubuntu, DHCP]]
+      boite( 3.25,  -8.1, 2.75, 1)[BACKUP01 \ #detail[Debian, .10]]
+      boite( 6.5,  -8.1, 2.75, 1)[PORTAIL01 \ #detail[nginx, .10]]
+      boite( 6.5,  -9.5, 2.75, 1)[NEXTCLOUD01 \ #detail[Nextcloud, .20]]
 
       // --- Bus OVS vers le haut de chaque zone --------------------
       line((0, -4.5), (0, -5.3), stroke: 0.8pt)
-      line((-6, -5.3), (6, -5.3), stroke: 0.8pt)
-      for x in (-6, -2, 2, 6) {
+      line((-6.5, -5.3), (6.5, -5.3), stroke: 0.8pt)
+      for x in (-6.5, -3.25, 0, 3.25, 6.5) {
         line((x, -5.3), (x, -6), stroke: 0.8pt)
       }
     })
@@ -268,8 +286,8 @@ Veritas.
   [Accès],       [Aucune adresse publique ; sortie par Cloud NAT ; SSH par IAP uniquement ; Cockpit par tunnel SSH],
 )
 
-*Atouts* : 64~Go de RAM pour faire tourner les neuf VM simultanément
-(~30~Go), rien d'exposé sur Internet, indépendance vis-à-vis du réseau de
+*Atouts* : 64~Go de RAM pour faire tourner les onze VM simultanément
+(environ 35~Go), rien d'exposé sur Internet, indépendance vis-à-vis du réseau de
 l'école, hébergement en UE et reconstruction à l'identique par IaC
 (#section(<ctx-iac>)). *Limites* : surcoût de la virtualisation imbriquée
 (surtout pour le bureau graphique de CLIENT01), arrêt hors séances (collecte SIEM démontrée
@@ -292,8 +310,8 @@ isolé (pont sans adresse, sans DHCP ni sortie) joue le rôle d'un « LAN
 Segment », et le réseau `nat` celui du réseau de l'école. OVS tourne dans
 une VM Debian~13 dédiée (`openvswitch-switch`), reliée à chaque VM par un
 segment portant le même nom que son port OVS, et à FW01 par un unique
-lien trunk (VLAN 10, 20, 30, 40). Seul FW01 porte les quatre interfaces
-VLAN (`admin`, `serveurs`, `postes`, `sauvegarde`, créées par cloud-init) ;
+lien trunk (VLAN 10, 20, 30, 40, 60). Seul FW01 porte les cinq interfaces
+VLAN (`admin`, `serveurs`, `postes`, `sauvegarde`, `dmz`, créées par cloud-init) ;
 les autres VM n'ont aucun réglage VLAN à faire.
 
 #tableau(
@@ -302,12 +320,14 @@ les autres VM n'ont aucun réglage VLAN à faire.
   taille: petit,
 
   [FW01],     [`wan` (virtio)],       [`nat` (réseau école)],   [—],            [—],     [—],
-  [FW01],     [`trunk` (virtio)],     [Segment `seg-trunk`],    [`seg-trunk`],  [Trunk], [10, 20, 30, 40],
+  [FW01],     [`trunk` (virtio)],     [Segment `seg-trunk`],    [`seg-trunk`],  [Trunk], [10, 20, 30, 40, 60],
   [ADMIN01],  [virtio],               [Segment `seg-admin`],    [`seg-admin`],  [Accès], [10],
   [DC01],     [virtio],               [Segment `seg-dc`],       [`seg-dc`],     [Accès], [20],
   [FS01],     [virtio],               [Segment `seg-fs`],       [`seg-fs`],     [Accès], [20],
   [CLIENT01], [virtio],               [Segment `seg-cli`],      [`seg-cli`],    [Accès], [30],
   [BACKUP01], [virtio (prévu)],       [Segment `seg-backup`],   [`seg-backup`], [Accès], [40],
+  [PORTAIL01], [virtio],              [Segment `seg-portail`],  [`seg-portail`], [Accès], [60],
+  [NEXTCLOUD01], [virtio],            [Segment `seg-nextcloud`], [`seg-nextcloud`], [Accès], [60],
   [SIEM01],   [virtio],               [Segment `seg-siem`],     [`seg-siem`],   [Accès], [20],
   [SUPERVISION01], [virtio],           [Segment `seg-supervision`], [`seg-supervision`], [Accès], [20],
   [OVS],      [interface interne `mgmt`], [—],                  [interne],      [Accès], [10],
@@ -340,6 +360,9 @@ les autres VM n'ont aucun réglage VLAN à faire.
   [FW01 (VLAN 40)],    [Passerelle SAUVEGARDE],    [40],
   [`10.50.40.1`],      [/24], [—],               [—],
 
+  [FW01 (VLAN 60)],    [Passerelle DMZ],           [60],
+  [`10.50.60.1`],      [/24], [—],               [—],
+
   [OVS (gestion)],     [Commutateur virtuel],      [10],
   [`10.50.10.2`],      [/24], [`10.50.10.1`],    [`10.50.10.1` (FW01)],
 
@@ -364,6 +387,12 @@ les autres VM n'ont aucun réglage VLAN à faire.
 
   [BACKUP01],          [Serveur de sauvegarde (Debian, hors domaine)], [40],
   [`10.50.40.10`],     [/24], [`10.50.40.1`],    [`10.50.40.1` (FW01)],
+
+  [PORTAIL01],         [Portail d'accès distant (Debian, hors domaine)], [60],
+  [`10.50.60.10`],     [/24], [`10.50.60.1`],    [`10.50.60.1` (FW01)],
+
+  [NEXTCLOUD01],       [Fichiers à distance (Debian, hors domaine)], [60],
+  [`10.50.60.20`],     [/24], [`10.50.60.1`],    [`10.50.60.1` (FW01)],
 )
 
 Les machines d'infrastructure et ADMIN01 ont une adresse fixe (règles
@@ -377,10 +406,10 @@ dans le DNS du domaine ; aucune règle ne vise cette adresse.
 // ------------------------------------------------------------------
 == Matrice des flux minimaux <m2-flux>
 // ------------------------------------------------------------------
-Seuls les flux autorisés (`F1`–`F29`, `F5` supprimé) sont ouverts ; *tout le reste
-est refusé et journalisé* (dont les 8 interdictions majeures `X1`–`X8`). Les
+Seuls les flux autorisés (`F1`–`F37`, `F5` supprimé) sont ouverts ; *tout le reste
+est refusé et journalisé* (dont les 9 interdictions majeures `X1`–`X9`). Les
 *règles temporaires* (`F21`, `F22`, GitHub dans `F18`) restent désactivées
-hors intervention. `F14` et `F27` restent dans un même VLAN : ils ne traversent
+hors intervention. `F14`, `F27` et `F31` restent dans un même VLAN : ils ne traversent
 pas FW01 et relèvent du pare-feu local de la machine jointe.
 
 - *Postes → Services internes (`F1`–`F7`, `F16`)* : AD (LDAP, Kerberos,
@@ -393,7 +422,7 @@ pas FW01 et relèvent du pare-feu local de la machine jointe.
   pour les mises à jour des serveurs (`X6`), miroirs Debian et GitHub pour
   BACKUP01,
   liste blanche `SORTIE_ADMIN` pour ADMIN. Aucune entrée depuis le WAN
-  (`X1`, `X2`).
+  (`X1`, `X2`), sauf le portail (`F30`).
 - *Administration, sauvegarde et SIEM (`F11`–`F15`, `F21`–`F26`)* :
   administration en SSH exclusivement depuis ADMIN (`F11`–`F14`),
   sauvegarde initiée en mode « pull » par BACKUP01 (`F15`), remontée des
@@ -404,9 +433,15 @@ pas FW01 et relèvent du pare-feu local de la machine jointe.
   besoin, contrairement aux postes (`F5` supprimé).
 - *Supervision (`F28`, `F29`)* : les agents Zabbix contactent SUPERVISION01,
   jamais l'inverse ; console réservée à la zone ADMIN.
+- *DMZ (`F30`–`F37`)* : HTTPS du WAN vers PORTAIL01 (`F30`), puis de PORTAIL01
+  vers NEXTCLOUD01 (`F31`). NEXTCLOUD01 joint l'annuaire en LDAPS (`F32`) et
+  les partages de FS01 (`F33`). Les deux machines ont leurs mises à jour
+  (`F34`), le DNS et l'heure de FW01 (`F35`), l'administration depuis ADMIN
+  (`F36`) et leurs agents (`F28`, `F37`). Rien d'autre ne sort de la DMZ vers
+  l'intérieur (`X9`).
 
-Voir la #link(<tab-flux-ouverts>)[matrice des flux autorisés (`F1`–`F29`)]
-et le #link(<tab-flux-refuses>)[tableau des 8 flux refusés (`X1`–`X8`)] en
+Voir la #link(<tab-flux-ouverts>)[matrice des flux autorisés (`F1`–`F37`)]
+et le #link(<tab-flux-refuses>)[tableau des 9 flux refusés (`X1`–`X9`)] en
 #section(<annexe-flux>). Les deux schémas ci-dessous en donnent la vue
 d'ensemble (vert : permanents ; orange pointillé : temporaires ; rouge :
 refusés).
@@ -420,12 +455,22 @@ refusés).
       fleche((0, 3.2), (0, 4.2))
       etiquette((0.1, 3.7))[F20 (443, DNS, NTP)]
 
+      // --- DMZ : tout passe par FW01, sauf F31 ---------------------
+      fleche((-1.2, 4.2), (-1.2, 3.2))
+      etiquette((-1.3, 3.7), ancre: "east")[F30 (443)]
+      fleche((2.1, 3.0), (4.9, 3.0))
+      etiquette((3.5, 3.05), ancre: "south")[F30, F36]
+      fleche((4.9, 2.6), (2.1, 2.6))
+      etiquette((3.5, 2.55), ancre: "north")[F28, F32–F35, \ F37]
+      fleche((6.0, 3.05), (6.0, 2.8))
+      etiquette((6.1, 2.93))[F31]
+
       // Bus au-dessus des zones ; F9, F10, F26 et F28 partagent la ligne
       // des SERVEURS (double flèche)
       cetz.draw.line((-7.2, 1.5), (5.4, 1.5), stroke: ouvert)
       fleche((0, 1.5), (0, 2.4))
       fleche((-7.2, 0), (-7.2, 1.5))
-      etiquette((-7.1, 0.75))[F13, F19 : FW01 \ F18 : Internet]
+      etiquette((-7.1, 0.75))[F13, F19 : FW01 \ F18 : Internet \ F36 : DMZ]
       fleche((-3.0, 0), (-3.0, 1.5), double: true)
       etiquette((-2.9, 0.75))[
         F9 : FW01 \ F10 : Internet \ F26, F28 : journaux, mesures]
@@ -466,7 +511,12 @@ refusés).
       fleche((0, 4.2), (0, 3.2), style: interdit)
       croix(0, 3.55)
       etiquette((0.38, 3.7))[
-        X1, X2 : aucune entrée, \ pas d'administration du pare-feu]
+        X1, X2 : aucune entrée (sauf F30), \ pas d'administration du pare-feu]
+
+      // --- De la DMZ vers l'intérieur ------------------------------
+      fleche((4.9, 2.6), (2.1, 2.6), style: interdit)
+      croix(2.3, 2.6)
+      etiquette((3.6, 2.5), ancre: "north")[X9 : tout sauf F28, \ F32, F33 et F37]
 
       // --- Sorties vers Internet bloquées par FW01 -----------------
       fleche((-3.0, 0), (-3.0, 1.5), style: interdit)
@@ -498,7 +548,7 @@ refusés).
       etiquette((2.2, -5.85), ancre: "north")[X7 : tout]
     })
   ),
-  caption: [Flux explicitement refusés (X1 à X8)],
+  caption: [Flux explicitement refusés (X1 à X9)],
 ) <m2-flux-refuses>
 
 
@@ -527,8 +577,9 @@ refusés).
   [Sorties Internet restreintes par zone], [R7],
   [Les serveurs sortent uniquement sur 443 pour leurs mises à jour],
 
-  [Aucune redirection depuis le WAN], [Sujet, R2, R15],
-  [Rien n'est exposé au réseau externe],
+  [Une seule redirection depuis le WAN, vers une DMZ], [Sujet, R2, R15, R16],
+  [Seul le portail est exposé, dans une zone qui n'atteint que deux services
+   internes],
 
   [Refus par défaut + journalisation], [R7],
   [Tout flux imprévu est bloqué et journalisé],
@@ -584,20 +635,48 @@ liste les limites propres à l'architecture réseau :
   [Gel des changements majeurs du pare-feu et de l'adressage sur cette période],
 )
 
-=== Évolution prévue : accès des commerciaux itinérants (phase~2)
 
-L'accès à distance des commerciaux itinérants est hors périmètre.
-L'architecture le prévoit déjà :
+// ------------------------------------------------------------------
+== Accès distant des commerciaux itinérants <m2-portail>
+// ------------------------------------------------------------------
+Les commerciaux en tournée ont besoin de *consulter* leurs dossiers et les
+factures de leurs clients, depuis un navigateur ou l'application mobile de
+*Nextcloud*. Deux machines s'en chargent, dans une DMZ : PORTAIL01 reçoit les
+connexions, NEXTCLOUD01 montre les fichiers.
 
 #tableau(
   (auto, 1fr),
-  ([Élément], [Prévu]),
+  ([Élément], [Choix]),
 
-  [Zone],             [*NOMADES* (ex. `10.50.50.0/24`)],
-  [Accès],            [*VPN WireGuard sur FW01*],
-  [Authentification], [*MFA*, dans le périmètre MFA étudié en mission~4],
-  [Droits],           [Partages Commercial et Commun, comme un poste de la
-                       zone POSTES],
-  [Statut],           [Non réalisé dans ce TP : aucune entrée n'est ouverte
-                       depuis le WAN],
+  [Zone],             [*DMZ* (VLAN~60, `10.50.60.0/24`)],
+  [Entrée],           [Port 443 du WAN de FW01, redirigé vers PORTAIL01 (F30), qui ralentit les
+                       essais de mot de passe et transmet à NEXTCLOUD01 (F31)],
+  [Authentification], [Mot de passe du domaine, puis code à usage unique
+                       (#section(<m4-mfa>))],
+  [Droits],           [Service Commercial seulement ; partages #partage("Commercial"),
+                       #partage("FacturesClients") et #partage("Commun"), *en lecture seule*],
+  [Fichiers],         [Ils restent sur FS01, ouverts avec le compte du
+                       visiteur : mêmes droits et même journal qu'au bureau],
 )
+
+*Pourquoi pas un VPN ?* WireGuard sur FW01, d'abord envisagé, donnerait au
+portable un accès réseau, donc un point d'entrée de plus si ce portable est
+infecté, et ne gère pas lui-même de second facteur. Nextcloud ne donne accès
+qu'à des fichiers. Le VLAN~50 reste réservé à un VPN si un autre besoin
+apparaît.
+
+*Dans la maquette*, le WAN de FW01 est le réseau `nat` privé de l'hôte : le
+portail n'est pas exposé sur Internet. Le certificat est autosigné ; en
+production, il faudrait un nom public et un certificat reconnu.
+
+*Limites :*
+- l'application mobile n'envoie qu'un jeton : Nextcloud garde donc le mot de
+  passe du domaine, chiffré, pour ouvrir FS01. NEXTCLOUD01 compromis, les
+  comptes qui s'y sont connectés le seraient aussi, avec leurs droits du
+  bureau : la lecture seule est appliquée par Nextcloud, pas par FS01 ;
+- trois mots de passe faux saisis de l'extérieur verrouillent le compte
+  15~minutes, au bureau aussi (le seuil est de cinq, mais Nextcloud présente
+  chaque mot de passe deux fois à DC01) : quelqu'un peut donc gêner un
+  commercial ;
+- Nextcloud n'est pas un paquet Debian : ses mises à jour se font à la main,
+  en changeant la version dans le code.

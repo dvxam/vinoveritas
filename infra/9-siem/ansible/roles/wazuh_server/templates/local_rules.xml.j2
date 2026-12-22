@@ -134,3 +134,33 @@
     <group>privilege_escalation,r5,</group>
   </rule>
 </group>
+
+<group name="vinoveritas,nextcloud,">
+  <rule id="100140" level="0">
+    <decoded_as>acces-externe</decoded_as>
+    <description>NEXTCLOUD01: event of the external access</description>
+  </rule>
+
+  <!-- R16: wrong password on Nextcloud, reachable from outside -->
+  <rule id="100141" level="6">
+    <if_sid>100140</if_sid>
+    <match>Login failed: </match>
+    <description>NEXTCLOUD01: login failed for $(srcuser) from $(srcip)</description>
+    <group>authentication_failed,external_failure,r16,</group>
+  </rule>
+
+  <!-- R16: the password was right, the code was not: the password may be stolen -->
+  <rule id="100142" level="10">
+    <if_sid>100140</if_sid>
+    <match>Two-factor challenge failed: </match>
+    <description>NEXTCLOUD01: right password but wrong code for $(srcuser) from $(srcip)</description>
+    <group>authentication_failed,external_failure,r16,</group>
+  </rule>
+
+  <rule id="100143" level="10" frequency="5" timeframe="120">
+    <if_matched_group>external_failure</if_matched_group>
+    <same_source_ip />
+    <description>NEXTCLOUD01: repeated failed logins from $(srcip) (possible brute force)</description>
+    <group>authentication_failures,r16,</group>
+  </rule>
+</group>

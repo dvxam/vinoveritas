@@ -102,6 +102,10 @@ Un audit de sécurité récent a rendu des conclusions défavorables :
                          [Collecte et analyse des journaux de sécurité, détection],
   [SUPERVISION01],       [Debian 13 (Zabbix)],
                          [Supervision : disponibilité des machines et des services],
+  [PORTAIL01],           [Debian 13 (nginx)],
+                         [Entrée de l'accès distant, en DMZ, hors domaine],
+  [NEXTCLOUD01],         [Debian 13 (Nextcloud)],
+                         [Accès distant des commerciaux aux fichiers, en DMZ, hors domaine],
 )
 
 Toutes les machines sont sous Linux : Debian~13 pour les serveurs,

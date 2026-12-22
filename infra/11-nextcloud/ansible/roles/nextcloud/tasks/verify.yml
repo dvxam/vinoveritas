@@ -71,13 +71,16 @@
   register: nextcloud_check_mounts
   changed_when: false
 
-- name: Only the chosen shares of FS01 are offered
+- name: Only the chosen shares of FS01 are offered, read-only and without public links
   ansible.builtin.assert:
-    that: >-
-      nextcloud_check_mounts.stdout | from_json | map(attribute='mount_point') | sort
-      == nextcloud_shares | map('regex_replace', '^', '/') | sort
+    that:
+      - mounts | map(attribute='mount_point') | sort == nextcloud_shares | map('regex_replace', '^', '/') | sort
+      - mounts | selectattr('options.readonly', 'defined') | selectattr('options.readonly') | list | length == mounts | length
+      - mounts | selectattr('options.enable_sharing', 'defined') | selectattr('options.enable_sharing') | list | length == 0
     fail_msg: "{{ nextcloud_check_mounts.stdout }}"
     quiet: true
+  vars:
+    mounts: "{{ nextcloud_check_mounts.stdout | from_json }}"
 
 # 124 (timeout) = dropped by FW01
 - name: Try the internal network from NEXTCLOUD01

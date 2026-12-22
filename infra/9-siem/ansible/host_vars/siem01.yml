@@ -8,5 +8,7 @@ debian_base_allowed:
   - name: F26 FW01 syslog
     match: ip saddr {{ zones.serveurs.gateway }} udp dport {{ wazuh_syslog_port }}
 
-# Machines expected to enroll an agent (inventory names in capitals; CLIENT01 may be off)
-wazuh_server_expected_agents: [OVS, ADMIN01, DC01, FS01, SUPERVISION01, CLIENT01]
+# Machines expected to enroll an agent (inventory names in capitals)
+wazuh_server_expected_agents: [OVS, ADMIN01, DC01, FS01, SUPERVISION01, CLIENT01, PORTAIL01, NEXTCLOUD01]
+# Not required to be connected: a workstation may be off, and the DMZ only comes at step 11
+wazuh_server_optional_agents: [CLIENT01, PORTAIL01, NEXTCLOUD01]

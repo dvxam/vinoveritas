@@ -358,6 +358,15 @@ restauration (`mise run backup:restore-proof`).
 #preuve("backup-restore-verify.txt", [Perte d'un fichier de FS01 et
   restauration depuis BACKUP01]) <preuve-backup-restauration>
 
+== Étape 11 — PORTAIL01 et NEXTCLOUD01
+
+Playbook #gh-fichier("infra/11-nextcloud/ansible/nextcloud.yml") (`--tags
+verify`), rôles `debian_base`, `dmz_clock`, `nextcloud` et `portal`, puis
+parcours d'un visiteur depuis le WAN (`mise run nextcloud:test-proof`).
+
+#todo[déploiement de la DMZ sur le labo, preuves `nextcloud-verify.txt` et
+`nextcloud-visitor-verify.txt`]
+
 == Recette transverse (flux, annuaire et partages)
 
 Playbook #gh-fichier("infra/tests/recette.yml") exécuté par
@@ -492,11 +501,11 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
 // ------------------------------------------------------------------
 == Risques, plan de traitement et risques résiduels (mission 1) <annexe-risques>
 // ------------------------------------------------------------------
-=== Matrice des risques (`R1`–`R15`) <tab-matrice-risques>
+=== Matrice des risques (`R1`–`R16`) <tab-matrice-risques>
 
 #matrice-risques()
 
-=== Plan de traitement priorisé (mesures 1 à 15) <tab-plan-traitement>
+=== Plan de traitement priorisé (mesures 1 à 16) <tab-plan-traitement>
 
 #plan-traitement()
 
@@ -528,7 +537,10 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [Copies GitHub + ADMIN01, historique Git ; sauvegarde chiffrée des secrets hors du poste de déploiement],
   [Réduit], [MFA],
   [Non applicable à l'ouverture de session du domaine sur les postes],
-  [Limitée à l'administration ; politique mots de passe et comptes nominatifs],
+  [Imposée à l'accès distant, prévue sur ADMIN01 ; politique mots de passe et comptes nominatifs],
+  [Réduit], [Compte volé utilisé de l'extérieur (R16)],
+  [Phishing qui relaie le code en temps réel ; téléphone enregistré par un autre avant le titulaire],
+  [Lecture seule, un seul service, alertes SIEM01, enregistrement devant l'informatique ; piste : clés FIDO2],
   [Réduit], [Exfiltration HTTPS (R7)],
   [Trafic chiffré non inspecté par FW01],
   [Alertes volumes sortants (SIEM01), clause de confidentialité],
@@ -536,15 +548,15 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [Repose aussi sur une procédure humaine],
   [Droits restreints et traçabilité sur le fichier fournisseurs],
   [Hors périmètre], [Commerciaux itinérants],
-  [VPN et sécurité des portables hors locaux],
-  [Phase 2 ; aucune entrée WAN ouverte en attendant],
+  [Sécurité des portables hors locaux, accès réseau complet par VPN],
+  [Accès aux fichiers par Nextcloud (mesure~16)],
 )
 
 
 // ------------------------------------------------------------------
 == Matrice détaillée des flux réseau (mission 2) <annexe-flux>
 // ------------------------------------------------------------------
-=== Flux autorisés (`F1`–`F29`) <tab-flux-ouverts>
+=== Flux autorisés (`F1`–`F37`) <tab-flux-ouverts>
 
 #tableau(
   (auto, 2cm, 2.3cm, 3.6cm, 1fr, 1.6cm),
@@ -579,18 +591,26 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [F25], [ADMIN],    [SIEM01],   [HTTPS (443), SSH (22), Wazuh (1514, 1515)], [Console Wazuh, admin SIEM01, agents ADMIN/OVS], [R5, R7, R12],
   [F26], [FW01],     [SIEM01],   [Syslog (514 UDP)], [Envoi journaux pare-feu], [R7],
   [F27], [FS01],     [DC01],     [RPC (135 + 49152–65535 TCP)], [Échanges de winbind avec le contrôleur de domaine ; interne au VLAN~20, ouvert à FS01 seul par le pare-feu local de DC01], [R2],
-  [F28], [ADMIN, POSTES, BACKUP01, FW01], [SUPERVISION01], [Zabbix (10051 TCP)], [Mesures des agents (initiées par les agents, chiffrées)], [—],
+  [F28], [ADMIN, POSTES, BACKUP01, FW01, DMZ], [SUPERVISION01], [Zabbix (10051 TCP)], [Mesures des agents (initiées par les agents, chiffrées)], [—],
   [F29], [ADMIN],    [SUPERVISION01], [HTTPS (443 TCP)], [Console de supervision], [—],
+  [F30], [WAN],      [PORTAIL01], [HTTPS (443 TCP)], [Accès distant ; seule redirection de FW01], [R16],
+  [F31], [PORTAIL01], [NEXTCLOUD01], [HTTPS (443 TCP)], [Même VLAN : filtré par le pare-feu local de NEXTCLOUD01], [R16],
+  [F32], [NEXTCLOUD01], [DC01],  [LDAPS (636 TCP)], [Mot de passe des visiteurs], [R3, R16],
+  [F33], [NEXTCLOUD01], [FS01],  [SMB (445 TCP)], [Partages ouverts avec le compte du visiteur], [R4, R16],
+  [F34], [DMZ],      [Internet], [HTTPS (443 TCP)], [Mises à jour Debian, Nextcloud et agent Wazuh], [R15],
+  [F35], [DMZ],      [FW01],     [DNS (53 TCP/UDP), NTP (123 UDP)], [Noms et heure (codes à usage unique)], [—],
+  [F36], [ADMIN],    [DMZ],      [SSH (22 TCP)], [Administration de PORTAIL01 et NEXTCLOUD01], [R5],
+  [F37], [DMZ],      [SIEM01],   [Wazuh (1514, 1515 TCP)], [Envoi journaux de l'accès distant], [R16],
 )
 
-=== Flux explicitement refusés (`X1`–`X8`) <tab-flux-refuses>
+=== Flux explicitement refusés (`X1`–`X9`) <tab-flux-refuses>
 
 #tableau(
   (auto, auto, auto, auto, 1fr),
   ([\#], [Source], [Destination], [Service], [Pourquoi c'est interdit]),
   taille: petit,
 
-  [X1], [WAN],        [Toute zone interne], [Tout], [Aucune machine interne exposée (sujet)],
+  [X1], [WAN],        [Toute zone interne], [Tout], [Aucune machine interne exposée (sujet) ; seule exception, le portail en DMZ (F30)],
   [X2], [WAN],        [FW01],               [SSH], [Administration uniquement depuis ADMIN],
   [X3], [POSTES],     [SERVEURS],           [SSH], [Empêche administration et rebond depuis un poste (R2)],
   [X4], [POSTES],     [ADMIN],              [Tout], [Zone faible confiance isolée de ADMIN],
@@ -598,6 +618,7 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [X6], [SERVEURS],   [Internet],           [Tout sauf 443], [Un serveur ne navigue pas (R7)],
   [X7], [Toute zone], [SAUVEGARDE],         [Tout], [Seul BACKUP01 initie les connexions (R6 ; exception temporaire F22)],
   [X8], [SERVEURS],   [POSTES],             [Tout], [Un serveur n'initie pas de connexion vers un poste],
+  [X9], [DMZ],        [Toute zone interne], [Tout sauf F28, F32, F33, F37], [Une machine compromise en DMZ ne doit pas servir de rebond (R16)],
 )
 
 

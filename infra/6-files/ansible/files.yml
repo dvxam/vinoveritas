@@ -16,6 +16,7 @@
     - file_server
     - cockpit
     - share_rights
+    - sample_invoices
 
 # Second play: handlers (sshd, nftables, Samba) have run
 - name: Check FS01

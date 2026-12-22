@@ -129,6 +129,7 @@ Puis ouvrir [https://localhost:8444](https://localhost:8444) *(certificat auto-s
     | `100120`, `100121` | 7 / 10 | Serveurs (`local-drop:`) | Paquet bloqué par un pare-feu local à l'intérieur d'un VLAN ; alerte à partir de 8 en 60 s | R2 |
     | `100131`–`100133` | 6 / 10 | DC01 (`auth_audit.log`) | Échec d'authentification AD, rafale (5 en 120 s) ou verrouillage de compte | R3 |
     | `100135`, `100136` | 5 / 10 | DC01 (`dsdb_audit.log`) | Modification d'un objet AD ; alerte critique sur `Domain Admins` / groupes privilégiés | R5 |
+    | `100141`, `100142`, `100143` | 6 / 10 / 10 | NEXTCLOUD01 (`acces-externe`) | Mot de passe refusé ; code refusé alors que le mot de passe était bon ; échecs répétés d'une même adresse | R16 |
 
     `agent.conf` active aussi la surveillance d'intégrité en temps réel (`syscheck`) sur `/etc/nftables.conf`, `/etc/ssh/sshd_config.d`, `/etc/samba/smb.conf` et `/srv/partages/Comptabilite` sur FS01, sans copier le contenu des fichiers confidentiels (D2) dans les alertes.
 

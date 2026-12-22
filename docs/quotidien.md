@@ -32,6 +32,7 @@
 | **Commercial** *(clients, tarifs)* | Commercial | Direction | RH, Comptabilité, Logistique, IT |
 | **Logistique** *(stocks, livraisons)* | Logistique | Commercial, Direction | RH, Comptabilité, IT |
 | **Informatique** *(doc technique)* | Informatique | — | Tous les autres services |
+| **Factures clients** *(factures émises)* | Comptabilité | Commercial, Direction | RH, Logistique, IT |
 | **Commun** *(notes internes)* | Tous les services | Tous les services | Personne |
 
 - **Claire** (Comptabilité) ouvre ses factures et ses RIB fournisseurs ; elle ne voit pas le dossier RH. Ses accès aux dossiers sensibles sont enregistrés automatiquement.

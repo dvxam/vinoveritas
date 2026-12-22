@@ -3,7 +3,7 @@
 Toutes les commandes du projet (infrastructure, accès SSH, tunnels web, recette, rapport Typst et documentation) sont regroupées dans `mise.toml` et s'exécutent depuis n'importe quel dossier du dépôt.
 
 ```bash
-# Afficher la liste interactive des 41 tâches avec leur description
+# Afficher la liste interactive des 43 tâches avec leur description
 mise tasks
 ```
 
@@ -86,6 +86,8 @@ mise run proof dc                      # Régénérer report/preuves/dc-verify.t
 | `mise run siem:web` | Tunnel vers la console Wazuh (via OVS, flux F25) : `https://localhost:8444` |
 | `mise run backup:web` | Tunnel vers la console Backrest (via ADMIN01, F22 ouverte le temps de la connexion) : `http://localhost:9898` |
 | `mise run nextcloud:web` | Tunnel vers Nextcloud, du côté extérieur de FW01 (flux F30) : `https://localhost:8445` |
+| `mise run nextcloud:agents` | Installe les agents Zabbix et Wazuh sur `PORTAIL01` et `NEXTCLOUD01` |
+| `mise run nextcloud:test-proof` | Parcourt Nextcloud comme un visiteur depuis le WAN de FW01 et enregistre la preuve (`report/preuves/nextcloud-visitor-verify.txt`) |
 | `mise run nextcloud:android` | Donne le tunnel `nextcloud:web` à l'émulateur Android ou à un téléphone en USB |
 
 ---
@@ -94,7 +96,7 @@ mise run proof dc                      # Régénérer report/preuves/dc-verify.t
 
 | Tâche | Description |
 |---|---|
-| `mise run lab:up` | Lance les 11 étapes dans l'ordre (`up host` … `up nextcloud`, plus `supervision:client` et `siem:client`), en s'arrêtant à la première erreur |
+| `mise run lab:up` | Lance les 11 étapes dans l'ordre (`up host` … `up nextcloud`, plus `supervision:client`, `siem:client` et `nextcloud:agents`), en s'arrêtant à la première erreur |
 | `mise run lab:proof` | Régénère les preuves des étapes 1 à 6, 8, 9 et 11 *(celles de `CLIENT01` et `BACKUP01` demandent F21 ou F22 : `mise run up client`, `mise run up backup`)* |
 | `mise run lab:test` | Exécute la recette transverse inter-machines (`infra/tests/recette.yml`) en trois phases (`pre-f21`, `F21` ouverte puis refermée) |
 | `mise run lab:test-proof` | Exécute la recette transverse et enregistre la preuve dans `report/preuves/recette-verify.txt` |

@@ -1,5 +1,6 @@
 # mise run ansible siem leaves CLIENT01 out: it is only reachable while the temporary rule F21
-# is open (mise run siem:client). FW01 sends syslog directly (F26), without an agent.
+# is open (mise run siem:client), and the DMZ only comes at step 11 (mise run
+# nextcloud:agents). FW01 sends syslog directly (F26), without an agent.
 - name: Configure SIEM01
   hosts: siem01
   become: true

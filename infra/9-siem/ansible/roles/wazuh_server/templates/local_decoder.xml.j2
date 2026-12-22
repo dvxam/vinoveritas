@@ -1,6 +1,6 @@
 <!-- {{ ansible_managed }} -->
 <!-- Custom decoders for Vino Veritas (Mission 7): FS01 Samba full_audit, DC01 Samba AD JSON audit,
-     FW01 nftables syslog drops (F26) and local nftables drops inside VLANs. -->
+     NEXTCLOUD01 failed logins, FW01 nftables syslog drops (F26) and local nftables drops inside VLANs. -->
 
 <!-- FS01: Samba vfs_full_audit (prefix = %u|%I|%S, via journald). Child of the stock "smbd" decoder,
      whose program name ^smbd is matched first. -->
@@ -34,4 +34,17 @@
 <decoder name="samba-json-audit">
   <prematch type="pcre2">^\s*\{"timestamp": "[^"]+", "type": "</prematch>
   <plugin_decoder>JSON_Decoder</plugin_decoder>
+</decoder>
+
+<!-- NEXTCLOUD01: failed logins from outside, JSON lines in the journal under the name
+     "acces-externe". Wazuh's own Nextcloud decoder expects an older format, without the address. -->
+<decoder name="acces-externe">
+  <program_name>^acces-externe</program_name>
+</decoder>
+
+<decoder name="acces-externe-login">
+  <parent>acces-externe</parent>
+  <prematch type="pcre2">(?:Login|Two-factor challenge) failed: </prematch>
+  <regex type="pcre2">failed: (.+?) \(Remote IP: ([0-9a-fA-F.:]+)\)</regex>
+  <order>srcuser, srcip</order>
 </decoder>

@@ -82,11 +82,12 @@ constatée par l'audit). Le niveau découle du produit $V times I$ : faible
 
 #carte-risques()
 
-Six risques ressortent en zone *critique* : le ransomware (`R1`), le rebond
+Sept risques ressortent en zone *critique* : le ransomware (`R1`), le rebond
 latéral depuis un poste admin (`R2`), le vol d'identifiants partagés (`R3`),
-le NAS ouvert à tous (`R4`), la perte simultanée des sauvegardes USB (`R6`)
-et les failles non corrigées (`R15`). Voir la
-#link(<tab-matrice-risques>)[matrice détaillée des 15 risques (`R1`–`R15`)]
+le NAS ouvert à tous (`R4`), la perte simultanée des sauvegardes USB (`R6`),
+les failles non corrigées (`R15`) et l'usage d'un compte volé depuis
+l'extérieur (`R16`, ajouté avec l'accès distant des commerciaux). Voir la
+#link(<tab-matrice-risques>)[matrice détaillée des 16 risques (`R1`–`R16`)]
 en #section(<annexe-risques>).
 
 
@@ -96,8 +97,8 @@ en #section(<annexe-risques>).
 *Principe retenu pour la disponibilité : pouvoir reconstruire vite.*
 La configuration est décrite dans des scripts (OpenTofu / Ansible) et les
 données sont restaurées depuis BACKUP01. Le
-#link(<tab-plan-traitement>)[tableau complet des 15 mesures priorisées] est
-en #section(<annexe-risques>) ; il s'organise en trois vagues :
+#link(<tab-plan-traitement>)[tableau complet des 16 mesures] est
+en #section(<annexe-risques>) ; il s'organise en trois vagues, plus un ajout :
 
 - *Vague 1 — Urgences d'audit (#link(<tab-plan-traitement>)[mesures P1 à P5])* : segmentation réseau + retrait des
   droits admin locaux (`R1`, `R2`), mot de passe local unique par machine, sauvegarde isolée en « pull »
@@ -112,6 +113,9 @@ en #section(<annexe-risques>) ; il s'organise en trois vagues :
   LUKS (`R11`), sauvegardes hors site (`R14`), clichés instantanés
   (`R9`), configuration réseau décrite en code (`R10`), et acceptation encadrée du
   risque USB (`R13`).
+- *Ajout — Accès distant (#link(<tab-plan-traitement>)[mesure P16])* : Nextcloud en
+  DMZ avec second facteur pour les commerciaux itinérants (`R16`), numéroté à
+  la suite sans suivre l'ordre de priorité.
 
 *Correspondance avec l'audit :*
 
@@ -135,7 +139,7 @@ en #section(<annexe-risques>) ; il s'organise en trois vagues :
 // ------------------------------------------------------------------
 == Risques résiduels et justification <m1-residuels>
 // ------------------------------------------------------------------
-Dix points résiduels ou hors périmètre sont assumés et compensés
+Onze points résiduels ou hors périmètre sont assumés et compensés
 (#link(<tab-residuels>)[tableau complet des risques résiduels] en
 #section(<annexe-risques>)) :
 
@@ -144,8 +148,9 @@ Dix points résiduels ou hors périmètre sont assumés et compensés
   sinistre physique (`R14`) — compensés par la reconstruction rapide via
   scripts et les sauvegardes hors site.
 - *Réduits mais non éliminés* : phishing/ransomware (`R1`, `R3`), sécurité
-  du dépôt de scripts et des fichiers de secrets hors Git, MFA limitée à l'administration,
+  du dépôt de scripts et des fichiers de secrets hors Git, MFA absente à l'ouverture de session sur les postes,
+  compte volé utilisé de l'extérieur (`R16`, phishing en temps réel),
   exfiltration par un utilisateur légitime en HTTPS (`R7`, compensée par
   alertes SIEM01) et fraude au RIB (`R12`, partiellement organisationnelle).
-- *Hors périmètre* : accès VPN des commerciaux itinérants (phase~2, aucune
-  entrée WAN ouverte).
+- *Hors périmètre* : sécurité des portables emportés hors des locaux et accès
+  réseau complet par VPN. Les commerciaux itinérants passent par Nextcloud.

@@ -1,5 +1,6 @@
 # mise run ansible supervision leaves CLIENT01 out: it is only reachable while the temporary
-# rule F21 is open (mise run supervision:client)
+# rule F21 is open (mise run supervision:client). The DMZ only comes at
+# step 11: mise run nextcloud:agents
 - name: Configure SUPERVISION01
   hosts: supervision01
   become: true

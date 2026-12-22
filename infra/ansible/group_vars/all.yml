@@ -86,7 +86,8 @@ backup_web_password_file: "{{ inventory_dir }}/secrets/backup-web-password"
 nextcloud_portal_fqdn: "cloud.{{ lab_domain }}"
 # Services whose accounts may log in from outside, and the only shares they find there
 nextcloud_services: [Commercial]
-nextcloud_shares: [Commercial, Commun]
+# (read-only from outside, whatever the rights at the office)
+nextcloud_shares: [Commercial, FacturesClients, Commun]
 # Domain account that reads the directory over LDAPS
 nextcloud_ldap_user: svc-nextcloud
 nextcloud_ldap_password_file: "{{ inventory_dir }}/secrets/nextcloud-ldap-password"
@@ -121,6 +122,8 @@ shares:
   - { name: RH, data: "D1, dossiers du personnel, salaires", rw: [RH] }
   - { name: Comptabilite, data: "D2, factures, paie, RIB fournisseurs", rw: [Comptabilite], ro: [Direction] }
   - { name: Informatique, data: "Documentation technique", rw: [Informatique] }
+  # Apart from Comptabilite, which also holds the payroll and the supplier RIBs
+  - { name: FacturesClients, data: "D2, factures émises aux clients", rw: [Comptabilite], ro: [Commercial, Direction] }
   - { name: Commercial, data: "D4, fichier clients, tarifs", rw: [Commercial], ro: [Direction] }
   - { name: Logistique, data: "D5, commandes, stocks, livraisons", rw: [Logistique], ro: [Commercial, Direction] }
   - { name: Commun, data: "D7, documents communs", rw: [Direction, RH, Comptabilite, Informatique, Commercial, Logistique] }
