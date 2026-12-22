@@ -57,7 +57,8 @@ Pour tester l'ouverture de session graphique d'un collaborateur (par exemple `so
 - l'adresse IP et le serveur DNS (`DC01`) reçus du serveur DHCP de `FW01` ;
 - la jonction effective au domaine `vinoveritas.local` ;
 - le refus d'ouverture de session pour les comptes d'administration du domaine ;
-- l'absence de tout compte du domaine dans le groupe `sudo`.
+- l'absence de tout compte du domaine dans le groupe `sudo` ;
+- l'impossibilité pour un collaborateur d'ouvrir le dossier personnel d'un autre utilisateur du poste.
 
 ---
 
@@ -74,9 +75,10 @@ Pour tester l'ouverture de session graphique d'un collaborateur (par exemple `so
       1. installe le bureau Ubuntu Desktop et les outils de jonction (`realmd`, `sssd`) puis redémarre pour afficher l'écran de connexion ;
       2. active les mises à jour automatiques de sécurité (`unattended-upgrades`) ;
       3. synchronise l'heure sur `DC01`, puis joint le poste au domaine (`realm join`) dans l'OU `Postes` avec création automatique du répertoire personnel au premier login ;
-      4. autorise les comptes du domaine tout en **refusant les administrateurs du domaine** (mesure 7) ;
-      5. retire tout compte du domaine du groupe `sudo` — seul le compte d'administration local `ubuntu` reste dans `sudo` (mesure 1) ;
-      6. active le pare-feu local (`ufw`), bloquant tout en entrée sauf SSH depuis la zone `ADMIN`.
+      4. ferme les dossiers personnels aux autres utilisateurs (`HOME_MODE 0700`, dossiers existants compris) : tous les comptes du domaine ont le même groupe principal, et le mode `0750` d'Ubuntu les laisserait se lire entre eux (mesure 5) ;
+      5. autorise les comptes du domaine tout en **refusant les administrateurs du domaine** (mesure 7) ;
+      6. retire tout compte du domaine du groupe `sudo` — seul le compte d'administration local `ubuntu` reste dans `sudo` (mesure 1) ;
+      7. active le pare-feu local (`ufw`), bloquant tout en entrée sauf SSH depuis la zone `ADMIN`.
 
 ??? note "Code source et correspondance dans le rapport"
     - Dossier IaC : `infra/7-client/` (`tofu/client.tf`, `ansible/client.yml`, rôle `client`)

@@ -103,6 +103,31 @@
     fail_msg: "{{ client_sudo_check.stdout }}"
     quiet: true
 
+- name: Read the mode of the future home directories and the ones open to other users
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - grep -E '^HOME_MODE\s+0700$' /etc/login.defs
+    - find /home -mindepth 1 -maxdepth 1 -type d -perm /077
+  register: client_homes
+  changed_when: false
+  failed_when: false
+
+- name: Try to list another user's home directory with a work account
+  ansible.builtin.command: runuser -u camille.petit -- env LC_ALL=C ls /home/{{ client_admin_user }}
+  register: client_home_access
+  changed_when: false
+  failed_when: false
+
+- name: Users cannot open each other's home directory (measure 5)
+  ansible.builtin.assert:
+    that:
+      - client_homes.results[0].rc == 0
+      - client_homes.results[1].rc == 0
+      - client_homes.results[1].stdout == ''
+      - "'Permission denied' in client_home_access.stderr"
+    fail_msg: "{{ client_homes.results | map(attribute='stdout') | join('\n') }} {{ client_home_access.stderr }}"
+    quiet: true
+
 - name: Read the firewall state
   ansible.builtin.command: ufw status verbose
   register: client_ufw_check

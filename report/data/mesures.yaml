@@ -36,6 +36,7 @@
     - Migration du NAS vers FS01 (un partage par service)
     - un groupe AD par service (par exemple `GG_Comptabilite`, membre de `DL_Comptabilite_RW`), seul à recevoir les droits sur le partage de son service
     - matrice des droits
+    - dossiers personnels des postes fermés aux autres utilisateurs
   residuel: Faible
 - id: 6
   risques: [R15]

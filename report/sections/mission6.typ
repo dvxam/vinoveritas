@@ -81,6 +81,13 @@ de manière reproductible par Ansible :
    n'autorise un groupe AD. Compense l'absence de LAPS sous Linux],
   [Mesures 1, 2 (`R1`, `R2`)],
 
+  [Dossiers personnels privés],
+  [`HOME_MODE 0700` dans `/etc/login.defs`, suivi par `pam_mkhomedir`, et
+   dossiers existants corrigés. Les comptes du domaine partagent le même
+   groupe principal (`Domain Users`) : le mode `0750` par défaut d'Ubuntu
+   laisserait chacun lire les fichiers des autres utilisateurs du poste],
+  [Mesure 5 (`R4`)],
+
   [Isolement des comptes `adm-`],
   [SSSD configuré avec `access_provider = simple` et
    `simple_deny_groups = domain admins` : un compte d'administration ne peut
