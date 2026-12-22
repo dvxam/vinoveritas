@@ -85,5 +85,3 @@ légitime, fraude au RIB qui repose en partie sur une procédure humaine.
   [Soutenance avec démonstration pratique],
   [Hors de ce document],
 )
-
-#context if target() != "html" { pagebreak() }

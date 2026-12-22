@@ -98,7 +98,7 @@
   table(
     columns: colonnes,
     align: (x, y) => (if x in centre { center } else { left }) + top,
-    inset: (x: marge, y: 0.42em),
+    inset: (x: marge, y: 0.5em),
     fill: (x, y) => if y == 0 { t.entete-fond } else if calc.even(y) { t.zebre },
     // Trait fin au-dessus de chaque ligne du corps, sauf la première
     stroke: (x, y) => if y >= 2 and t.trait-ligne != none { (top: t.trait-ligne) },
@@ -110,7 +110,11 @@
       ..if t.trait-entete != none { (table.hline(stroke: t.trait-entete),) },
     ),
     ..cellules,
-    ..if t.trait-fort != none { (table.footer(table.hline(stroke: t.trait-fort)),) },
+    ..if t.trait-fort != none { (table.footer(
+      table.hline(stroke: t.trait-fort),
+      // Cellule vide sans marge : sinon une bande grise suit le tableau
+      table.cell(colspan: colonnes.len(), inset: 0pt, fill: none)[],
+    ),) },
   )
 }
 

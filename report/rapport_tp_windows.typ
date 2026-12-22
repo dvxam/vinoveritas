@@ -56,7 +56,6 @@
 // ------------------------------------------------------------------
 #context if target() != "html" {
   outline(depth: 2)
-  pagebreak()
 }
 
 #include "sections/synthese.typ"

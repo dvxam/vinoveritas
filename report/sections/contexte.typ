@@ -120,7 +120,7 @@ fichiers, Windows~11 pour le poste client. Cette maquette les remplace par
 des équivalents libres :
 
 #tableau(
-  (auto, auto, 1fr),
+  (3.2cm, 1fr, 1.3fr),
   ([Prévu par le sujet], [Retenu], [Ce qui change]),
   taille: petit,
 
