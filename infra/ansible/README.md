@@ -15,6 +15,7 @@ flowchart LR
         pwd["ad_passwords"]
         files["file_server"]
         cockpit["cockpit"]
+        proof["callback_plugins/proof.py<br/>sorties des preuves"]
     end
 
     all["Étapes 1 à 8"]
@@ -45,6 +46,7 @@ flowchart LR
 | `ad_passwords` | Tire au hasard les secrets manquants (`Administrator`, Zabbix), sur le Mac |
 | `file_server` | Joint FS01 au domaine, crée les partages et leurs droits |
 | `cockpit` | Installe Cockpit, en écoute sur `127.0.0.1` seulement ; chaque machine choisit ses pages |
+| `callback_plugins/proof.py` | Callback stdout activé par les tâches `<étape>:proof` : enregistre chaque commande exécutée, sa sortie et le verdict des assertions dans `report/preuves/` |
 
 ## Comment Ansible atteint les machines
 

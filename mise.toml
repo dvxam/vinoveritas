@@ -12,6 +12,8 @@ CLOUDSDK_CORE_PROJECT = "vinoveritas-1312"
 CLOUDSDK_COMPUTE_ZONE = "europe-west9-a"
 # SSH options to the host VM through IAP, also read by the Ansible inventory
 LAB_SSH_ARGS = "{{vars.ssh_args}}"
+# Silence cryptography's DSA deprecation warning triggered by ansible-core's ssh_agent import
+PYTHONWARNINGS = "ignore:DSA is deprecated"
 
 # accept-new: IAP already authenticates the instance, and a re-created VM has a new host key
 [vars]
@@ -40,7 +42,7 @@ run = "ansible-playbook host.yml --tags verify"
 [tasks."host:proof"]
 description = "Step 1: run the host checks and save their output as a report proof"
 dir = "infra/1-host/ansible"
-env = { ANSIBLE_NOCOLOR = "1" }
+env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
 run = '''
 proof={{config_root}}/report/preuves/host-verify.txt
 ansible-playbook host.yml --tags verify > "$proof" 2>&1
@@ -81,7 +83,7 @@ run = "ansible-playbook network.yml --tags verify"
 [tasks."network:proof"]
 description = "Step 2: run the network checks and save their output as a report proof"
 dir = "infra/2-network/ansible"
-env = { ANSIBLE_NOCOLOR = "1" }
+env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
 run = '''
 proof={{config_root}}/report/preuves/network-verify.txt
 ansible-playbook network.yml --tags verify > "$proof" 2>&1
@@ -125,7 +127,7 @@ run = "ansible-playbook firewall.yml --tags verify"
 [tasks."firewall:proof"]
 description = "Step 3: run the checks of FW01 and save their output as a report proof"
 dir = "infra/3-firewall/ansible"
-env = { ANSIBLE_NOCOLOR = "1" }
+env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
 run = '''
 proof={{config_root}}/report/preuves/firewall-verify.txt
 ansible-playbook firewall.yml --tags verify > "$proof" 2>&1
@@ -180,7 +182,7 @@ run = "ansible-playbook admin.yml --tags verify"
 [tasks."admin:proof"]
 description = "Step 4: run the ADMIN01 checks and save their output as a report proof"
 dir = "infra/4-admin/ansible"
-env = { ANSIBLE_NOCOLOR = "1" }
+env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
 run = '''
 proof={{config_root}}/report/preuves/admin-verify.txt
 ansible-playbook admin.yml --tags verify > "$proof" 2>&1
@@ -224,7 +226,7 @@ run = "ansible-playbook dc.yml --tags verify"
 [tasks."dc:proof"]
 description = "Step 5: run the checks of DC01 and save their output as a report proof"
 dir = "infra/5-dc/ansible"
-env = { ANSIBLE_NOCOLOR = "1" }
+env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
 run = '''
 proof={{config_root}}/report/preuves/dc-verify.txt
 ansible-playbook dc.yml --tags verify > "$proof" 2>&1
@@ -268,7 +270,7 @@ run = "ansible-playbook files.yml --tags verify"
 [tasks."files:proof"]
 description = "Step 6: run the checks of FS01 and save their output as a report proof"
 dir = "infra/6-files/ansible"
-env = { ANSIBLE_NOCOLOR = "1" }
+env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
 run = '''
 proof={{config_root}}/report/preuves/files-verify.txt
 ansible-playbook files.yml --tags verify > "$proof" 2>&1
@@ -320,7 +322,7 @@ run = "ansible-playbook client.yml --tags verify"
 [tasks."client:proof"]
 description = "Step 7: run the checks of CLIENT01 and save their output as a report proof"
 dir = "infra/7-client/ansible"
-env = { ANSIBLE_NOCOLOR = "1" }
+env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
 run = '''
 proof={{config_root}}/report/preuves/client-verify.txt
 ansible-playbook client.yml --tags verify > "$proof" 2>&1
@@ -382,7 +384,7 @@ run = "ansible-playbook supervision.yml --limit '!client01' --tags verify"
 [tasks."supervision:proof"]
 description = "Step 8: run the monitoring checks and save their output as a report proof"
 dir = "infra/8-supervision/ansible"
-env = { ANSIBLE_NOCOLOR = "1" }
+env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
 run = '''
 proof={{config_root}}/report/preuves/supervision-verify.txt
 ansible-playbook supervision.yml --limit '!client01' --tags verify > "$proof" 2>&1

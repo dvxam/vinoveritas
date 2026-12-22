@@ -200,24 +200,226 @@
 // ------------------------------------------------------------------
 // Preuves tirées du labo : #preuve("host-verify.txt", [Contrôles de l'hôte])
 //
-// Affiche tel quel report/preuves/<fichier>, la sortie d'une commande
-// enregistrée par une tâche mise (`mise run host:proof`…), sinon un cadre
-// « à compléter ». La figure est découpable entre pages (charte.typ).
+// Affiche report/preuves/<fichier>, produit par le callback `proof` via
+// `mise run <étape>:proof`, sinon un cadre « à compléter ».
+//
+// En annexe, on appelle #preuve(fichier, legende) sans filtre : chaque
+// contrôle (`--- [rôle] Titre ---`) apparaît complet et visuellement
+// séparé. Dans le corps des missions, on peut cibler ou raccourcir
+// l'affichage PDF :
+//   sections: ("password policy",)  ne garde que les contrôles cités
+//   filtre: "policy|masquerade"     filtre les lignes de sortie
+//   max-lignes: 20                  tronque avec renvoi vers l'annexe
 // ------------------------------------------------------------------
-#let preuve(fichier, legende) = figure(
-  if fichier in fichiers.preuves {
-    context if target() == "html" {
-      html.elem("div", attrs: (class: "vv-proof", "data-file": fichier),
-        raw(read("preuves/" + fichier), block: true))
+#let _preuve-est-structuree(texte) = texte.contains("\n--- ") or texte.starts-with("--- ")
+
+#let _preuve-decouper(texte) = {
+  // Sépare le fichier en blocs typés : en-tête/résumé ("bandeau") et contrôles ("controle").
+  let lignes = texte.split("\n")
+  let blocs = ()
+  let courant = none
+  let i = 0
+  while i < lignes.len() {
+    let l = lignes.at(i)
+    if l.starts-with("====") {
+      if courant != none { blocs.push(courant); courant = none }
+      let contenu = ()
+      i += 1
+      while i < lignes.len() and not lignes.at(i).starts-with("====") {
+        contenu.push(lignes.at(i))
+        i += 1
+      }
+      blocs.push((type: "bandeau", titre: "", lignes: contenu))
+    } else if l.starts-with("--- ") and l.ends-with(" ---") {
+      if courant != none { blocs.push(courant) }
+      let titre = l.slice(4, l.len() - 4)
+      courant = (type: "controle", titre: titre, lignes: ())
+    } else if courant != none {
+      courant.lignes.push(l)
+    }
+    i += 1
+  }
+  if courant != none { blocs.push(courant) }
+  // Retire les lignes vides de fin de chaque contrôle
+  blocs.map(b => {
+    let ls = b.lignes
+    while ls.len() > 0 and ls.last().trim() == "" { ls = ls.slice(0, ls.len() - 1) }
+    (type: b.type, titre: b.titre, lignes: ls)
+  })
+}
+
+#let _preuve-ligne-structurelle(l) = (
+  l.starts-with("$ ")
+    or l.starts-with("[OK]")
+    or l.starts-with("[FAIL]")
+    or l.starts-with("[UNREACHABLE]")
+    or l.starts-with("[systemd]")
+    or l.starts-with("[stat]")
+    or l.starts-with("[http]")
+    or l.starts-with("[file]")
+    or l.starts-with("# (")
+    or (l.starts-with("[") and l.ends-with("]"))
+)
+
+#let _preuve-filtrer-lignes(lignes, filtre: none, max-lignes: none) = {
+  let out = lignes
+  if filtre != none {
+    let rx = if type(filtre) == regex { filtre } else { regex(filtre) }
+    let gardees = ()
+    let masquees = 0
+    for l in out {
+      if _preuve-ligne-structurelle(l) or l.trim() == "" or l.contains(rx) {
+        gardees.push(l)
+      } else {
+        masquees += 1
+      }
+    }
+    if masquees > 0 {
+      gardees.push("# (" + str(masquees) + " lignes masquées par filtre — voir l'annexe)")
+    }
+    out = gardees
+  }
+  if max-lignes != none and out.len() > max-lignes {
+    // Conserve les verdicts [OK]/[FAIL] en fin de bloc
+    let verdicts = ()
+    let corps = out
+    while corps.len() > 0 and (corps.last().starts-with("[OK]") or corps.last().starts-with("[FAIL]") or corps.last().starts-with("[UNREACHABLE]")) {
+      verdicts.insert(0, corps.last())
+      corps = corps.slice(0, corps.len() - 1)
+    }
+    let quota = calc.max(1, max-lignes - verdicts.len())
+    if corps.len() > quota {
+      let reste = corps.len() - quota
+      out = corps.slice(0, quota) + ("... (+" + str(reste) + " lignes — voir la sortie complète en annexe)",) + verdicts
+    }
+  }
+  out
+}
+
+#let _preuve-preparer-blocs(texte, sections: none, filtre: none, max-lignes: none) = {
+  let blocs = _preuve-decouper(texte)
+  let cibles = if sections == none {
+    none
+  } else if type(sections) == str {
+    (lower(sections),)
+  } else {
+    sections.map(s => lower(s))
+  }
+  let res = ()
+  for b in blocs {
+    if b.type == "bandeau" {
+      if cibles == none { res.push(b) }
     } else {
-      block(
-        width: 100%, inset: 6pt, stroke: 0.4pt + charte.gris, breakable: true,
-        {
-          show raw.where(block: true): set text(size: 7pt)
-          show raw.where(block: true): block.with(width: 100%, inset: 0pt, stroke: none)
-          align(left, raw(read("preuves/" + fichier), block: true))
-        },
+      let ok = cibles == none or cibles.any(c => lower(b.titre).contains(c))
+      if ok {
+        res.push((
+          type: "controle",
+          titre: b.titre,
+          lignes: _preuve-filtrer-lignes(b.lignes, filtre: filtre, max-lignes: max-lignes),
+        ))
+      }
+    }
+  }
+  res
+}
+
+#let _preuve-blocs-en-texte(blocs) = {
+  let parties = ()
+  let sep = "========================================================================"
+  for b in blocs {
+    if b.type == "bandeau" {
+      parties.push(sep + "\n" + b.lignes.join("\n") + "\n" + sep)
+    } else {
+      parties.push("--- " + b.titre + " ---\n" + b.lignes.join("\n"))
+    }
+  }
+  parties.join("\n\n")
+}
+
+#let _preuve-rendu-pdf(blocs) = block(
+  width: 100%,
+  breakable: true,
+  {
+    show raw.where(block: true): set text(size: 7pt)
+    show raw.where(block: true): block.with(width: 100%, inset: 0pt, stroke: none)
+    for (idx, b) in blocs.enumerate() {
+      if idx > 0 { v(4pt) }
+      if b.type == "bandeau" {
+        block(
+          width: 100%,
+          inset: (x: 7pt, y: 4pt),
+          fill: rgb("#EEF2F7"),
+          stroke: (left: 2pt + charte.marine, rest: 0.4pt + charte.gris),
+          align(left, raw(b.lignes.join("\n"), block: true)),
+        )
+      } else {
+        block(
+          width: 100%,
+          breakable: true,
+          stroke: 0.4pt + rgb("#C5CED8"),
+          radius: 2pt,
+          {
+            block(
+              width: 100%,
+              sticky: true,
+              inset: (x: 7pt, y: 3pt),
+              fill: rgb("#F3F5F8"),
+              stroke: (bottom: 0.4pt + rgb("#C5CED8")),
+              align(left, text(size: 7.5pt, weight: "bold", fill: charte.marine, b.titre)),
+            )
+            block(
+              width: 100%,
+              inset: (x: 7pt, y: 4pt),
+              align(left, raw(b.lignes.join("\n"), block: true)),
+            )
+          },
+        )
+      }
+    }
+  },
+)
+
+#let preuve(
+  fichier,
+  legende,
+  sections: none,
+  filtre: none,
+  max-lignes: none,
+) = figure(
+  if fichier in fichiers.preuves {
+    let brut = read("preuves/" + fichier).trim()
+    let est-extrait = sections != none or filtre != none or max-lignes != none
+    if _preuve-est-structuree(brut) {
+      let blocs = _preuve-preparer-blocs(
+        brut, sections: sections, filtre: filtre, max-lignes: max-lignes,
       )
+      context if target() == "html" {
+        let attrs = (class: "vv-proof", "data-file": fichier)
+        if est-extrait { attrs.insert("data-excerpt", "true") }
+        html.elem("div", attrs: attrs, raw(_preuve-blocs-en-texte(blocs), block: true))
+      } else {
+        _preuve-rendu-pdf(blocs)
+      }
+    } else {
+      let texte = if max-lignes != none or filtre != none {
+        _preuve-filtrer-lignes(brut.split("\n"), filtre: filtre, max-lignes: max-lignes).join("\n")
+      } else {
+        brut
+      }
+      context if target() == "html" {
+        let attrs = (class: "vv-proof", "data-file": fichier)
+        if est-extrait { attrs.insert("data-excerpt", "true") }
+        html.elem("div", attrs: attrs, raw(texte, block: true))
+      } else {
+        block(
+          width: 100%, inset: 6pt, stroke: 0.4pt + charte.gris, breakable: true,
+          {
+            show raw.where(block: true): set text(size: 7pt)
+            show raw.where(block: true): block.with(width: 100%, inset: 0pt, stroke: none)
+            align(left, raw(texte, block: true))
+          },
+        )
+      }
     }
   } else {
     manquant("preuves/" + fichier)[preuve : #legende]
