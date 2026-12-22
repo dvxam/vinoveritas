@@ -1,3 +1,19 @@
+# Without them, the console shows an error on every page and cannot be translated
+- name: Choose the locales of the console
+  ansible.builtin.lineinfile:
+    path: /etc/locale.gen
+    regexp: '^#?\s*{{ item | regex_escape }} UTF-8'
+    line: "{{ item }} UTF-8"
+  loop: [en_US.UTF-8, fr_FR.UTF-8]
+  register: zabbix_server_locales
+  notify: Restart apache
+
+- name: Build the locales
+  ansible.builtin.command: locale-gen
+  when: zabbix_server_locales is changed
+  changed_when: true
+  notify: Restart apache
+
 - name: Create the certificate of the console (self-signed)
   ansible.builtin.command:
     argv:

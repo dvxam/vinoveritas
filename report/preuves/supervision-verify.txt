@@ -1,0 +1,199 @@
+/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+
+PLAY [Configure SUPERVISION01] *************************************************
+
+PLAY [Install the agents] ******************************************************
+
+PLAY [Check the agents] ********************************************************
+
+TASK [Check the agent] *********************************************************
+included: zabbix_agent for fw01, ovs, admin01, dc01, fs01, supervision01
+
+TASK [zabbix_agent : Read the state of the agent] ******************************
+ok: [fs01]
+ok: [ovs]
+ok: [admin01]
+ok: [dc01]
+ok: [fw01]
+ok: [supervision01]
+
+TASK [zabbix_agent : The agent is running] *************************************
+ok: [fw01]
+ok: [ovs]
+ok: [admin01]
+ok: [dc01]
+ok: [fs01]
+ok: [supervision01]
+
+TASK [zabbix_agent : Read the listening ports] *********************************
+ok: [dc01]
+ok: [admin01]
+ok: [ovs]
+ok: [fw01]
+ok: [fs01]
+ok: [supervision01]
+
+TASK [zabbix_agent : The agent listens on no port] *****************************
+ok: [fw01]
+ok: [ovs]
+ok: [admin01]
+ok: [dc01]
+ok: [fs01]
+ok: [supervision01]
+
+TASK [zabbix_agent : Read the permissions of the pre-shared key] ***************
+ok: [fw01]
+ok: [admin01]
+ok: [fs01]
+ok: [ovs]
+ok: [dc01]
+ok: [supervision01]
+
+TASK [zabbix_agent : Only root and the agent read the pre-shared key] **********
+ok: [fw01]
+ok: [ovs]
+ok: [admin01]
+ok: [dc01]
+ok: [fs01]
+ok: [supervision01]
+
+PLAY [Check SUPERVISION01] *****************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [supervision01]
+
+TASK [Check the base of SUPERVISION01] *****************************************
+included: debian_base for supervision01
+
+TASK [debian_base : Read the APT sources] **************************************
+ok: [supervision01]
+
+TASK [debian_base : APT sources use HTTPS only] ********************************
+ok: [supervision01]
+
+TASK [debian_base : Read the automatic update settings] ************************
+ok: [supervision01]
+
+TASK [debian_base : Security updates are installed automatically] **************
+ok: [supervision01]
+
+TASK [debian_base : Read the effective SSH server configuration] ***************
+ok: [supervision01]
+
+TASK [debian_base : SSH accepts keys only, never root] *************************
+ok: [supervision01]
+
+TASK [debian_base : Read the loaded firewall rules] ****************************
+ok: [supervision01]
+
+TASK [debian_base : Input is dropped by default and SSH only comes from ADMIN] ***
+ok: [supervision01]
+
+TASK [debian_base : Every rule of the host is loaded] **************************
+ok: [supervision01] => (item=F28 Zabbix agents)
+ok: [supervision01] => (item=F29 Zabbix console)
+
+TASK [Check the Zabbix server] *************************************************
+included: zabbix_server for supervision01
+
+TASK [zabbix_server : Read the state of the services] **************************
+ok: [supervision01] => (item=zabbix-server)
+ok: [supervision01] => (item=postgresql)
+ok: [supervision01] => (item=apache2)
+ok: [supervision01] => (item=chrony)
+
+TASK [zabbix_server : The services are running] ********************************
+ok: [supervision01] => (item=zabbix-server)
+ok: [supervision01] => (item=postgresql)
+ok: [supervision01] => (item=apache2)
+ok: [supervision01] => (item=chrony)
+
+TASK [zabbix_server : Read the listening ports] ********************************
+ok: [supervision01]
+
+TASK [zabbix_server : The console is on HTTPS only, and the database is local] ***
+ok: [supervision01]
+
+TASK [zabbix_server : Read the locales] ****************************************
+ok: [supervision01]
+
+TASK [zabbix_server : The console has its locales] *****************************
+ok: [supervision01]
+
+TASK [zabbix_server : Try the default password of Admin] ***********************
+included: /Users/dvxam/Code/iris/vinoveritas/infra/8-supervision/ansible/roles/zabbix_server/tasks/api.yml for supervision01
+
+TASK [zabbix_server : Call user.login] *****************************************
+ok: [supervision01]
+
+TASK [zabbix_server : The default password of Admin is refused] ****************
+ok: [supervision01]
+
+TASK [zabbix_server : Read the password of Admin] ******************************
+ok: [supervision01]
+
+TASK [zabbix_server : Log in] **************************************************
+included: /Users/dvxam/Code/iris/vinoveritas/infra/8-supervision/ansible/roles/zabbix_server/tasks/login.yml for supervision01
+
+TASK [zabbix_server : Log in to the API] ***************************************
+included: /Users/dvxam/Code/iris/vinoveritas/infra/8-supervision/ansible/roles/zabbix_server/tasks/api.yml for supervision01
+
+TASK [zabbix_server : Call user.login] *****************************************
+ok: [supervision01]
+
+TASK [zabbix_server : Keep the session] ****************************************
+ok: [supervision01]
+
+TASK [zabbix_server : Wait for the agents to report] ***************************
+ok: [supervision01]
+
+TASK [zabbix_server : Each machine is declared, encrypted, and its agent reports] ***
+ok: [supervision01] => (item=FW01)
+ok: [supervision01] => (item=OVS)
+ok: [supervision01] => (item=ADMIN01)
+ok: [supervision01] => (item=DC01)
+ok: [supervision01] => (item=FS01)
+ok: [supervision01] => (item=CLIENT01)
+ok: [supervision01] => (item=SUPERVISION01)
+
+TASK [zabbix_server : Read the service checks] *********************************
+included: /Users/dvxam/Code/iris/vinoveritas/infra/8-supervision/ansible/roles/zabbix_server/tasks/api.yml for supervision01
+
+TASK [zabbix_server : Call item.get] *******************************************
+ok: [supervision01]
+
+TASK [zabbix_server : No service check is in error] ****************************
+ok: [supervision01] => (item=FW01 service.active[nftables] = 1)
+ok: [supervision01] => (item=FW01 service.active[kea-dhcp4-server] = 1)
+ok: [supervision01] => (item=FW01 service.active[unbound] = 1)
+ok: [supervision01] => (item=FW01 service.active[chrony] = 1)
+ok: [supervision01] => (item=FW01 service.active[rsyslog] = 1)
+ok: [supervision01] => (item=OVS service.active[ovsdb-server] = 1)
+ok: [supervision01] => (item=OVS service.active[ovs-vswitchd] = 1)
+ok: [supervision01] => (item=ADMIN01 service.active[ssh] = 1)
+ok: [supervision01] => (item=DC01 service.active[samba-ad-dc] = 1)
+ok: [supervision01] => (item=DC01 service.active[chrony] = 1)
+ok: [supervision01] => (item=DC01 net.tcp.port[,53] = 1)
+ok: [supervision01] => (item=DC01 net.tcp.port[,88] = 1)
+ok: [supervision01] => (item=DC01 net.tcp.port[,389] = 1)
+ok: [supervision01] => (item=DC01 net.tcp.port[,445] = 1)
+ok: [supervision01] => (item=FS01 service.active[smbd] = 1)
+ok: [supervision01] => (item=FS01 service.active[winbind] = 1)
+ok: [supervision01] => (item=FS01 service.active[chrony] = 1)
+ok: [supervision01] => (item=FS01 net.tcp.port[,445] = 1)
+ok: [supervision01] => (item=CLIENT01 service.active[sssd] = 1)
+ok: [supervision01] => (item=CLIENT01 service.active[ufw] = 1)
+ok: [supervision01] => (item=CLIENT01 service.active[chrony] = 1)
+ok: [supervision01] => (item=SUPERVISION01 service.active[zabbix-server] = 1)
+ok: [supervision01] => (item=SUPERVISION01 service.active[postgresql] = 1)
+ok: [supervision01] => (item=SUPERVISION01 service.active[apache2] = 1)
+
+PLAY RECAP *********************************************************************
+admin01                    : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+dc01                       : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+fs01                       : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+fw01                       : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+ovs                        : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+supervision01              : ok=38   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

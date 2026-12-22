@@ -29,6 +29,19 @@
     fail_msg: "{{ zabbix_server_ports.stdout }}"
     quiet: true
 
+- name: Read the locales
+  ansible.builtin.command: locale -a
+  register: zabbix_server_locale_list
+  changed_when: false
+
+- name: The console has its locales
+  ansible.builtin.assert:
+    that:
+      - "'en_US.utf8' in zabbix_server_locale_list.stdout_lines"
+      - "'fr_FR.utf8' in zabbix_server_locale_list.stdout_lines"
+    fail_msg: "{{ zabbix_server_locale_list.stdout }}"
+    quiet: true
+
 - name: Try the default password of Admin
   ansible.builtin.include_tasks: api.yml
   vars:

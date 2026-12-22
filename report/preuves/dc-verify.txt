@@ -72,6 +72,7 @@ ok: [dc01] => (item=fw01)
 ok: [dc01] => (item=ovs)
 ok: [dc01] => (item=admin01)
 ok: [dc01] => (item=siem01)
+ok: [dc01] => (item=supervision01)
 ok: [dc01] => (item=backup01)
 
 TASK [samba_dc : Each machine outside the domain has its address in its zone] ***
@@ -79,6 +80,7 @@ ok: [dc01] => (item=fw01)
 ok: [dc01] => (item=ovs)
 ok: [dc01] => (item=admin01)
 ok: [dc01] => (item=siem01)
+ok: [dc01] => (item=supervision01)
 ok: [dc01] => (item=backup01)
 
 TASK [samba_dc : Read the password policy] *************************************
