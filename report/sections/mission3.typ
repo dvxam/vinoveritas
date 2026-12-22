@@ -164,8 +164,8 @@ Points particuliers de la mise en œuvre (détail dans la matrice
 - *ADMIN* : F14 (ADMIN01 → OVS) reste dans le VLAN~10 sans traverser FW01.
   Il n'y a pas de règle « anti-lockout » : F13 est la seule porte, et
   Ansible passe par elle.
-- *SAUVEGARDE* : les règles F15, F17, F19 et F24 sont en place, mais non
-  testées tant que BACKUP01 n'est pas déployé.
+- *SAUVEGARDE* : les règles F15, F17 et F19 sont testées depuis BACKUP01
+  (`T17`, `T18`) ; F24 attend l'agent Wazuh de BACKUP01.
 
 === Contrôle de la configuration
 
@@ -228,11 +228,11 @@ depuis les machines Linux de chaque zone.
 
 Voir le #link(<annexe-tests-m3>)[tableau détaillé des tests de flux (`T1`–`T24`)]
 en #section(<annexe-tests-m3>) ainsi que le cahier de recette global
-(#section(<m8-recette>)). Les 20~tests portant sur les machines déployées
-(FW01, OVS, ADMIN01, DC01, FS01, CLIENT01) sont exécutés et enregistrés par
+(#section(<m8-recette>)). Les tests portant sur les machines déployées
+(FW01, OVS, ADMIN01, DC01, FS01, CLIENT01, et refus vers BACKUP01) sont exécutés et enregistrés par
 `mise run lab:test-proof` (#ref(<preuve-recette>), #section(<annexe-preuves>)) ;
-seuls les quatre tests liés à BACKUP01 (`T8`, `T12`, `T17`, `T18`) restent en
-attente du déploiement de BACKUP01. Les tests SIEM01 (F23 à F26) sont réalisés en
+`T17` et `T18`, lancés depuis BACKUP01, sont enregistrés avec ses propres
+contrôles (#ref(<preuve-backup>)). Les tests SIEM01 (F23 à F26) sont réalisés en
 mission~7.
 
 #capture("m3-16-tests-admin01.png", [Tests depuis ADMIN01 : flux F13/T14 et

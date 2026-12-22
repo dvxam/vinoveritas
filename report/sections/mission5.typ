@@ -299,8 +299,7 @@ sauvegarde complète.
   pas sauvegardé. Les sauvegardes existantes restent lisibles sans le
   domaine.
 
-#todo[déploiement de BACKUP01 sur le labo et preuves (T9, T10), copie hors
-site (mesure~14), alerte en cas d'échec (agents Zabbix et Wazuh)]
+#todo[copie hors site (mesure~14), alerte en cas d'échec (agents Zabbix et Wazuh)]
 
 === Clichés instantanés et quotas
 

@@ -2,7 +2,7 @@
 PROOF : Check CLIENT01
 Source: client.yml (--tags verify)
 Target: client01
-Date  : 2026-12-22 18:17:02 UTC
+Date  : 2026-12-22 20:00:29 UTC
 ========================================================================
 
 --- [client] Read the IPv4 addresses and the DNS servers ---
@@ -23,13 +23,13 @@ active
 $ chronyc -n sources
 MS Name/IP address         Stratum Poll Reach LastRx Last sample               
 ===============================================================================
-^- 10.50.20.10                   4   6    17    17   +101ms[ +101ms] +/- 6607us
+^- 10.50.20.10                   4   7   377     4  -1111ms[-1111ms] +/- 5517us
 ^? 185.125.190.122               0   6     0     -     +0ns[   +0ns] +/-    0ns
 ^? 185.125.190.123               0   6     0     -     +0ns[   +0ns] +/-    0ns
 ^? 91.189.91.112                 0   6     0     -     +0ns[   +0ns] +/-    0ns
 ^? 91.189.91.113                 0   6     0     -     +0ns[   +0ns] +/-    0ns
-^? 91.189.91.111                 0   6     0     -     +0ns[   +0ns] +/-    0ns
 ^? 185.125.190.121               0   6     0     -     +0ns[   +0ns] +/-    0ns
+^? 91.189.91.111                 0   6     0     -     +0ns[   +0ns] +/-    0ns
 [OK] The time comes from DC01 (F6)
 
 --- [client] Read the joined domains ---
@@ -130,6 +130,17 @@ sudo:x:27:ubuntu
 %sudo	ALL=(ALL:ALL) ALL
 [OK] Only the local administration account is administrator (measure 1)
 
+--- [client] Read the mode of the future home directories and the ones open to other users ---
+$ grep -E '^HOME_MODE\s+0700$' /etc/login.defs
+HOME_MODE	0700
+$ find /home -mindepth 1 -maxdepth 1 -type d -perm /077
+(no output)
+
+--- [client] Try to list another user's home directory with a work account ---
+$ runuser -u camille.petit -- env LC_ALL=C ls /home/ubuntu   # rc=2
+ls: cannot open directory '/home/ubuntu': Permission denied
+[OK] Users cannot open each other's home directory (measure 5)
+
 --- [client] Read the firewall state ---
 $ ufw status verbose
 Status: active
@@ -153,5 +164,5 @@ APT::Periodic::Unattended-Upgrade "1";
 
 ========================================================================
 SUMMARY
-  client01         PASS  (10 checks, 9 assertions, 0 failed)
+  client01         PASS  (12 checks, 10 assertions, 0 failed)
 ========================================================================
