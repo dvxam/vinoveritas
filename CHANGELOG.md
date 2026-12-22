@@ -1,3 +1,9 @@
+## [1.16.2](https://github.com/dvxam/vinoveritas/compare/v1.16.1...v1.16.2) (2026-12-22)
+
+### Bug Fixes
+
+* **siem:** repair the Wazuh deployment and its detection rules ([#37](https://github.com/dvxam/vinoveritas/issues/37)) ([fc736e4](https://github.com/dvxam/vinoveritas/commit/fc736e445c460a4cd286ecfa55405e3ea33409e4))
+
 ## [1.16.1](https://github.com/dvxam/vinoveritas/compare/v1.16.0...v1.16.1) (2026-12-22)
 
 ### Bug Fixes
