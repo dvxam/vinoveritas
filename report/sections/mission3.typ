@@ -50,6 +50,8 @@ segments isolés. Le réseau `default` de libvirt reste inactif.
 
 #capture("m3-01-libvirt-reseaux.png", [Réseaux libvirt dans Cockpit : `nat`
   en NAT, segments isolés])
+#capture("m3-02-machines.png", [Les neuf VM du labo allumées, avec leur VLAN et
+  leur adresse])
 
 
 // ------------------------------------------------------------------
@@ -73,7 +75,8 @@ segments isolés. Le réseau `default` de libvirt reste inactif.
   pool de disques et les réseaux de l'hôte])
 #capture("m3-03-libvirt-ovs-cartes.png", [Disques et cartes réseau d'OVS : 0,45 Gio
   écrits sur 8 Gio (l'image Debian sert de base), une carte par segment, MAC fixes])
-#capture("m3-04-ovs-vsctl-show.png", [Configuration d'OVS])
+#capture("m3-04-ovs-br0.png", [Pont `br0` d'OVS : un port par machine dans son
+  VLAN, trunk vers FW01, tous les ports conformes au dépôt])
 
 
 // ------------------------------------------------------------------
