@@ -37,6 +37,17 @@
 	full_audit:failure = connect openat
 	full_audit:facility = local5
 	full_audit:priority = notice
+
+# Every share, read-only, for BACKUP01 (F15). root reads them all without adding the backup
+# account to their ACLs.
+[{{ backup_smb_share }}]
+	comment = Sauvegarde par BACKUP01
+	path = {{ file_server_root }}
+	browseable = no
+	read only = yes
+	valid users = {{ backup_smb_user }}
+	force user = root
+	hosts allow = {{ ips.backup01 }}
 {% for share in shares %}
 
 [{{ share.name }}]

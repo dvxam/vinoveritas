@@ -71,6 +71,17 @@
   loop_control:
     label: "{{ item.name }}"
 
+- name: The backup share is read-only, for the backup account from BACKUP01 only (F15)
+  ansible.builtin.assert:
+    that:
+      - "'read only = No' not in backup_section"
+      - "('valid users = ' ~ backup_smb_user) in backup_section"
+      - "('hosts allow = ' ~ ips.backup01) in backup_section"
+    fail_msg: "{{ backup_section }}"
+    quiet: true
+  vars:
+    backup_section: "{{ file_server_testparm.stdout | regex_search('\\[' ~ (backup_smb_share | regex_escape) ~ '\\][^\\[]*') | default('', true) }}"
+
 - name: Read the ACL of each share
   ansible.builtin.command:
     argv: [getfacl, --omit-header, --absolute-names, "{{ file_server_root }}/{{ item.name }}"]

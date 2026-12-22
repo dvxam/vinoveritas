@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+# One snapshot per source, mounted read-only over encrypted SMB 3, then retention and check.
+set -uo pipefail
+
+restic=/usr/local/sbin/restic-repo
+sources={{ restic_backup_sources_dir }}
+
+unmount() {
+  if mountpoint -q "$1"; then umount "$1"; fi
+}
+
+backup() {
+  local name=$1 ip=$2 dir=$sources/$1 status=0
+  mkdir -p "$dir" && unmount "$dir" || return 1
+  mount -t cifs "//$ip/{{ backup_smb_share }}" "$dir" \
+    -o ro,vers=3.1.1,seal,sec=ntlmssp,credentials=/etc/restic/smb-credentials,nodev,nosuid,noexec || return 1
+
+  # An empty source is a fault (volume not mounted), not a state worth keeping
+  if [ -z "$(ls -A "$dir")" ]; then
+    echo "$name: empty source" >&2
+    status=1
+  else
+    "$restic" backup --host "$name" --exclude "$dir/lost+found" --exclude "$dir/restore-test" "$dir" || status=1
+  fi
+  unmount "$dir" || status=1
+  return "$status"
+}
+
+# One source that fails must not prevent the backup of the other. FS01 needs DC01 to check the
+# account, though: with DC01 down, both fail.
+failed=0
+{% for source in restic_backup_sources %}
+backup {{ source.name }} {{ source.ip }} || { echo "{{ source.name }}: backup failed" >&2; failed=1; }
+{% endfor %}
+
+# Old snapshots are only removed after a complete backup
+if [ "$failed" -eq 0 ]; then
+  "$restic" forget --group-by host --prune \
+    --keep-daily {{ restic_backup_keep.daily }} --keep-weekly {{ restic_backup_keep.weekly }} --keep-monthly {{ restic_backup_keep.monthly }} || failed=1
+fi
+"$restic" check --read-data-subset={{ restic_backup_check_subset }} || failed=1
+
+exit "$failed"

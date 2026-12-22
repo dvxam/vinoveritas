@@ -129,6 +129,7 @@ La page *Droits des partages* est en lecture seule : elle interroge directement 
     - **Accès Ansible et tunnel** : via `infra/ssh_config` (flux **F11** déjà ouvert depuis la zone `ADMIN`).
     - **`data_encryption`** : volume LUKS2 (AES-XTS, clé de 512 bits) sur `vdb`, jeton TPM lié au PCR 0 (firmware de la VM), et `RequiresMountsFor=/srv/partages` sur `smbd`.
     - **Partages et ACL** : un partage par entrée de `shares` (`infra/ansible/group_vars/all.yml`) dans `/srv/partages` (racine réservée aux administrateurs), limité aux groupes `DL_<partage>_RW` et `DL_<partage>_RO`, avec ACL POSIX et ACL par défaut héritées, plus masquage des partages inaccessibles (*access-based share enumeration*).
+    - **Partage `Sauvegarde$`** : caché, en lecture seule, réservé au compte `svc-backup` depuis `BACKUP01` ([étape 10](etape-10-backup.md)).
     - **Chiffrement et audit** : chiffrement SMB 3 obligatoire, SMB 1 désactivé ; module `full_audit` de Samba journalisant les opérations sur les partages sensibles vers syslog (pour collecte par `SIEM01`, mission 7).
     - **Cockpit** : `cockpit` provient de Debian stable (mises à jour automatiques de sécurité) ; `cockpit-files` provient des backports Debian (non couvert par les mises à jour automatiques). La page `share_rights` inspecte la racine de chaque partage (d'éventuelles ACL manuelles posées sur un sous-dossier n'y apparaissent pas).
     - **Points encore ouverts** : clichés et quotas (traités dans la [Mission 5 du rapport](../rapport/mission-5.md)).

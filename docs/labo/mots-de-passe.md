@@ -30,8 +30,7 @@ mise run passwords
 | `SUPERVISION01` | `debian` | Aucun (verrouillé) ; console Zabbix : `Admin` | `mise run ssh supervision01` |
 | `SIEM01` | `debian` | Aucun (verrouillé) ; console Wazuh : `admin` | `mise run ssh siem01` |
 | `CLIENT01` | `ubuntu` | Aucun ; session graphique : comptes du domaine | `mise run ssh client01` *(F21 ouverte)* |
-
-`BACKUP01` n'est pas encore déployé.
+| `BACKUP01` | `debian` | Aucun (verrouillé) | `mise run ssh backup01` *(F22 ouverte)* |
 
 ---
 
@@ -42,6 +41,7 @@ mise run passwords
 | Collaborateur | `sophie.morel` | Initial : `Sophie.Morel-2026` |
 | Administrateur IT | `adm-lea.girard` | Initial : `Adm-Lea.Girard-2026` |
 | Administrateur du domaine | `Administrator` | Aléatoire, dans `infra/ansible/secrets/ad-administrator-password` |
+| Compte de service des sauvegardes | `svc-backup` | Aléatoire, dans `infra/ansible/secrets/backup-smb-password` (utilisé par `BACKUP01` seul) |
 
 **Règle des mots de passe initiaux** : le login avec une majuscule à chaque mot, suivi de `-2026` (`ad_initial_password_suffix`). La liste des comptes est dans `ad_users` (`infra/ansible/group_vars/all.yml`).
 
@@ -141,4 +141,4 @@ mise run ssh fs01 sudo passwd debian
     SSH refuse de toute façon la connexion par mot de passe sur toutes les VM Debian.
 
 ??? info "Sauvegarder le dossier `infra/ansible/secrets/`"
-    `infra/ansible/secrets/` n'existe que sur le poste qui exécute Ansible (ignoré par Git). Conserver une sauvegarde de `ad-administrator-password`, de `fs01-luks-recovery-key` (clé de secours du volume chiffré de `FS01`) et des fichiers `zabbix-*` et `wazuh-*` dans un gestionnaire de mots de passe ; ne jamais les committer ni les partager dans une capture d'écran.
+    `infra/ansible/secrets/` n'existe que sur le poste qui exécute Ansible (ignoré par Git). Conserver une sauvegarde de `ad-administrator-password`, de `fs01-luks-recovery-key` (clé de secours du volume chiffré de `FS01`), de `backup-restic-password` (sans elle, les sauvegardes sont illisibles si `BACKUP01` est perdu) et des fichiers `zabbix-*` et `wazuh-*` dans un gestionnaire de mots de passe ; ne jamais les committer ni les partager dans une capture d'écran.

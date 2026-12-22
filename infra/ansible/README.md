@@ -8,11 +8,11 @@ Contient ce que plusieurs étapes partagent : inventaire, variables du labo, rô
 
 | Emplacement | Rôle |
 |---|---|
-| `inventory.yml` | Inventaire unique des machines (étapes 1 à 9), connecté via [`infra/ssh_config`](../ssh_config) |
+| `inventory.yml` | Inventaire unique des machines (étapes 1 à 10), connecté via [`infra/ssh_config`](../ssh_config) |
 | `group_vars/all.yml` | Adressage (`zones`, `ips`), comptes (`ad_users`), matrice (`shares`), chemins de secrets |
 | `roles/debian_base/` | Mises à jour automatiques de sécurité, SSH par clé, pare-feu local |
 | `roles/samba_dc/`, `ad_directory/` | Provisionnement Samba AD, DNS, NTP, audit JSON, OU, comptes et groupes AGDLP |
-| `roles/ad_passwords/` | Génère localement les secrets aléatoires manquants (`Administrator`, volume de `FS01`, Zabbix, Wazuh) |
+| `roles/ad_passwords/` | Génère localement les secrets aléatoires manquants (`Administrator`, volume de `FS01`, Zabbix, Wazuh, sauvegardes) |
 | `roles/file_server/` | Jonction au domaine, partages Samba, ACL POSIX, chiffrement SMB 3, audit |
 | `roles/cockpit/` | Installe Cockpit en écoute locale uniquement (`127.0.0.1:9090`, partagé entre hôte et `FS01`) |
 | `callback_plugins/proof.py` | Callback activé par `mise run proof <step>` pour enregistrer `report/preuves/<step>-verify.txt` |

@@ -3,7 +3,7 @@
 Toutes les commandes du projet (infrastructure, accès SSH, tunnels web, recette, rapport Typst et documentation) sont regroupées dans `mise.toml` et s'exécutent depuis n'importe quel dossier du dépôt.
 
 ```bash
-# Afficher la liste interactive des 35 tâches avec leur description
+# Afficher la liste interactive des 37 tâches avec leur description
 mise tasks
 ```
 
@@ -15,7 +15,7 @@ mise tasks
 |---|---|
 | Installer tous les outils du projet | `mise install` |
 | Démarrer / arrêter la VM hôte GCP | `mise run start` / `mise run stop` |
-| Déployer tout le labo dans l'ordre (étapes 1 à 9) | `mise run lab:up` |
+| Déployer tout le labo dans l'ordre (étapes 1 à 10) | `mise run lab:up` |
 | Déployer une seule étape (ex. pare-feu) | `mise run up firewall` |
 | Se connecter en SSH à une machine (ex. DC01) | `mise run ssh dc01` |
 | Ouvrir les consoles web (Cockpit / FS01 / Zabbix / Wazuh) | `mise run cockpit` · `mise run files:web` · `mise run supervision:web` · `mise run siem:web` |
@@ -36,7 +36,7 @@ Huit tâches génériques pilotent n'importe quelle étape via le script `infra/
 | `mise run ansible <step> [args...]` | Ansible : configure la machine (`supervision` et `siem` excluent automatiquement `client01`) |
 | `mise run verify <step> [args...]` | Ansible : exécute les contrôles en lecture seule (`--tags verify`) |
 | `mise run proof <step>` | Ansible : lance les contrôles et enregistre `report/preuves/<step>-verify.txt` |
-| `mise run up <step>` | Enchaîne `apply`, `ansible` et `proof` (pour `client`, ouvre puis referme F21 automatiquement) |
+| `mise run up <step>` | Enchaîne `apply`, `ansible` et `proof` (ouvre puis referme automatiquement F21 pour `client`, F22 pour `backup`) |
 | `mise run ssh [host\|step] [cmd...]` | Ouvre un shell SSH (ou exécute une commande) ; sans argument, ouvre `lab-vm-host` |
 | `mise run forget-key <host\|step>` | Supprime la clé SSH mémorisée après recréation d'une machine |
 
@@ -53,7 +53,7 @@ Huit tâches génériques pilotent n'importe quelle étape via le script `infra/
 | `client` | `client01` | Poste Ubuntu Desktop (`10.50.30.100`, F21 requise) |
 | `supervision` | `supervision01` | Serveur Zabbix (`10.50.20.40`) |
 | `siem` | `siem01` | Serveur SIEM Wazuh (`10.50.20.30`) |
-| — | `backup` / `backup01` | Alias déjà déclaré dans `infra/ssh_config` pour l'étape sauvegarde |
+| `backup` | `backup01` | Serveur de sauvegarde restic (`10.50.40.10`, F22 requise) |
 
 Exemples courants :
 
@@ -71,11 +71,13 @@ mise run proof dc                      # Régénérer report/preuves/dc-verify.t
 | Tâche | Description |
 |---|---|
 | `mise run firewall:open-f21` | Active la règle temporaire F21 (SSH d'ADMIN vers POSTES) sur FW01 |
+| `mise run firewall:open-f22` | Active la règle temporaire F22 (SSH d'ADMIN01 vers BACKUP01) sur FW01 |
 | `mise run firewall:close` | Retire toutes les règles temporaires de FW01 |
 | `mise run firewall:rebuild-proof` | Détruit puis reconstruit FW01 depuis l'IaC, rattache Zabbix, vérifie et enregistre le RTO (`report/preuves/firewall-rebuild.txt`) |
 | `mise run dc:backup-proof` | Sauvegarde l'annuaire, le restaure à part sur DC01 et enregistre la preuve (`report/preuves/dc-backup-verify.txt`) |
 | `mise run supervision:client` | Ouvre F21, installe l'agent Zabbix sur `CLIENT01`, puis referme F21 même en cas d'échec |
 | `mise run siem:client` | Ouvre F21, installe l'agent Wazuh sur `CLIENT01`, puis referme F21 même en cas d'échec |
+| `mise run backup:restore-proof` | Ouvre F22, perd un fichier sur FS01, le restaure depuis BACKUP01 et enregistre la preuve (`report/preuves/backup-restore-verify.txt`), puis referme F22 |
 | `mise run cockpit` | Tunnel vers Cockpit sur l'hôte : `https://localhost:9090` (`Ctrl-C` pour fermer) |
 | `mise run files:web` | Tunnel vers Cockpit sur FS01 (fichiers et droits) : `https://localhost:9092` |
 | `mise run supervision:web` | Tunnel vers la console Zabbix (via OVS, flux F29) : `https://localhost:8443` |
@@ -87,12 +89,12 @@ mise run proof dc                      # Régénérer report/preuves/dc-verify.t
 
 | Tâche | Description |
 |---|---|
-| `mise run lab:up` | Lance les 9 étapes dans l'ordre (`up host` … `up siem`, plus `supervision:client` et `siem:client`), en s'arrêtant à la première erreur |
-| `mise run lab:proof` | Régénère les preuves des étapes 1 à 6, 8 et 9 *(celle de `CLIENT01` demande F21 ouverte via `mise run up client`)* |
+| `mise run lab:up` | Lance les 10 étapes dans l'ordre (`up host` … `up backup`, plus `supervision:client` et `siem:client`), en s'arrêtant à la première erreur |
+| `mise run lab:proof` | Régénère les preuves des étapes 1 à 6, 8 et 9 *(celles de `CLIENT01` et `BACKUP01` demandent F21 ou F22 : `mise run up client`, `mise run up backup`)* |
 | `mise run lab:test` | Exécute la recette transverse inter-machines (`infra/tests/recette.yml`) en trois phases (`pre-f21`, `F21` ouverte puis refermée) |
 | `mise run lab:test-proof` | Exécute la recette transverse et enregistre la preuve dans `report/preuves/recette-verify.txt` |
 | `mise run lab:idempotence-proof` | Vérifie l'absence de dérive OpenTofu (`2-network`, `3-firewall`) et `changed=0` sur `network`, `firewall`, `dc` et `files` (`report/preuves/idempotence-verify.txt`) |
-| `mise run passwords` | Liste en clair les comptes et mots de passe (domaine, Zabbix, Wazuh, Cockpit), en lecture locale |
+| `mise run passwords` | Liste en clair les comptes et mots de passe (domaine, Zabbix, Wazuh, sauvegardes, Cockpit), en lecture locale |
 | `mise run start` | Démarre la VM hôte GCP (`lab-vm-host`) |
 | `mise run stop` | Arrête la VM hôte GCP *(le disque reste facturé)* |
 

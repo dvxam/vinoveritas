@@ -1,0 +1,7 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# restic on the repository of the lab, e.g. restic-repo snapshots
+export RESTIC_REPOSITORY={{ restic_backup_repository }}
+export RESTIC_PASSWORD_FILE=/etc/restic/password
+export RESTIC_CACHE_DIR=/var/cache/restic
+exec /usr/bin/restic "$@"

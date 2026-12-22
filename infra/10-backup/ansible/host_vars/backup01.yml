@@ -1,0 +1,2 @@
+# F22 only lets ADMIN01 in, and only while the rule is open: same limit on the machine itself
+debian_base_admin_network: "{{ ips.admin01 }}"

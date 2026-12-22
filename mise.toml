@@ -13,10 +13,10 @@ CLOUDSDK_COMPUTE_ZONE = "europe-west9-a"
 # Silence cryptography's DSA deprecation warning triggered by ansible-core's ssh_agent import
 PYTHONWARNINGS = "ignore:DSA is deprecated"
 
-# --- Lab steps (host, network, firewall, admin, dc, files, client, supervision, siem) ---
+# --- Lab steps (host, network, firewall, admin, dc, files, client, supervision, siem, backup) ---
 
 [tasks.plan]
-description = "OpenTofu plan for a step (host|network|firewall|admin|dc|files|client|supervision|siem)"
+description = "OpenTofu plan for a step (host|network|firewall|admin|dc|files|client|supervision|siem|backup)"
 run = "infra/bin/lab plan"
 
 [tasks.apply]
@@ -37,7 +37,7 @@ run = "infra/bin/lab proof"
 
 # Each tofu apply shows its plan and waits for "yes": the stop point to review it
 [tasks.up]
-description = "Run apply, ansible and proof for a step (handles F21 for client)"
+description = "Run apply, ansible and proof for a step (handles F21 for client, F22 for backup)"
 run = "infra/bin/lab up"
 
 [tasks.ssh]
@@ -55,6 +55,11 @@ run = "infra/bin/lab forget-key"
 description = "Enable the temporary rule F21 (SSH from ADMIN to POSTES) on FW01"
 dir = "infra/3-firewall/ansible"
 run = "ansible-playbook firewall.yml --tags rules -e '{\"firewall_enable\": [\"F21\"]}'"
+
+[tasks."firewall:open-f22"]
+description = "Enable the temporary rule F22 (SSH from ADMIN01 to BACKUP01) on FW01"
+dir = "infra/3-firewall/ansible"
+run = "ansible-playbook firewall.yml --tags rules -e '{\"firewall_enable\": [\"F22\"]}'"
 
 [tasks."firewall:close"]
 description = "Disable every temporary rule on FW01"
@@ -92,6 +97,20 @@ mise run firewall:open-f21 || exit 1
 status=0
 (cd infra/9-siem/ansible && ansible-playbook siem.yml --limit client01) || status=$?
 mise run firewall:close
+exit $status
+'''
+
+# BACKUP01 is reached through the temporary rule F22, closed again whatever happens
+[tasks."backup:restore-proof"]
+description = "Open F22, lose a file on FS01, restore it from BACKUP01, save the report proof, close F22"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+proof={{config_root}}/report/preuves/backup-restore-verify.txt
+mise run firewall:open-f22 || exit 1
+status=0
+(cd infra/10-backup/ansible && ANSIBLE_STDOUT_CALLBACK=proof ansible-playbook backup.yml --tags restore-test) > "$proof" 2>&1 || status=$?
+mise run firewall:close || status=1
+cat "$proof"
 exit $status
 '''
 
@@ -143,6 +162,7 @@ run = [
   { task = "supervision:client" },
   "infra/bin/lab up siem",
   { task = "siem:client" },
+  "infra/bin/lab up backup",
 ]
 
 [tasks."lab:proof"]

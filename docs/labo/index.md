@@ -20,7 +20,7 @@ Chaque page d'étape suit la même progression en trois niveaux :
 
 ---
 
-## Ordre des 9 étapes
+## Ordre des 10 étapes
 
 Les étapes s'enchaînent dans l'ordre numérique : chaque brique s'appuie sur la précédente.
 
@@ -32,6 +32,7 @@ flowchart LR
     e5 --> e6["6. Fichiers FS01"]
     e5 --> e7["7. Poste CLIENT01"]
     e6 & e7 --> e8["8. Supervision Zabbix"] --> e9["9. Détection Wazuh"]
+    e6 --> e10["10. Sauvegardes BACKUP01"]
 ```
 
 | Étape | Page | Ce qu'elle met en place | Commande unique |
@@ -45,16 +46,17 @@ flowchart LR
 | 7 | [Poste collaborateur (CLIENT01)](etape-7-client.md) | Poste Ubuntu Desktop joint au domaine, sans droits admin | `mise run up client` |
 | 8 | [Supervision (SUPERVISION01)](etape-8-supervision.md) | Serveur Zabbix 7.0 LTS et agents actifs chiffrés | `mise run up supervision` + `supervision:client` |
 | 9 | [Détection SIEM (SIEM01)](etape-9-siem.md) | Serveur Wazuh 4.14, agents et règles de détection | `mise run up siem` + `siem:client` |
+| 10 | [Sauvegardes (BACKUP01)](etape-10-backup.md) | Dépôt restic chiffré, sauvegarde de FS01 et de l'annuaire, restauration | `mise run up backup` |
 
 ---
 
 ## Piloter tout le labo au quotidien
 
 ```bash
-# Déployer les 9 étapes dans l'ordre (s'arrête à la première erreur)
+# Déployer les 10 étapes dans l'ordre (s'arrête à la première erreur)
 mise run lab:up
 
-# Régénérer les preuves de contrôle (étapes 1 à 6, 8 et 9 ; CLIENT01 passe par up client)
+# Régénérer les preuves de contrôle (étapes 1 à 6, 8 et 9 ; CLIENT01 et BACKUP01 passent par up)
 mise run lab:proof
 
 # Tester le labo entre machines (flux, annuaire, partages)
@@ -85,7 +87,7 @@ mise run start   # La redémarre avant de reprendre
 
 ??? info "Comment fonctionnent OpenTofu, Ansible et le module `debian_vm`"
     - **Séparation claire** : chaque dossier `infra/<étape>/` contient `tofu/` (création de la VM et de ses cartes réseau dans libvirt ou GCP) et `ansible/` (configuration système + contrôles en lecture seule `verify.yml`).
-    - **Module partagé `infra/modules/debian_vm/`** : utilisé par toutes les VM des étapes 2 à 9 (Debian 13 comme Ubuntu 26.04). Il crée un disque léger appuyé sur l'image de base de l'étape 1, génère l'ISO `cloud-init` (nom, compte, clé SSH, réseau, VLAN) et démarre la VM.
+    - **Module partagé `infra/modules/debian_vm/`** : utilisé par toutes les VM des étapes 2 à 10 (Debian 13 comme Ubuntu 26.04). Il crée un disque léger appuyé sur l'image de base de l'étape 1, génère l'ISO `cloud-init` (nom, compte, clé SSH, réseau, VLAN) et démarre la VM.
     - **Ansible partagé `infra/ansible/`** : centralise l'inventaire (`inventory.yml`), toutes les données communes (`group_vars/all.yml` : adressage, utilisateurs `ad_users`, matrice `shares`, chemins de secrets), les rôles réutilisables (`debian_base`, `samba_dc`, `ad_directory`, `ad_passwords`, `file_server`, `cockpit`) et le plugin `callback_plugins/proof.py` qui enregistre les preuves dans `report/preuves/`.
     - **Accès SSH centralisé** : tout passe par `infra/ssh_config` et `infra/bin/lab-ssh` (voir [Architecture — Chaîne SSH](../architecture.md)).
-    - **Secrets hors Git** : les mots de passe aléatoires (`Administrator`, Zabbix, Wazuh) sont créés au premier lancement dans `infra/ansible/secrets/` (ignoré par Git). Détails dans [Mots de passe et accès](mots-de-passe.md).
+    - **Secrets hors Git** : les mots de passe aléatoires (`Administrator`, Zabbix, Wazuh, sauvegardes) sont créés au premier lancement dans `infra/ansible/secrets/` (ignoré par Git). Détails dans [Mots de passe et accès](mots-de-passe.md).

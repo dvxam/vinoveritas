@@ -246,8 +246,8 @@ mais aucun fichier n'est écrit en clair sur le disque système.
 - le vol du serveur entier, TPM compris, n'est pas couvert : le volume
   s'ouvrirait au démarrage. Un code à saisir à chaque démarrage le
   couvrirait, mais bloquerait les partages après une coupure ;
-- le chiffrement des sauvegardes, prévu par la même mesure, viendra avec
-  BACKUP01.
+- le chiffrement des sauvegardes, prévu par la même mesure, est assuré par
+  BACKUP01 (#section(<m5-dispo>)).
 
 Le test T8 redémarre FS01 à froid, puis contrôle le volume. Le remplacement
 du TPM a aussi été essayé : TPM effacé, le volume reste fermé, puis Ansible
@@ -257,8 +257,49 @@ le rouvre avec la clé de secours et enrôle le nouveau TPM.
 // ------------------------------------------------------------------
 == Disponibilité et restauration <m5-dispo>
 // ------------------------------------------------------------------
-#todo[clichés instantanés (`shadow_copy2` sur un volume LVM ou Btrfs),
-quotas, sauvegarde par BACKUP01 et test de restauration]
+=== Sauvegarde par BACKUP01
+
+L'audit a trouvé une seule sauvegarde, sur un disque USB toujours branché et
+jamais testé (R6). BACKUP01 la remplace
+(#gh-dossier("infra/10-backup"), mesure~3). Hors du domaine et seul dans sa
+zone, il vient chercher les données (F15), et aucune machine ne peut le
+joindre (X7) : un ransomware présent sur FS01 n'a pas de chemin vers les
+sauvegardes.
+
+Chaque nuit à 3~h, *restic* copie les partages de FS01 et les archives de
+l'annuaire de DC01 :
+- *en lecture seule* : un partage caché, `Sauvegarde$`, réservé au compte
+  `svc-backup` et à l'adresse de BACKUP01, en SMB~3 chiffré ;
+- *dans un dépôt chiffré* (mesure~13), dont la clé est aussi conservée hors
+  de BACKUP01 et hors du dépôt Git ;
+- *avec 7~sauvegardes quotidiennes, 4~hebdomadaires et 12~mensuelles* : un
+  fichier supprimé (R9) ou un RIB modifié (R12) se retrouve même
+  s'il est découvert tard ;
+- *avec un contrôle du dépôt* à chaque passage. Si une source est absente ou
+  vide, la sauvegarde est en échec et aucune ancienne n'est supprimée.
+
+Le test T10 supprime un fichier de FS01, le restaure et le remet en place
+avec les droits de son partage. Il restaure aussi à part la dernière
+sauvegarde complète.
+
+*Limites :*
+- les droits ne sont pas dans la sauvegarde : ils viennent de la matrice
+  (#section(<m5-droits>)) et s'appliquent par héritage aux fichiers remis en
+  place ;
+- la clé se trouve aussi sur BACKUP01, qui s'en sert chaque nuit : le
+  chiffrement protège le disque du dépôt et ses copies, pas le vol de la
+  machine entière ;
+- FS01 vérifie `svc-backup` auprès de DC01 : si DC01 est arrêté, FS01 n'est
+  pas sauvegardé. Les sauvegardes existantes restent lisibles sans le
+  domaine.
+
+#todo[déploiement de BACKUP01 sur le labo et preuves (T9, T10), copie hors
+site (mesure~14), alerte en cas d'échec (agents Zabbix et Wazuh)]
+
+=== Clichés instantanés et quotas
+
+#todo[clichés instantanés (`shadow_copy2` sur un volume LVM ou Btrfs) et
+quotas]
 
 
 // ------------------------------------------------------------------

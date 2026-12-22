@@ -120,6 +120,18 @@
         fail_msg: "FS01 reached CLIENT01 on 22: {{ recette_m3_t11.stderr }}"
         quiet: true
 
+    - name: M3 T12 — Try SSH from FS01 to BACKUP01 (X7)
+      ansible.builtin.command: nc -zv -w 3 {{ ips.backup01 }} 22
+      register: recette_m3_t12
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T12 — FS01 cannot reach BACKUP01 (X7, measure 3)
+      ansible.builtin.assert:
+        that: recette_m3_t12.rc != 0
+        fail_msg: "FS01 reached BACKUP01 on 22: {{ recette_m3_t12.stderr }}"
+        quiet: true
+
     - name: M3 T21 — Try lateral SSH from FS01 to DC01 inside VLAN 20
       ansible.builtin.command: nc -zv -w 3 {{ ips.dc01 }} 22
       register: recette_m3_t21
@@ -612,6 +624,18 @@
       ansible.builtin.assert:
         that: recette_m3_t7.rc != 0
         fail_msg: "{{ recette_m3_t7.stdout }}"
+        quiet: true
+
+    - name: M3 T8 — Try SSH from CLIENT01 to BACKUP01 (X7)
+      ansible.builtin.command: nc -zv -w 3 {{ ips.backup01 }} 22
+      register: recette_m3_t8
+      changed_when: false
+      failed_when: false
+
+    - name: M3 T8 — CLIENT01 cannot reach BACKUP01 (X7, measures 1, 3)
+      ansible.builtin.assert:
+        that: recette_m3_t8.rc != 0
+        fail_msg: "CLIENT01 reached BACKUP01 on 22: {{ recette_m3_t8.stderr }}"
         quiet: true
 
 # ----------------------------------------------------------------------------

@@ -1,0 +1,155 @@
+# Read-only checks of the backups on BACKUP01 (measures 3, 11 and 13)
+
+- name: M3 T17 — Try SMB from BACKUP01 to FS01 and DC01 (F15)
+  ansible.builtin.command: nc -zv -w 3 {{ item.ip }} 445
+  loop: "{{ restic_backup_sources }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: restic_backup_smb
+  changed_when: false
+  failed_when: false
+
+- name: M3 T17 — BACKUP01 reaches both sources over SMB (F15, measure 3)
+  ansible.builtin.assert:
+    that: item.rc == 0
+    fail_msg: "{{ item.item.name }}: {{ item.stderr }}"
+    quiet: true
+  loop: "{{ restic_backup_smb.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+
+- name: M3 T18 — Run apt-get update over HTTPS from BACKUP01 (F17, F19)
+  ansible.builtin.command: apt-get update
+  register: restic_backup_apt
+  changed_when: false
+  failed_when: false
+
+# apt-get update returns 0 when a mirror is unreachable, with warnings
+- name: M3 T18 — BACKUP01 updates its package lists (F17, measure 6)
+  ansible.builtin.assert:
+    that:
+      - restic_backup_apt.rc == 0
+      - "'https://deb.debian.org/debian' in restic_backup_apt.stdout"
+      - restic_backup_apt.stderr is not search('Failed to fetch')
+    fail_msg: "{{ restic_backup_apt.stdout }}{{ restic_backup_apt.stderr }}"
+    quiet: true
+
+- name: Read the mount of the repository
+  ansible.builtin.command: findmnt -n -o TARGET,SOURCE,FSTYPE {{ restic_backup_mount }}
+  register: restic_backup_findmnt
+  changed_when: false
+  failed_when: false
+
+- name: The repository is on its own disk
+  ansible.builtin.assert:
+    that: restic_backup_device in restic_backup_findmnt.stdout
+    fail_msg: "{{ restic_backup_findmnt.stdout }}"
+    quiet: true
+
+- name: Read the permissions of the repository and of the secrets
+  ansible.builtin.command: stat -c '%a %U %n' {{ restic_backup_mount }} /etc/restic /etc/restic/password /etc/restic/smb-credentials
+  register: restic_backup_modes
+  changed_when: false
+
+- name: Only root can read the repository and the secrets
+  ansible.builtin.assert:
+    that: item is match('(600|700) root ')
+    fail_msg: "{{ item }}"
+    quiet: true
+  loop: "{{ restic_backup_modes.stdout_lines }}"
+
+- name: Read the state of the nightly timer
+  ansible.builtin.systemd_service:
+    name: restic-backup.timer
+  register: restic_backup_timer
+
+- name: The nightly timer is active and enabled
+  ansible.builtin.assert:
+    that:
+      - restic_backup_timer.status.ActiveState == 'active'
+      - restic_backup_timer.status.UnitFileState == 'enabled'
+    fail_msg: "{{ restic_backup_timer.status.ActiveState }} / {{ restic_backup_timer.status.UnitFileState }}"
+    quiet: true
+
+- name: Read the result of the last backup
+  ansible.builtin.command: systemctl show restic-backup.service -p Result -p ExecMainStatus -p ExecMainExitTimestamp
+  register: restic_backup_last
+  changed_when: false
+
+- name: The last backup succeeded
+  ansible.builtin.assert:
+    that: "'Result=success' in restic_backup_last.stdout_lines"
+    fail_msg: "{{ restic_backup_last.stdout }}"
+    quiet: true
+
+- name: List the snapshots
+  ansible.builtin.command: /usr/local/sbin/restic-repo snapshots
+  changed_when: false
+
+- name: List the recent snapshots
+  ansible.builtin.shell: |
+    set -euo pipefail
+    since=$(date -d '26 hours ago' +%s)
+    /usr/local/sbin/restic-repo snapshots --json \
+      | python3 -c '
+    import datetime, json, re, sys
+    for s in json.load(sys.stdin):
+        time = datetime.datetime.fromisoformat(re.sub(r"\.\d+", "", s["time"]))
+        if time.timestamp() >= int(sys.argv[1]):
+            print(s["hostname"])
+    ' "$since" | sort -u
+  args:
+    executable: /bin/bash
+  register: restic_backup_recent
+  changed_when: false
+
+- name: Each source has a snapshot of less than 26 hours (measures 3 and 11)
+  ansible.builtin.assert:
+    that: item.name in restic_backup_recent.stdout_lines
+    fail_msg: "No recent snapshot of {{ item.name }}"
+    quiet: true
+  loop: "{{ restic_backup_sources }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Check the integrity of the repository
+  ansible.builtin.command: /usr/local/sbin/restic-repo check
+  register: restic_backup_check
+  changed_when: false
+  failed_when: false
+
+- name: The repository has no error
+  ansible.builtin.assert:
+    that: restic_backup_check.rc == 0
+    fail_msg: "{{ restic_backup_check.stdout }}{{ restic_backup_check.stderr }}"
+    quiet: true
+
+- name: Try to open the repository with a wrong key
+  ansible.builtin.command: /usr/bin/restic -r {{ restic_backup_repository }} --no-cache cat config
+  environment:
+    RESTIC_PASSWORD: wrong-key
+  register: restic_backup_wrong_key
+  changed_when: false
+  failed_when: false
+
+- name: The repository is encrypted, unreadable without its key (measure 13)
+  ansible.builtin.assert:
+    that:
+      - restic_backup_wrong_key.rc != 0
+      - "'wrong password' in restic_backup_wrong_key.stderr"
+    fail_msg: "{{ restic_backup_wrong_key.stderr }}"
+    quiet: true
+
+- name: Open the repository with the key kept on the control host
+  ansible.builtin.command: /usr/bin/restic -r {{ restic_backup_repository }} --no-cache cat config
+  environment:
+    RESTIC_PASSWORD: "{{ lookup('ansible.builtin.file', backup_restic_password_file) }}"
+  register: restic_backup_local_key
+  changed_when: false
+  failed_when: false
+  no_log: true
+
+- name: The key kept out of Git opens the repository
+  ansible.builtin.assert:
+    that: restic_backup_local_key.rc == 0
+    quiet: true

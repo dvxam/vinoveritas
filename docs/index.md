@@ -76,7 +76,7 @@ Six services travaillent ensemble : **Direction**, **RH**, **Comptabilité**, **
 
     ---
 
-    Les commandes du quotidien et la référence complète des 34 tâches pour piloter le labo, le rapport et la documentation.
+    Les commandes du quotidien et la référence complète des 37 tâches pour piloter le labo, le rapport et la documentation.
 
     [Consulter les commandes →](commandes.md)
 
@@ -96,7 +96,7 @@ Prérequis sur Mac : [mise](https://mise.jdx.dev), le [SDK gcloud](https://cloud
 
 ```bash
 mise install          # Installe opentofu, uv, ansible-core, typst et pandoc
-mise run lab:up       # Déploie les étapes 1 à 9 dans l'ordre et génère les preuves
+mise run lab:up       # Déploie les étapes 1 à 10 dans l'ordre et génère les preuves
 mise run report:pdf   # Compile le rapport PDF (report/build/rapport.pdf)
 mise run docs:serve   # Prévisualise cette documentation en local
 ```
@@ -128,7 +128,8 @@ mise run docs:serve   # Prévisualise cette documentation en local
       7-client/                  Étape 7 : CLIENT01, poste collaborateur Ubuntu Desktop
       8-supervision/             Étape 8 : SUPERVISION01, serveur Zabbix et agents
       9-siem/                    Étape 9 : SIEM01, serveur Wazuh, agents et règles de détection
+      10-backup/                 Étape 10 : BACKUP01, sauvegardes restic chiffrées
       tests/                     Recette transverse (flux, annuaire, partages)
     docs/                        Sources Markdown de cette documentation (MkDocs Material)
-    mise.toml                    Versions des outils et 34 tâches de pilotage
+    mise.toml                    Versions des outils et 37 tâches de pilotage
     ```

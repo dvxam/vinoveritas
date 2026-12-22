@@ -122,6 +122,12 @@ def main():
                 level = "ro"
             rights[login] = {"level": level, "via": via}
 
+        # Backup share: the accounts it names read everything as root, whatever the ACL
+        if "force user" in options:
+            level = "ro" if read_only else "rw"
+            rights = {user["login"]: {"level": level, "via": [user["login"]]}
+                      for user in users if user["login"].lower() in valid}
+
         shares.append({
             "name": name,
             "path": options["path"],

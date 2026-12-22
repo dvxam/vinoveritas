@@ -24,14 +24,15 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 | `infra/7-client/` | Étape 7 : CLIENT01, Ubuntu Desktop joint au domaine (realmd, SSSD) |
 | `infra/8-supervision/` | Étape 8 : SUPERVISION01, Zabbix 7.0 LTS sur Debian 13, et agents des autres machines |
 | `infra/9-siem/` | Étape 9 : SIEM01, Wazuh 4.14 sur Debian 13, agents et règles de détection |
+| `infra/10-backup/` | Étape 10 : BACKUP01, sauvegardes restic de FS01 et DC01 sur Debian 13, hors domaine |
 | `infra/tests/` | Tests de recette transverses (`recette.yml` : flux M3, annuaire M4, partages SMB 3 et audit M5) |
 | `infra/ansible/` | Ansible partagé par les étapes : `inventory.yml`, `group_vars/all.yml` (adressage, comptes `ad_users`, matrice `shares`, chemins des secrets), `roles/` communs, `secrets/` (hors Git) |
 | `infra/modules/` | Modules OpenTofu communs aux étapes (`debian_vm` : VM cloud-init, Debian ou Ubuntu, cartes nommées, VLAN) |
-| `infra/ssh_config` | Chaîne SSH unique (`Mac → IAP → lab-vm-host → ovs → VM 10.50.*`), utilisée par `lab-ssh` et Ansible |
+| `infra/ssh_config` | Chaîne SSH unique (`Mac → IAP → lab-vm-host → ovs → VM 10.50.*`, plus un rebond par `admin01` pour BACKUP01), utilisée par `lab-ssh` et Ansible |
 | `infra/bin/lab` | Dispatcher des étapes (`plan`, `apply`, `ansible`, `verify`, `proof`, `up`, `ssh`, `forget-key`) |
 | `infra/bin/lab-ssh` | Exécute `ssh -F infra/ssh_config`, pour OpenTofu `libvirt`, SSH interactif et les tunnels web |
 | `infra/bin/lab-passwords` | Liste des comptes et de leurs mots de passe (`mise run passwords`), lue dans `group_vars/all.yml` et `secrets/` |
-| `mise.toml` | Versions des outils et 34 tâches de pilotage (labo, tests, rapport, documentation) |
+| `mise.toml` | Versions des outils et 37 tâches de pilotage (labo, tests, rapport, documentation) |
 | `.github/workflows/` | `report.yml` (compile le rapport), `pages.yml` (site MkDocs + PDF), `pr-title.yml` (titre de PR), `release.yml` (semantic-release) |
 
 ## Règles
@@ -40,7 +41,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 - **Migration progressive** : ne reprendre des anciens dépôts que l'étape demandée. Ne pas copier en bloc ; réécrire proprement ce qui est repris.
 - **Langues** : documentation (README, rapport) en français ; code, noms de ressources, variables, commentaires et messages de commit en anglais. Exception : le rapport Typst, commentaires compris, est en français.
 - **Ne rien inventer** sur l'environnement réel (plage IP de l'école, réglages GCP…) : poser la question, ou laisser le point visible comme « à compléter ».
-- **Rien de sensible versionné** : `*.tfvars`, état OpenTofu, secrets Ansible (`infra/ansible/secrets/` : mot de passe d'`Administrator`, clé de secours LUKS de FS01, secrets de Zabbix et Wazuh) restent hors Git (voir `.gitignore`). Exception voulue : les mots de passe initiaux des comptes du domaine se déduisent du login (`ad_initial_password_suffix`).
+- **Rien de sensible versionné** : `*.tfvars`, état OpenTofu, secrets Ansible (`infra/ansible/secrets/` : mot de passe d'`Administrator`, clé de secours LUKS de FS01, secrets de Zabbix et Wazuh, mot de passe de `svc-backup` et clé du dépôt restic) restent hors Git (voir `.gitignore`). Exception voulue : les mots de passe initiaux des comptes du domaine se déduisent du login (`ad_initial_password_suffix`).
 - **Code peu commenté** : un commentaire seulement quand le code ne dit pas le pourquoi.
 
 ## Git, versions et pull requests
@@ -55,7 +56,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 - **OpenTofu** (pas Terraform), état dans le bucket GCS `vinoveritas-1312-tofu-state`, un préfixe par dossier. Committer les `.terraform.lock.hcl`.
 - **Dossiers numérotés** dans l'ordre de lancement (`infra/1-host`, puis les suivants). Dans chaque étape, `tofu/` pour les ressources créées par OpenTofu et `ansible/` pour la configuration à l'intérieur des machines.
 - **Un `README.md` court par étape** (`infra/<étape>/`), et dans `infra/modules/debian_vm/` et `infra/ansible/` : fiche-repère concise (15–25 lignes : rôle en 1 phrase, contenu `tofu/` et `ansible/`, commandes `mise`, lien vers la page complète de `docs/labo/`). Toute la documentation détaillée et les schémas Mermaid du labo vivent dans `docs/` (source unique du labo, structurée en entonnoir : *En clair → Déployer → `???` Sous le capot*).
-- **mise** : versions des outils (`[tools]`) et commandes (`[tasks]`) dans `mise.toml`. Les opérations par étape passent par les tâches génériques (`mise run plan|apply|ansible|verify|proof|up <step>`, `mise run ssh [host|step]`, `mise run forget-key <host|step>`) via `infra/bin/lab` ; les tâches spécifiques ou globales gardent un nom dédié (`firewall:open-f21`, `files:web`, `supervision:web`, `siem:web`, `lab:up`, `lab:test-proof`, `report:pdf`, `docs:build`). La chaîne SSH n'est décrite qu'à un seul endroit : `infra/ssh_config`.
+- **mise** : versions des outils (`[tools]`) et commandes (`[tasks]`) dans `mise.toml`. Les opérations par étape passent par les tâches génériques (`mise run plan|apply|ansible|verify|proof|up <step>`, `mise run ssh [host|step]`, `mise run forget-key <host|step>`) via `infra/bin/lab` ; les tâches spécifiques ou globales gardent un nom dédié (`firewall:open-f21`, `firewall:open-f22`, `backup:restore-proof`, `files:web`, `supervision:web`, `siem:web`, `lab:up`, `lab:test-proof`, `report:pdf`, `docs:build`). La chaîne SSH n'est décrite qu'à un seul endroit : `infra/ssh_config`.
 - **Accès** : pas d'adresse publique ni de port ouvert sur Internet ; sortie par Cloud NAT. SSH par IAP seulement ; le reste (libvirt, Ansible, Cockpit, consoles des VM) passe par ce SSH via `infra/ssh_config`.
 - **Contrôles** : chaque rôle Ansible a un `tasks/verify.yml` en lecture seule, lancé par un play marqué `verify` à la fin du playbook (`mise run verify <step>`). `mise run proof <step>` enregistre leur sortie dans `report/preuves/<step>-verify.txt`, à committer.
 - Cockpit sert à regarder et à démarrer ou arrêter les VM ; créer ou modifier une VM reste le travail du code.

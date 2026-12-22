@@ -114,7 +114,7 @@ mise run firewall:close      # Retire toutes les règles temporaires (F21, F22)
     - **Unbound (DNS)** : réservé à `DC01` (F9), `OVS` et `BACKUP01` (F19), fermé aux postes (X5) et à `ADMIN01`.
     - **chrony (NTP)** : source d'heure de `DC01` (F9).
     - **rsyslog** : envoie les journaux noyau (blocages nftables) et d'authentification à `SIEM01` (`10.50.20.30:514`, F26).
-    - **Règles temporaires (`firewall_enable`)** : F21 (SSH d'ADMIN vers POSTES) et F22 (SSH d'ADMIN01 vers BACKUP01) ne sont chargées que lorsqu'elles sont passées explicitement à la tâche Ansible `firewall:open-f21`.
+    - **Règles temporaires (`firewall_enable`)** : F21 (SSH d'ADMIN vers POSTES) et F22 (SSH d'ADMIN01 vers BACKUP01) ne sont chargées que lorsqu'elles sont passées explicitement (`mise run firewall:open-f21`, `firewall:open-f22`).
 
 ??? note "Code source et correspondance dans le rapport"
     - Dossier IaC : `infra/3-firewall/` (`tofu/fw01.tf`, `ansible/firewall.yml`, rôle `firewall`)

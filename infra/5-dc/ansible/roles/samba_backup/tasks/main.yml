@@ -1,4 +1,4 @@
-# Daily offline backup of the Samba AD database on DC01 (Measure 9 / R8).
+# Daily offline backup of the Samba AD database on DC01 (Measure 9 / R8), fetched by BACKUP01.
 
 - name: Create the Samba backup directory
   ansible.builtin.file:
@@ -46,3 +46,60 @@
   ansible.builtin.command: /usr/local/sbin/samba-ad-backup {{ samba_backup_dir }} {{ samba_backup_keep_days }}
   when: samba_backup_existing.matched == 0
   changed_when: true
+
+# --- Export to BACKUP01 (measure 3, F15) ----------------------------------------------
+- name: Create the missing password of the backup account on the control host
+  ansible.builtin.include_role:
+    name: ad_passwords
+  vars:
+    ad_passwords_files: ["{{ backup_smb_password_file }}"]
+
+- name: Look for the backup account
+  ansible.builtin.command: samba-tool user list
+  register: samba_backup_users
+  changed_when: false
+  check_mode: false
+
+- name: Create the backup account
+  ansible.builtin.command:
+    argv:
+      - samba-tool
+      - user
+      - add
+      - "{{ backup_smb_user }}"
+      - "{{ lookup('ansible.builtin.file', backup_smb_password_file) }}"
+      - --userou=OU=Services
+      - --description=Lecture des partages par BACKUP01
+  when: backup_smb_user not in samba_backup_users.stdout_lines
+  changed_when: true
+  no_log: true
+
+- name: Read the flags of the backup account
+  ansible.builtin.command: samba-tool user show {{ backup_smb_user }} --attributes=userAccountControl
+  register: samba_backup_uac
+  changed_when: false
+  check_mode: false
+
+# 0x10000 = DONT_EXPIRE_PASSWORD: nobody is there to change it every 42 days
+- name: Keep the password of the backup account from expiring
+  ansible.builtin.command: samba-tool user setexpiry {{ backup_smb_user }} --noexpiry
+  when: >-
+    (samba_backup_uac.stdout | regex_search('userAccountControl: (\d+)', '\1') | first | int) // 65536 % 2 == 0
+  changed_when: true
+
+# The archives hold every secret of the domain: one account, from one address, encrypted
+- name: Share the archives, read-only, with BACKUP01
+  ansible.builtin.blockinfile:
+    path: /etc/samba/smb.conf
+    insertafter: EOF
+    marker: "# {mark} ANSIBLE MANAGED BACKUP SHARE"
+    block: |
+      [{{ backup_smb_share }}]
+      	path = {{ samba_backup_dir }}
+      	browseable = no
+      	read only = yes
+      	valid users = {{ lab_netbios }}\{{ backup_smb_user }}
+      	force user = root
+      	hosts allow = {{ ips.backup01 }}
+      	server smb encrypt = required
+  notify: Restart samba-ad-dc

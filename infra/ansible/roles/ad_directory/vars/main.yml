@@ -2,7 +2,7 @@
 ad_directory_ous: >-
   {{ ['OU=Utilisateurs']
      + (ad_services | map('regex_replace', '^(.*)$', 'OU=\1,OU=Utilisateurs') | list)
-     + ['OU=Administrateurs', 'OU=Groupes', 'OU=Postes'] }}
+     + ['OU=Administrateurs', 'OU=Groupes', 'OU=Postes', 'OU=Services'] }}
 
 # Members of the IT department who also get an adm- account (measure 7, R5)
 ad_directory_admins: "{{ ad_users | selectattr('admin', 'defined') | selectattr('admin') | list }}"

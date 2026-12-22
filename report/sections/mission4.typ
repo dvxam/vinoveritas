@@ -94,6 +94,7 @@ redirecteur) ; chaque machine hors du domaine a son adresse dans les zones.
   [`Administrateurs`], [Comptes d'administration `adm-`],        [`ad_directory`],
   [`Groupes`],         [Groupes d'accès `GG_` et `DL_` (mission~5)], [`ad_directory`],
   [`Postes`],          [Postes de travail (CLIENT01)],           [`ad_directory`],
+  [`Services`],        [Compte `svc-backup`, utilisé par BACKUP01], [`ad_directory`],
 )
 
 Les comptes d'administration sont dans une OU à part, et les postes aussi :
@@ -224,9 +225,9 @@ au domaine en service, et y retrouve les OU, les comptes, `Domain Admins` et
 SYSVOL.
 
 *Limites :*
-- les archives restent pour l'instant sur DC01, non chiffrées : elles ne
-  protègent pas de la perte de sa machine tant que BACKUP01 ne vient pas les
-  chercher (mesure~3) ;
+- les archives restent sur DC01, non chiffrées, jusqu'à leur copie par
+  BACKUP01 (mesure~3, #section(<m5-dispo>)) : cette étape est écrite, mais
+  reste à déployer sur le labo ;
 - le test valide le contenu de l'archive, pas la remise en service complète
   d'un contrôleur sur une machine neuve.
 

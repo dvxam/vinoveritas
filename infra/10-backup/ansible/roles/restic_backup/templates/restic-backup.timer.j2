@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Nightly backup of FS01 and DC01
+
+[Timer]
+OnCalendar=*-*-* {{ restic_backup_time }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

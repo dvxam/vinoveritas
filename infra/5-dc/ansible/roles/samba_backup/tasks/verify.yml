@@ -48,3 +48,19 @@
       - "'smb.conf' in samba_backup_archive.stdout"
     fail_msg: "{{ samba_backup_archive.stdout }}{{ samba_backup_archive.stderr }}"
     quiet: true
+
+- name: Read the share of the archives
+  ansible.builtin.command:
+    argv: [testparm, -s, --section-name, "{{ backup_smb_share }}"]
+  register: samba_backup_share
+  changed_when: false
+
+- name: The archives are shared read-only, encrypted, with BACKUP01 only (F15)
+  ansible.builtin.assert:
+    that:
+      - "'read only = No' not in samba_backup_share.stdout"
+      - "('hosts allow = ' ~ ips.backup01) in samba_backup_share.stdout"
+      - "backup_smb_user in samba_backup_share.stdout"
+      - "'server smb encrypt = required' in samba_backup_share.stdout"
+    fail_msg: "{{ samba_backup_share.stdout }}"
+    quiet: true

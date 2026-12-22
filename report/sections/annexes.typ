@@ -346,6 +346,18 @@ Playbook #gh-fichier("infra/8-supervision/ansible/supervision.yml")
   Zabbix : services, console HTTPS, chiffrement PSK et remontée des
   mesures]) <preuve-supervision>
 
+== Étape 10 — BACKUP01
+
+Playbook #gh-fichier("infra/10-backup/ansible/backup.yml") (`--tags verify`,
+règle F22 ouverte), rôles `debian_base` et `restic_backup`, puis test de
+restauration (`mise run backup:restore-proof`).
+
+#preuve("backup-verify.txt", [Contrôles de BACKUP01 : flux, planification,
+  sauvegardes récentes, intégrité et chiffrement du dépôt]) <preuve-backup>
+
+#preuve("backup-restore-verify.txt", [Perte d'un fichier de FS01 et
+  restauration depuis BACKUP01]) <preuve-backup-restauration>
+
 == Recette transverse (flux, annuaire et partages)
 
 Playbook #gh-fichier("infra/tests/recette.yml") exécuté par
