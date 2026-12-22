@@ -36,7 +36,7 @@ flowchart LR
 | `debian_base` | Mises à jour automatiques, SSH par clé, pare-feu local |
 | `samba_dc` | Crée le domaine, son DNS, son heure et sa politique de mots de passe |
 | `ad_directory` | Crée les OU, les comptes et les groupes |
-| `ad_passwords` | Tire au hasard les mots de passe manquants, sur le Mac |
+| `ad_passwords` | Tire au hasard le mot de passe d'`Administrator` s'il manque, sur le Mac |
 | `file_server` | Joint FS01 au domaine, crée les partages et leurs droits |
 
 ## Comment Ansible atteint les machines
@@ -59,4 +59,4 @@ flowchart LR
 
 ## Secrets
 
-`secrets/` reçoit les mots de passe du domaine, créés au premier lancement de l'étape 5. Le dossier est ignoré par Git. Un fichier existant n'est jamais modifié. Pour les lire ou les réinitialiser : [Mots de passe et accès](../../docs/labo/mots-de-passe.md).
+`secrets/` reçoit le mot de passe d'`Administrator`, créé au premier lancement de l'étape 5. Le dossier est ignoré par Git. Un fichier existant n'est jamais modifié. Mots de passe des autres comptes : [Mots de passe et accès](../../docs/labo/mots-de-passe.md).

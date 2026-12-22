@@ -63,20 +63,12 @@
   changed_when: false
   check_mode: false
 
-- name: Create the initial passwords of the new accounts
-  ansible.builtin.include_role:
-    name: ad_passwords
-  vars:
-    ad_passwords_files: >-
-      {{ ad_directory_accounts | map(attribute='login')
-         | map('regex_replace', '^', ad_user_password_dir ~ '/') | list }}
-
 # Only a new account gets a password to change: a password chosen by its user is never touched
 - name: Create the missing accounts, with a password to change at first logon
   ansible.builtin.command:
     argv: >-
       {{ ['samba-tool', 'user', 'add', item.login,
-          lookup('ansible.builtin.file', ad_user_password_dir ~ '/' ~ item.login),
+          item.login.title() ~ ad_initial_password_suffix,
           '--given-name=' ~ item.first, '--surname=' ~ item.last,
           '--job-title=' ~ item.title, '--department=' ~ item.service,
           '--userou=' ~ item.ou, '--must-change-at-next-login']
