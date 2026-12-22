@@ -4,7 +4,7 @@
 
 - name: Install the firewall services
   ansible.builtin.apt:
-    name: [nftables, kea-dhcp4-server, unbound, chrony, rsyslog]
+    name: [nftables, kea-dhcp4-server, unbound, bind9-dnsutils, chrony, rsyslog]
     update_cache: true
     cache_valid_time: 3600
 
@@ -23,12 +23,17 @@
   ansible.builtin.import_tasks: nftables.yml
   tags: [rules]
 
+# AppArmor lets kea-dhcp4 read /etc/kea only, not Ansible's temporary file, and /etc/kea is
+# closed to a confined root: check a copy there, as _kea
 - name: DHCP server of the POSTES zone
   ansible.builtin.template:
     src: kea-dhcp4.conf.j2
     dest: /etc/kea/kea-dhcp4.conf
     mode: "0644"
-    validate: kea-dhcp4 -t %s
+    validate: >-
+      sh -c 'install -m 0644 %s /etc/kea/.check.conf
+      && runuser -u _kea -- kea-dhcp4 -t /etc/kea/.check.conf;
+      status=$?; rm -f /etc/kea/.check.conf; exit $status'
   notify: Restart kea
 
 - name: DNS resolver, on the zones allowed to use it

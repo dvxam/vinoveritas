@@ -119,8 +119,9 @@
     fail_msg: "{{ firewall_sortie_admin_set.stdout }}"
     quiet: true
 
+# As _kea: AppArmor keeps a confined root out of /etc/kea
 - name: Read the DHCP server configuration
-  ansible.builtin.command: kea-dhcp4 -t /etc/kea/kea-dhcp4.conf
+  ansible.builtin.command: runuser -u _kea -- kea-dhcp4 -t /etc/kea/kea-dhcp4.conf
   changed_when: false
 
 - name: Read the DHCP server configuration file
@@ -138,7 +139,7 @@
       - subnet.pools[0].pool == firewall_dhcp.range_from ~ ' - ' ~ firewall_dhcp.range_to
       - (subnet['option-data'] | selectattr('name', 'eq', 'domain-name-servers') | first).data == firewall_dhcp.dns | join(', ')
       - (subnet.reservations | map(attribute='ip-address') | list) == (firewall_dhcp.reservations | map(attribute='ip') | list)
-    fail_msg: "{{ kea }}"
+    fail_msg: "{{ kea | to_json }}"
     quiet: true
 
 - name: Read the effective SSH server configuration

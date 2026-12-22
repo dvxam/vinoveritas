@@ -7,6 +7,8 @@ server:
 {% endfor %}
     ip-freebind: yes
     do-ip6: no
+    # Longer than the refresh of sortie_admin (1 min): it then sees the addresses given to ADMIN01
+    cache-min-ttl: 300
     access-control: 0.0.0.0/0 refuse
     access-control: 127.0.0.0/8 allow
 {% for client in firewall_dns_clients %}

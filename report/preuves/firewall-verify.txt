@@ -1,0 +1,120 @@
+/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+
+PLAY [Configure FW01] **********************************************************
+
+PLAY [Check FW01] **************************************************************
+
+TASK [Check FW01] **************************************************************
+included: firewall for fw01
+
+TASK [firewall : Read the WAN interface] ***************************************
+ok: [fw01]
+
+TASK [firewall : The WAN has an address of the nat network, and its MTU] *******
+ok: [fw01]
+
+TASK [firewall : Read the default route] ***************************************
+ok: [fw01]
+
+TASK [firewall : The default route goes through the nat network's gateway, on wan] ***
+ok: [fw01]
+
+TASK [firewall : Read the zone interfaces] *************************************
+ok: [fw01] => (item=admin)
+ok: [fw01] => (item=serveurs)
+ok: [fw01] => (item=postes)
+ok: [fw01] => (item=sauvegarde)
+
+TASK [firewall : Each zone has its gateway address, on its VLAN of the trunk] ***
+ok: [fw01] => (item=admin)
+ok: [fw01] => (item=serveurs)
+ok: [fw01] => (item=postes)
+ok: [fw01] => (item=sauvegarde)
+
+TASK [firewall : Read IP forwarding] *******************************************
+ok: [fw01]
+
+TASK [firewall : FW01 routes between the zones] ********************************
+ok: [fw01]
+
+TASK [firewall : Read the state of the services] *******************************
+ok: [fw01] => (item=nftables)
+ok: [fw01] => (item=kea-dhcp4-server)
+ok: [fw01] => (item=unbound)
+ok: [fw01] => (item=chrony)
+ok: [fw01] => (item=rsyslog)
+ok: [fw01] => (item=fw01-sortie-admin.timer)
+
+TASK [firewall : The services are running] *************************************
+ok: [fw01] => (item=nftables)
+ok: [fw01] => (item=kea-dhcp4-server)
+ok: [fw01] => (item=unbound)
+ok: [fw01] => (item=chrony)
+ok: [fw01] => (item=rsyslog)
+ok: [fw01] => (item=fw01-sortie-admin.timer)
+
+TASK [firewall : Read the loaded rules] ****************************************
+ok: [fw01]
+
+TASK [firewall : Every rule of the matrix is loaded] ***************************
+ok: [fw01] => (item=F13 SSH FW01)
+ok: [fw01] => (item=F16 DHCP)
+ok: [fw01] => (item=F9 DNS DC01)
+ok: [fw01] => (item=F9 NTP DC01)
+ok: [fw01] => (item=F19 DNS OVS)
+ok: [fw01] => (item=F19 DNS BACKUP01)
+ok: [fw01] => (item=F1-F4 F6 AD TCP)
+ok: [fw01] => (item=F1-F3 F6 AD UDP)
+ok: [fw01] => (item=F7 SMB FS01)
+ok: [fw01] => (item=F8 Web)
+ok: [fw01] => (item=F23 Wazuh agent POSTES)
+ok: [fw01] => (item=F10 Updates SERVEURS)
+ok: [fw01] => (item=F11 SSH SERVEURS)
+ok: [fw01] => (item=F12 DNS DC01)
+ok: [fw01] => (item=F18 Updates ADMIN)
+ok: [fw01] => (item=F25 SIEM01)
+ok: [fw01] => (item=F15 SMB pull)
+ok: [fw01] => (item=F17 Updates BACKUP01)
+ok: [fw01] => (item=F24 Wazuh agent BACKUP01)
+
+TASK [firewall : The temporary rules not enabled on this run are not loaded] ***
+ok: [fw01] => (item=F21 SSH POSTES (temporary))
+ok: [fw01] => (item=F22 SSH BACKUP01 (temporary))
+
+TASK [firewall : Input and forward drop by default, and log first] *************
+ok: [fw01]
+
+TASK [firewall : The zones go out through wan with NAT, without port forwarding] ***
+ok: [fw01]
+
+TASK [firewall : Read the set sortie_admin] ************************************
+ok: [fw01]
+
+TASK [firewall : The set sortie_admin holds the resolved addresses] ************
+ok: [fw01]
+
+TASK [firewall : Read the DHCP server configuration] ***************************
+ok: [fw01]
+
+TASK [firewall : Read the DHCP server configuration file] **********************
+ok: [fw01]
+
+TASK [firewall : DHCP serves the pool of POSTES only, with DC01 as DNS server and the CLIENT01 reservation] ***
+ok: [fw01]
+
+TASK [firewall : Read the effective SSH server configuration] ******************
+ok: [fw01]
+
+TASK [firewall : SSH listens on the ADMIN address only, and accepts keys only] ***
+ok: [fw01]
+
+TASK [firewall : Read the log forwarding] **************************************
+ok: [fw01]
+
+TASK [firewall : Logs are sent to SIEM01] **************************************
+ok: [fw01]
+
+PLAY RECAP *********************************************************************
+fw01                       : ok=25   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

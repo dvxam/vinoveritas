@@ -1,0 +1,126 @@
+/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+
+PLAY [Configure FS01] **********************************************************
+
+PLAY [Check FS01] **************************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [fs01]
+
+TASK [Check the base of FS01] **************************************************
+included: debian_base for fs01
+
+TASK [debian_base : Read the APT sources] **************************************
+ok: [fs01]
+
+TASK [debian_base : APT sources use HTTPS only] ********************************
+ok: [fs01]
+
+TASK [debian_base : Read the automatic update settings] ************************
+ok: [fs01]
+
+TASK [debian_base : Security updates are installed automatically] **************
+ok: [fs01]
+
+TASK [debian_base : Read the effective SSH server configuration] ***************
+ok: [fs01]
+
+TASK [debian_base : SSH accepts keys only, never root] *************************
+ok: [fs01]
+
+TASK [debian_base : Read the loaded firewall rules] ****************************
+ok: [fs01]
+
+TASK [debian_base : Input is dropped by default and SSH only comes from ADMIN] ***
+ok: [fs01]
+
+TASK [debian_base : Every rule of the host is loaded] **************************
+ok: [fs01] => (item=F7 F15 SMB)
+
+TASK [Check the file server] ***************************************************
+included: file_server for fs01
+
+TASK [file_server : Check the membership of the domain] ************************
+ok: [fs01]
+
+TASK [file_server : FS01 is a member of the domain] ****************************
+ok: [fs01]
+
+TASK [file_server : Read the time sources] *************************************
+ok: [fs01]
+
+TASK [file_server : The time comes from DC01] **********************************
+ok: [fs01]
+
+TASK [file_server : Read the domain accounts seen by winbind] ******************
+ok: [fs01]
+
+TASK [file_server : The domain accounts are visible] ***************************
+ok: [fs01] => (item=helene.garnier)
+ok: [fs01] => (item=paul.lefevre)
+ok: [fs01] => (item=sophie.morel)
+ok: [fs01] => (item=julien.fabre)
+ok: [fs01] => (item=claire.martin)
+ok: [fs01] => (item=nicolas.roux)
+ok: [fs01] => (item=emilie.faure)
+ok: [fs01] => (item=thomas.bernard)
+ok: [fs01] => (item=lea.girard)
+ok: [fs01] => (item=antoine.durand)
+ok: [fs01] => (item=camille.petit)
+ok: [fs01] => (item=hugo.lambert)
+ok: [fs01] => (item=marc.blanc)
+ok: [fs01] => (item=ines.robin)
+ok: [fs01] => (item=lucas.chevalier)
+
+TASK [file_server : Resolve the access groups] *********************************
+ok: [fs01] => (item=DL_Direction_RW)
+ok: [fs01] => (item=DL_RH_RW)
+ok: [fs01] => (item=DL_Comptabilite_RW)
+ok: [fs01] => (item=DL_Informatique_RW)
+ok: [fs01] => (item=DL_Commercial_RW)
+ok: [fs01] => (item=DL_Logistique_RW)
+ok: [fs01] => (item=DL_Commun_RW)
+
+TASK [file_server : Read the effective Samba configuration] ********************
+ok: [fs01]
+
+TASK [file_server : SMB 3 only, encryption required, no anonymous access] ******
+ok: [fs01]
+
+TASK [file_server : Each share exists, with access-based enumeration, and the audited ones are logged] ***
+ok: [fs01] => (item=Direction)
+ok: [fs01] => (item=RH)
+ok: [fs01] => (item=Comptabilite)
+ok: [fs01] => (item=Informatique)
+ok: [fs01] => (item=Commercial)
+ok: [fs01] => (item=Logistique)
+ok: [fs01] => (item=Commun)
+
+TASK [file_server : Read the ACL of each share] ********************************
+ok: [fs01] => (item=Direction)
+ok: [fs01] => (item=RH)
+ok: [fs01] => (item=Comptabilite)
+ok: [fs01] => (item=Informatique)
+ok: [fs01] => (item=Commercial)
+ok: [fs01] => (item=Logistique)
+ok: [fs01] => (item=Commun)
+
+TASK [file_server : Each share has exactly the ACL of the rights matrix] *******
+ok: [fs01] => (item=Direction)
+ok: [fs01] => (item=RH)
+ok: [fs01] => (item=Comptabilite)
+ok: [fs01] => (item=Informatique)
+ok: [fs01] => (item=Commercial)
+ok: [fs01] => (item=Logistique)
+ok: [fs01] => (item=Commun)
+
+TASK [file_server : Try to list the shares anonymously] ************************
+ok: [fs01]
+
+TASK [file_server : Anonymous listing is refused] ******************************
+ok: [fs01]
+
+PLAY RECAP *********************************************************************
+fs01                       : ok=26   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

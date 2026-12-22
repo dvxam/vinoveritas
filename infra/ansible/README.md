@@ -59,4 +59,4 @@ flowchart LR
 
 ## Secrets
 
-`secrets/` reçoit les mots de passe du domaine, créés au premier lancement de l'étape 5. Le dossier est ignoré par Git. Un fichier existant n'est jamais modifié.
+`secrets/` reçoit les mots de passe du domaine, créés au premier lancement de l'étape 5. Le dossier est ignoré par Git. Un fichier existant n'est jamais modifié. Pour les lire ou les réinitialiser : [Mots de passe et accès](../../docs/labo/mots-de-passe.md).

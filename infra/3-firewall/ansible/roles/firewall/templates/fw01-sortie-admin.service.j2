@@ -1,7 +1,7 @@
 # {{ ansible_managed }}
 [Unit]
 Description=Fill the nftables set sortie_admin (flow F18)
-After=nftables.service network-online.target
+After=nftables.service unbound.service network-online.target
 Wants=network-online.target
 
 [Service]

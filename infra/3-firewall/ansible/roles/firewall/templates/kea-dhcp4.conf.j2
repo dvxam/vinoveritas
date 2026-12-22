@@ -1,14 +1,23 @@
 // {{ ansible_managed }}
 {
   "Dhcp4": {
-    "interfaces-config": { "interfaces": [ "{{ firewall_dhcp.interface }}" ] },
-    "lease-database": { "type": "memfile", "persist": true, "name": "/var/lib/kea/kea-leases4.csv" },
     "valid-lifetime": 86400,
+    // By MAC only: while it boots, a machine asks twice with two client ids, and the second
+    // request would not get the reserved address, still leased to the first
+    "match-client-id": false,
+    "lease-database": { "type": "memfile", "persist": true, "name": "/var/lib/kea/kea-leases4.csv" },
+
+    "interfaces-config": { 
+      "interfaces": [ "{{ firewall_dhcp.interface }}" ] 
+    },
+
     "subnet4": [
       {
         "id": 1,
         "subnet": "{{ zones.postes.network }}",
-        "pools": [ { "pool": "{{ firewall_dhcp.range_from }} - {{ firewall_dhcp.range_to }}" } ],
+        "pools": [ 
+          { "pool": "{{ firewall_dhcp.range_from }} - {{ firewall_dhcp.range_to }}" }
+        ],
         "option-data": [
           { "name": "routers", "data": "{{ firewall_dhcp.router }}" },
           { "name": "domain-name-servers", "data": "{{ firewall_dhcp.dns | join(', ') }}" },

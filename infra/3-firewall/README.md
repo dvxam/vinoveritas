@@ -59,7 +59,9 @@ flowchart LR
 | rsyslog | Envoie les journaux à SIEM01 |
 | SSH | Administration depuis la zone ADMIN, par clé seulement |
 
-Les règles sont dans `ansible/host_vars/fw01.yml`, une ligne par flux.
+Les règles sont dans `ansible/host_vars/fw01.yml`, une entrée par flux.
+
+ADMIN ne sort que vers quelques noms (F18). nftables ne connaît que des adresses, et celles des miroirs changent souvent : FW01 interroge Unbound chaque minute et garde chaque adresse 24 heures dans l'ensemble `sortie_admin`.
 
 ## Lancer
 

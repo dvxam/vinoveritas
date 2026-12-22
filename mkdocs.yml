@@ -94,6 +94,7 @@ nav:
       - Étape 5 — DC01 (Samba AD): labo/etape-5-dc.md
       - Étape 6 — FS01 (Samba): labo/etape-6-files.md
       - Étape 7 — CLIENT01 (Ubuntu): labo/etape-7-client.md
+      - Mots de passe et accès: labo/mots-de-passe.md
   - Commandes: commandes.md
   - Plan de migration: plan-migration-linux.md
   - Rapport & CI: rapport-et-ci.md

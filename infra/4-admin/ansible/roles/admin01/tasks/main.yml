@@ -56,7 +56,8 @@
       - |
         import json, socket, subprocess, sys
         listing = json.loads(subprocess.check_output(["nft", "-j", "list", "set", "inet", "filter", "sortie_admin"], text=True))
-        allowed = {e for item in listing["nftables"] if "set" in item for e in item["set"].get("elem", []) if isinstance(e, str)}
+        elements = [e for item in listing["nftables"] if "set" in item for e in item["set"].get("elem", [])]
+        allowed = {e["elem"]["val"] if isinstance(e, dict) else e for e in elements}
         for host in json.loads(sys.argv[1]):
             ips = sorted({info[4][0] for info in socket.getaddrinfo(host, 443, socket.AF_INET, socket.SOCK_STREAM)})
             match = [ip for ip in ips if ip in allowed] or ips

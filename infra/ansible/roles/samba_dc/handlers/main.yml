@@ -7,3 +7,9 @@
   ansible.builtin.systemd_service:
     name: systemd-resolved
     state: restarted
+
+# After systemd-resolved: Samba could not bind port 53 in IPv4 while the stub held it
+- name: Restart samba-ad-dc
+  ansible.builtin.systemd_service:
+    name: samba-ad-dc
+    state: restarted

@@ -3,9 +3,6 @@
 
 PLAY [Configure the lab host] **************************************************
 
-TASK [Gathering Facts] *********************************************************
-ok: [lab-vm-host]
-
 PLAY [Check the lab host] ******************************************************
 
 TASK [Gathering Facts] *********************************************************
@@ -28,9 +25,11 @@ included: images for lab-vm-host
 
 TASK [images : Read the base images] *******************************************
 ok: [lab-vm-host] => (item={'name': 'debian-13-genericcloud-amd64.qcow2', 'url': 'https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2', 'checksum': 'sha512:https://cloud.debian.org/images/cloud/trixie/latest/SHA512SUMS'})
+ok: [lab-vm-host] => (item={'name': 'ubuntu-26.04-server-cloudimg-amd64.img', 'url': 'https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img', 'checksum': 'sha256:https://cloud-images.ubuntu.com/releases/26.04/release/SHA256SUMS'})
 
 TASK [images : Every base image is present] ************************************
 ok: [lab-vm-host] => (item=debian-13-genericcloud-amd64.qcow2)
+ok: [lab-vm-host] => (item=ubuntu-26.04-server-cloudimg-amd64.img)
 
 TASK [Check Cockpit] ***********************************************************
 included: cockpit for lab-vm-host
@@ -45,5 +44,5 @@ TASK [cockpit : Cockpit answers] ***********************************************
 ok: [lab-vm-host]
 
 PLAY RECAP *********************************************************************
-lab-vm-host                : ok=13   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+lab-vm-host                : ok=12   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
 

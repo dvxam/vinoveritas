@@ -7,13 +7,6 @@
     name: nftables
     state: reloaded
 
-# The reload empties the set: fill it again at once
-- name: Fill sortie_admin
-  ansible.builtin.systemd_service:
-    name: fw01-sortie-admin.service
-    state: started
-    daemon_reload: true
-
 - name: Restart kea
   ansible.builtin.systemd_service:
     name: kea-dhcp4-server
@@ -23,6 +16,13 @@
   ansible.builtin.systemd_service:
     name: unbound
     state: restarted
+
+# The reload empties the set: fill it again at once, from the restarted Unbound
+- name: Fill sortie_admin
+  ansible.builtin.systemd_service:
+    name: fw01-sortie-admin.service
+    state: started
+    daemon_reload: true
 
 - name: Restart chrony
   ansible.builtin.systemd_service:

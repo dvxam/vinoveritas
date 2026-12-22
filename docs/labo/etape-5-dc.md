@@ -25,7 +25,7 @@ L'étape 5 crée **DC01**, contrôleur du domaine `vinoveritas.local` : une VM *
 
 ## Secrets
 
-Le mot de passe d'`Administrator` et le mot de passe initial de chaque compte sont générés au premier lancement dans `infra/ansible/secrets/` (ignoré par Git) : `ad-administrator-password` et un fichier par compte dans `users/`. Ils servent aussi aux étapes 6 et 7 (jonction au domaine).
+Le mot de passe d'`Administrator` et le mot de passe initial de chaque compte sont générés au premier lancement dans `infra/ansible/secrets/` (ignoré par Git) : `ad-administrator-password` et un fichier par compte dans `users/`. Ils servent aussi aux étapes 6 et 7 (jonction au domaine). Pour les lire ou les réinitialiser : [Mots de passe et accès](mots-de-passe.md).
 
 ## Déploiement
 
