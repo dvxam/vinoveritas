@@ -19,6 +19,8 @@ L'étape 6 crée **FS01**, le serveur de fichiers qui remplace le NAS ouvert à 
 - **Chiffrement des échanges** imposé (SMB 3) ; SMB 1 désactivé.
 - **Audit** des opérations sur les fichiers (module `full_audit` de Samba) envoyé au journal système, pour la collecte par SIEM01 (mission 7).
 
+- **Cockpit** (rôles `cockpit` et `share_rights`), pour voir les fichiers et les droits dans le navigateur, voir [plus bas](#cockpit-fichiers-et-droits).
+
 Le chiffrement au repos, les clichés et les quotas restent à traiter (rapport, mission 5).
 
 ## Déploiement
@@ -40,9 +42,38 @@ mise run files:ssh
 mise run files:forget-key
 ```
 
+## Cockpit : fichiers et droits
+
+Cockpit écoute sur `127.0.0.1:9090` de FS01. On l'atteint par un tunnel SSH, donc par le flux **F11** déjà ouvert : aucune règle n'est ajoutée sur FW01 ni sur FS01.
+
+Une seule fois, donner un mot de passe local au compte `debian` (SSH reste par clé) :
+
+```bash
+mise run files:ssh sudo passwd debian
+```
+
+Puis ouvrir le tunnel et aller sur [https://localhost:9092](https://localhost:9092) (certificat auto-signé), compte `debian`, avec l'accès administrateur activé :
+
+```bash
+mise run files:web
+```
+
+| Page | Ce qu'elle montre |
+|---|---|
+| Navigateur de fichiers (`cockpit-files`) | Les fichiers des partages, dans `/srv/partages` |
+| **Droits des partages** (`share_rights`) | Pour chaque utilisateur et chaque partage : écriture, lecture ou aucun accès, et le groupe qui donne ce droit |
+
+La page des droits est en lecture seule. Elle ne lit pas la matrice d'Ansible, mais ce que FS01 applique : configuration de Samba, ACL de la racine de chaque partage, et membres des groupes demandés à DC01. Des ACL différentes posées sur un sous-dossier n'y apparaissent pas.
+
+À savoir :
+
+- **Cockpit contourne Samba** : un administrateur y voit tous les partages, et ses accès ne sont pas dans le journal `full_audit`. C'est un outil d'administration, pas un accès pour les utilisateurs. Les droits se changent dans `shares` (`infra/ansible/group_vars/all.yml`), qu'Ansible remet en place à chaque lancement.
+- `cockpit-files` vient des backports (absent de Debian 13 stable) : les mises à jour automatiques de sécurité ne le couvrent pas. Cockpit lui-même vient de Debian stable, qui les reçoit.
+- Les tunnels vers l'hôte (`mise run cockpit`) et vers FS01 partagent le cookie de `localhost` : se connecter à l'un peut déconnecter l'autre dans le même navigateur.
+
 ## Contrôles et preuves
 
-`tasks/verify.yml` vérifie en lecture seule l'appartenance au domaine, chaque partage et ses groupes, les ACL attendues, le chiffrement imposé, SMB 1 désactivé et l'audit actif.
+`tasks/verify.yml` vérifie en lecture seule l'appartenance au domaine, chaque partage et ses groupes, les ACL attendues, le chiffrement imposé, SMB 1 désactivé et l'audit actif. Il vérifie aussi que Cockpit n'écoute que sur `127.0.0.1`, et que les droits en vigueur de chaque utilisateur sont exactement ceux de la matrice.
 
 ```bash
 mise run files:verify

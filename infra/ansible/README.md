@@ -14,9 +14,11 @@ flowchart LR
         dir["ad_directory"]
         pwd["ad_passwords"]
         files["file_server"]
+        cockpit["cockpit"]
     end
 
     all["Étapes 1 à 8"]
+    host["Étape 1, hôte"]
     dc["Étape 5, DC01"]
     fs["Étape 6, FS01"]
     sup["Étape 8, SUPERVISION01"]
@@ -31,6 +33,8 @@ flowchart LR
     pwd --> samba
     pwd --> sup
     files --> fs
+    cockpit --> host
+    cockpit --> fs
 ```
 
 | Rôle | Ce qu'il fait |
@@ -40,6 +44,7 @@ flowchart LR
 | `ad_directory` | Crée les OU, les comptes et les groupes |
 | `ad_passwords` | Tire au hasard les secrets manquants (`Administrator`, Zabbix), sur le Mac |
 | `file_server` | Joint FS01 au domaine, crée les partages et leurs droits |
+| `cockpit` | Installe Cockpit, en écoute sur `127.0.0.1` seulement ; chaque machine choisit ses pages |
 
 ## Comment Ansible atteint les machines
 

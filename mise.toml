@@ -285,6 +285,14 @@ run = [{ task = "files:apply" }, { task = "files:ansible" }, { task = "files:pro
 description = "Step 6: SSH to FS01, through the host and OVS"
 run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.20.20"
 
+# 9092: 9090 is Cockpit on the host, 9091 the directory interface (dc:web)
+[tasks."files:web"]
+description = "Step 6: tunnel to Cockpit on FS01 (files, rights): open https://localhost:9092 while it runs, Ctrl-C to close"
+run = [
+  "echo 'Tunnel open: https://localhost:9092 (Ctrl-C to close)'",
+  "ssh -N -L 9092:127.0.0.1:9090 -o ExitOnForwardFailure=yes -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.20.20",
+]
+
 [tasks."files:forget-key"]
 description = "Step 6: forget the host key of FS01, after re-creating it"
 run = "ssh-keygen -R 10.50.20.20"

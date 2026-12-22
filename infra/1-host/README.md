@@ -34,7 +34,7 @@ flowchart LR
 
 ## Ce que fait Ansible (`ansible/`)
 
-Il transforme cette Debian vide en hyperviseur. Les rôles passent dans l'ordre :
+Il transforme cette Debian vide en hyperviseur. Les rôles passent dans l'ordre (`cockpit` est [partagé](../ansible/README.md) avec FS01) :
 
 ```mermaid
 flowchart LR

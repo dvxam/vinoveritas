@@ -1,0 +1,141 @@
+#!/usr/bin/python3 -I
+"""Print, as JSON, who can read or write each Samba share.
+
+Read-only. Uses what FS01 enforces (smb.conf and the ACL of each share directory) and the
+group members known by the domain, never the Ansible rights matrix.
+"""
+
+import json
+import re
+import shlex
+import subprocess
+import sys
+
+NESTED_MEMBER = "1.2.840.113556.1.4.1941"  # LDAP rule: member directly or through other groups
+DISABLED = 0x2
+LEVELS = {"none": 0, "ro": 1, "rw": 2}
+
+
+def run(*command):
+    return subprocess.run(command, check=True, capture_output=True, text=True).stdout
+
+
+def ldap_escape(value):
+    return re.sub(r"[\\*()\x00]", lambda char: f"\\{ord(char[0]):02x}", value)
+
+
+def search(query, *attributes):
+    """Query the domain with the machine account of FS01."""
+    entries = []
+    for block in run("net", "ads", "search", "-P", query, *attributes).split("\n\n"):
+        entry = dict(line.split(": ", 1) for line in block.splitlines() if ": " in line)
+        if entry:
+            entries.append(entry)
+    return entries
+
+
+def read_shares():
+    shares, current = {}, None
+    for line in run("testparm", "-s").splitlines():
+        line = line.strip()
+        if section := re.fullmatch(r"\[(.+)\]", line):
+            current = shares.setdefault(section[1], {})
+        elif current is not None and " = " in line:
+            key, value = line.split(" = ", 1)
+            current[key] = value
+    return {name: options for name, options in shares.items() if "path" in options}
+
+
+def groups_of(option):
+    return {name.lstrip("@+&").lower() for name in shlex.split(option.replace(",", " "))}
+
+
+def read_acl(path):
+    """Level given by the ACL to each named group, mask applied."""
+    named, mask = {}, "rwx"
+    for line in run("getfacl", "-cpE", path).splitlines():
+        if line.startswith("mask::"):
+            mask = line.removeprefix("mask::")
+        elif match := re.fullmatch(r"group:(.+):([r-][w-][x-])", line):
+            named[match[1].replace("\\040", " ").lower()] = match[2]
+
+    def level(permissions):
+        allowed = {bit for bit in permissions if bit != "-" and bit in mask}
+        if not {"r", "x"} <= allowed:
+            return "none"
+        return "rw" if "w" in allowed else "ro"
+
+    return {group: level(permissions) for group, permissions in named.items()}
+
+
+def members(group):
+    found = search(f"(&(objectCategory=group)(sAMAccountName={ldap_escape(group)}))", "distinguishedName")
+    if not found:
+        return set()
+    dn = ldap_escape(found[0]["distinguishedName"])
+    people = search(f"(&(objectCategory=person)(memberOf:{NESTED_MEMBER}:={dn}))", "sAMAccountName")
+    return {person["sAMAccountName"] for person in people}
+
+
+def read_users():
+    users = []
+    for entry in search(
+        "(&(objectCategory=person)(objectClass=user))",
+        "sAMAccountName", "displayName", "userAccountControl", "isCriticalSystemObject",
+    ):
+        disabled = bool(int(entry["userAccountControl"]) & DISABLED)
+        if disabled and entry.get("isCriticalSystemObject") == "TRUE":
+            continue  # krbtgt, Guest
+        login = entry["sAMAccountName"]
+        users.append({"login": login, "name": entry.get("displayName", login), "disabled": disabled})
+    return sorted(users, key=lambda user: user["login"].lower())
+
+
+def main():
+    users, shares, cache = read_users(), [], {}
+
+    def is_member(login, group):
+        if group not in cache:
+            cache[group] = members(group)
+        return login in cache[group]
+
+    for name, options in read_shares().items():
+        acl = read_acl(options["path"])
+        valid = groups_of(options.get("valid users", ""))
+        read_list = groups_of(options.get("read list", ""))
+        write_list = groups_of(options.get("write list", ""))
+        read_only = options.get("read only", "Yes") == "Yes"
+
+        rights = {}
+        for user in users:
+            login = user["login"]
+
+            def belongs(groups):
+                return any(is_member(login, group) for group in groups)
+
+            via = sorted(group for group, level in acl.items() if level != "none" and is_member(login, group))
+            if user["disabled"] or not via or (valid and not belongs(valid)):
+                continue
+            level = max((acl[group] for group in via), key=LEVELS.get)
+            # As Samba does: the write list wins over the read list
+            if not belongs(write_list) and (read_only or belongs(read_list)):
+                level = "ro"
+            rights[login] = {"level": level, "via": via}
+
+        shares.append({
+            "name": name,
+            "path": options["path"],
+            "comment": options.get("comment", ""),
+            "audited": "full_audit" in options.get("vfs objects", ""),
+            "acl": acl,
+            "rights": rights,
+        })
+
+    json.dump({"users": users, "shares": shares}, sys.stdout, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        sys.exit(f"{' '.join(error.cmd)}: {error.stderr.strip() or error.stdout.strip()}")

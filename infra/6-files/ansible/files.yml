@@ -13,6 +13,8 @@
   roles:
     - debian_base
     - file_server
+    - cockpit
+    - share_rights
 
 # Second play: handlers (sshd, nftables, Samba) have run
 - name: Check FS01
@@ -28,4 +30,14 @@
     - name: Check the file server
       ansible.builtin.include_role:
         name: file_server
+        tasks_from: verify
+
+    - name: Check Cockpit
+      ansible.builtin.include_role:
+        name: cockpit
+        tasks_from: verify
+
+    - name: Check the rights page
+      ansible.builtin.include_role:
+        name: share_rights
         tasks_from: verify

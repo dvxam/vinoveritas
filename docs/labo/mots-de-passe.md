@@ -16,7 +16,7 @@ Deux règles suffisent dans la plupart des cas :
 | FW01 | `debian` | Aucun (verrouillé) | `mise run firewall:ssh` |
 | ADMIN01 | `debian` | Aucun (verrouillé) | `mise run admin:ssh` |
 | DC01 | `debian` | Aucun (verrouillé) ; annuaire : `Administrator` | `mise run dc:ssh` |
-| FS01 | `debian` | Aucun (verrouillé) ; partages : comptes du domaine | `mise run files:ssh` |
+| FS01 | `debian` | Aucun en SSH ; pour **Cockpit**, celui choisi avec `passwd` ; partages : comptes du domaine | `mise run files:ssh` |
 | SUPERVISION01 | `debian` | Aucun (verrouillé) ; console Zabbix : `Admin` | `mise run supervision:ssh` |
 | CLIENT01 | `ubuntu` | Aucun ; session graphique : comptes du domaine | `mise run client:ssh` (F21 ouverte) |
 
@@ -70,6 +70,12 @@ Cockpit demande le mot de passe du compte `debian` de l'**hôte**. Il est choisi
 
 ```bash
 mise run ssh sudo passwd debian
+```
+
+Celui de **FS01** (`mise run files:web`) suit la même règle, avec son propre mot de passe :
+
+```bash
+mise run files:ssh sudo passwd debian
 ```
 
 ## Console d'une VM

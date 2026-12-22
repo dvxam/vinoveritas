@@ -1,0 +1,18 @@
+# Cockpit page showing who can read or write each share, from the state of FS01 and the domain
+
+- name: Install the script that reads the rights
+  ansible.builtin.copy:
+    src: share-rights
+    dest: /usr/local/sbin/share-rights
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the page in Cockpit
+  ansible.builtin.copy:
+    src: page/
+    dest: /usr/local/share/cockpit/share-rights/
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"

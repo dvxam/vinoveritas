@@ -172,6 +172,25 @@ visible (R12).
 
 
 // ------------------------------------------------------------------
+== Consultation des droits (Cockpit)
+// ------------------------------------------------------------------
+Cockpit, sur FS01, offre à l'administrateur un navigateur de fichiers et
+une page _Droits des partages_ : pour chaque utilisateur et chaque
+partage, l'accès en vigueur et le groupe qui le donne. Elle lit la
+configuration de Samba, les ACL à la racine des partages et les groupes
+du domaine, et non la matrice d'Ansible : un droit accordé à tort
+par un groupe s'y voit.
+
+#capture("m5-01-cockpit-droits.png", [Droits des partages dans Cockpit,
+  lus sur FS01])
+
+Cockpit n'écoute que sur `127.0.0.1` ; on l'atteint par un tunnel SSH
+depuis la zone ADMIN (F11), sans nouveau flux. *Limite* : il lit les
+fichiers sans passer par Samba, donc hors du journal `full_audit`. Il est
+réservé à l'administration ; les utilisateurs passent par SMB.
+
+
+// ------------------------------------------------------------------
 == Chiffrement au repos (LUKS)
 // ------------------------------------------------------------------
 BitLocker n'existe pas sous Linux ; l'équivalent est LUKS, sur un volume

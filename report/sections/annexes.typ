@@ -20,7 +20,7 @@ orchestrées depuis #gh-fichier("mise.toml").
   [#gh-dossier("infra/1-host")],
   [#gh-fichier("infra/1-host/ansible/roles/libvirt/tasks/verify.yml", texte: [`libvirt`]),
    #gh-fichier("infra/1-host/ansible/roles/images/tasks/verify.yml", texte: [`images`]),
-   #gh-fichier("infra/1-host/ansible/roles/cockpit/tasks/verify.yml", texte: [`cockpit`])],
+   #gh-fichier("infra/ansible/roles/cockpit/tasks/verify.yml", texte: [`cockpit`])],
 
   [2 — Réseaux & OVS],
   [#gh-dossier("infra/2-network")],
@@ -43,7 +43,8 @@ orchestrées depuis #gh-fichier("mise.toml").
 
   [6 — FS01],
   [#gh-dossier("infra/6-files")],
-  [#gh-fichier("infra/ansible/roles/file_server/tasks/verify.yml", texte: [`file_server`])],
+  [#gh-fichier("infra/ansible/roles/file_server/tasks/verify.yml", texte: [`file_server`]),
+   #gh-fichier("infra/6-files/ansible/roles/share_rights/tasks/verify.yml", texte: [`share_rights`])],
 
   [7 — CLIENT01],
   [#gh-dossier("infra/7-client")],
@@ -262,7 +263,7 @@ dans #gh-dossier("report/preuves").
 Playbook #gh-fichier("infra/1-host/ansible/host.yml") (`--tags verify`),
 rôles #gh-fichier("infra/1-host/ansible/roles/libvirt/tasks/verify.yml", texte: [`libvirt`]),
 #gh-fichier("infra/1-host/ansible/roles/images/tasks/verify.yml", texte: [`images`]) et
-#gh-fichier("infra/1-host/ansible/roles/cockpit/tasks/verify.yml", texte: [`cockpit`]).
+#gh-fichier("infra/ansible/roles/cockpit/tasks/verify.yml", texte: [`cockpit`]).
 
 #preuve("host-verify.txt", [Contrôles de l'hôte : KVM, libvirt et Cockpit]) <preuve-hote>
 
@@ -301,7 +302,7 @@ Playbook #gh-fichier("infra/5-dc/ansible/dc.yml") (`--tags verify`), rôles
 == Étape 6 — FS01
 
 Playbook #gh-fichier("infra/6-files/ansible/files.yml") (`--tags verify`),
-rôles `debian_base` et `file_server`.
+rôles `debian_base`, `file_server`, `cockpit` et `share_rights`.
 
 #preuve("files-verify.txt", [Contrôles de FS01 : jonction, partages, ACL,
   chiffrement]) <preuve-fs>
