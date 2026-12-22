@@ -2,13 +2,11 @@
 <!-- Custom decoders for Vino Veritas (Mission 7): FS01 Samba full_audit, DC01 Samba AD JSON audit,
      FW01 nftables syslog drops (F26) and local nftables drops inside VLANs. -->
 
-<!-- FS01: Samba vfs_full_audit (prefix = %u|%I|%S, via journald) -->
-<decoder name="smbd-audit">
-  <program_name>^smbd_audit</program_name>
-</decoder>
-
+<!-- FS01: Samba vfs_full_audit (prefix = %u|%I|%S, via journald). Child of the stock "smbd" decoder,
+     whose program name ^smbd is matched first. -->
 <decoder name="smbd-audit-fields">
-  <parent>smbd-audit</parent>
+  <parent>smbd</parent>
+  <prematch type="pcre2">^[^|]+\|[^|]+\|[^|]+\|[^|]+\|(?:ok|fail)[^|]*\|</prematch>
   <regex type="pcre2">^([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|(.*)$</regex>
   <order>srcuser, srcip, share, action, status, path</order>
 </decoder>
@@ -31,12 +29,9 @@
   <order>in_if, out_if, srcip, dstip, protocol, srcport, dstport</order>
 </decoder>
 
-<!-- DC01: Samba AD JSON audit logs (auth_json_audit, dsdb_json_audit) -->
+<!-- DC01: Samba AD JSON audit logs (auth_json_audit, dsdb_json_audit). Samba indents each line by
+     two spaces, which the stock "json" decoder does not accept. -->
 <decoder name="samba-json-audit">
-  <prematch type="pcre2">^\s*JSON [\w ]+: </prematch>
-</decoder>
-
-<decoder name="samba-json-audit-payload">
-  <parent>samba-json-audit</parent>
-  <plugin_decoder offset="after_prematch">JSON_Decoder</plugin_decoder>
+  <prematch type="pcre2">^\s*\{"timestamp": "[^"]+", "type": "</prematch>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
 </decoder>
