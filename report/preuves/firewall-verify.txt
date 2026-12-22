@@ -1,124 +1,238 @@
-/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
+========================================================================
+PROOF : Check FW01
+Source: firewall.yml (--tags verify)
+Target: fw01
+Date  : 2026-12-22 16:57:34 UTC
+========================================================================
 
-PLAY [Configure FW01] **********************************************************
+--- [firewall] Read the WAN interface ---
+$ ip -4 -d address show dev wan
+2: wan: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1460 qdisc fq_codel state UP group default qlen 1000
+    link/ether 02:50:00:00:00:00 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 68 maxmtu 65535 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 parentbus virtio parentdev virtio0 
+    altname enx025000000000
+    inet 192.168.206.166/24 metric 100 brd 192.168.206.255 scope global dynamic wan
+       valid_lft 2517sec preferred_lft 2517sec
+[OK] The WAN has an address of the nat network, and its MTU
 
-PLAY [Check FW01] **************************************************************
+--- [firewall] Read the default route ---
+$ ip -4 route show default
+default via 192.168.206.1 dev wan proto dhcp src 192.168.206.166 metric 100 
+[OK] The default route goes through the nat network's gateway, on wan
 
-TASK [Check FW01] **************************************************************
-included: firewall for fw01
+--- [firewall] Read the zone interfaces ---
+$ ip -4 -d address show dev admin
+6: admin@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+    link/ether 02:50:00:00:00:01 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 0 maxmtu 65535 
+    vlan protocol 802.1Q id 10 <REORDER_HDR> numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
+    inet 10.50.10.1/24 brd 10.50.10.255 scope global admin
+       valid_lft forever preferred_lft forever
 
-TASK [firewall : Read the WAN interface] ***************************************
-ok: [fw01]
+$ ip -4 -d address show dev serveurs
+5: serveurs@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+    link/ether 02:50:00:00:00:01 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 0 maxmtu 65535 
+    vlan protocol 802.1Q id 20 <REORDER_HDR> numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
+    inet 10.50.20.1/24 brd 10.50.20.255 scope global serveurs
+       valid_lft forever preferred_lft forever
 
-TASK [firewall : The WAN has an address of the nat network, and its MTU] *******
-ok: [fw01]
+$ ip -4 -d address show dev postes
+4: postes@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+    link/ether 02:50:00:00:00:01 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 0 maxmtu 65535 
+    vlan protocol 802.1Q id 30 <REORDER_HDR> numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
+    inet 10.50.30.1/24 brd 10.50.30.255 scope global postes
+       valid_lft forever preferred_lft forever
 
-TASK [firewall : Read the default route] ***************************************
-ok: [fw01]
+$ ip -4 -d address show dev sauvegarde
+7: sauvegarde@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+    link/ether 02:50:00:00:00:01 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 0 maxmtu 65535 
+    vlan protocol 802.1Q id 40 <REORDER_HDR> numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
+    inet 10.50.40.1/24 brd 10.50.40.255 scope global sauvegarde
+       valid_lft forever preferred_lft forever
+[OK] Each zone has its gateway address, on its VLAN of the trunk (admin, serveurs, postes, sauvegarde)
 
-TASK [firewall : The default route goes through the nat network's gateway, on wan] ***
-ok: [fw01]
+--- [firewall] Read IP forwarding ---
+$ cat /proc/sys/net/ipv4/ip_forward
+1
+[OK] FW01 routes between the zones
 
-TASK [firewall : Read the zone interfaces] *************************************
-ok: [fw01] => (item=admin)
-ok: [fw01] => (item=serveurs)
-ok: [fw01] => (item=postes)
-ok: [fw01] => (item=sauvegarde)
+--- [firewall] Read the state of the services ---
+[systemd] nftables: active (exited), enabled
+[systemd] kea-dhcp4-server: active (running), enabled
+[systemd] unbound: active (running), enabled
+[systemd] chrony: active (running), enabled
+[systemd] rsyslog: active (running), enabled
+[systemd] fw01-sortie-admin.timer: active (waiting), enabled
+[OK] The services are running (nftables, kea-dhcp4-server, unbound, chrony, rsyslog, fw01-sortie-admin.timer)
 
-TASK [firewall : Each zone has its gateway address, on its VLAN of the trunk] ***
-ok: [fw01] => (item=admin)
-ok: [fw01] => (item=serveurs)
-ok: [fw01] => (item=postes)
-ok: [fw01] => (item=sauvegarde)
+--- [firewall] Read the loaded rules ---
+$ nft list ruleset
+table inet filter {
+	set sortie_admin {
+		type ipv4_addr
+		flags timeout
+		elements = { 4.163.8.144 timeout 1d expires 23h27m23s452ms,
+			     13.224.230.41 timeout 1d expires 23h59m36s132ms,
+			     13.224.230.60 timeout 1d expires 23h59m36s132ms,
+			     13.224.230.89 timeout 1d expires 23h59m36s132ms,
+			     13.224.230.121 timeout 1d expires 23h59m36s132ms,
+			     20.208.89.80 timeout 1d expires 23h52m34s844ms,
+			     20.208.91.0 timeout 1d expires 23h32m27s456ms,
+			     20.250.119.67 timeout 1d expires 23h12m8s452ms,
+			     74.161.57.176 timeout 1d expires 23h17m13s460ms,
+			     74.161.79.192 timeout 1d expires 23h37m31s944ms,
+			     140.82.121.3 timeout 1d expires 23h57m35s772ms,
+			     140.82.121.4 timeout 1d expires 23h59m36s132ms,
+			     151.101.2.132 timeout 1d expires 23h59m36s132ms,
+			     151.101.66.132 timeout 1d expires 23h59m36s132ms,
+			     151.101.130.132 timeout 1d expires 23h59m36s132ms,
+			     151.101.194.132 timeout 1d expires 23h59m36s132ms,
+			     199.232.170.132 timeout 1d expires 23h59m36s132ms }
+	}
 
-TASK [firewall : Read IP forwarding] *******************************************
-ok: [fw01]
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iifname "lo" accept
+		iifname "admin" ip saddr 10.50.10.0/24 tcp dport 22 accept comment "F13 SSH FW01"
+		iifname "postes" udp dport 67 accept comment "F16 DHCP"
+		iifname "serveurs" ip saddr 10.50.20.10 meta l4proto { tcp, udp } th dport 53 accept comment "F9 DNS DC01"
+		iifname "serveurs" ip saddr 10.50.20.10 udp dport 123 accept comment "F9 NTP DC01"
+		iifname "admin" ip saddr 10.50.10.2 meta l4proto { tcp, udp } th dport 53 accept comment "F19 DNS OVS"
+		iifname "sauvegarde" ip saddr 10.50.40.10 meta l4proto { tcp, udp } th dport 53 accept comment "F19 DNS BACKUP01"
+		log prefix "fw01 drop input: " level info
+	}
 
-TASK [firewall : FW01 routes between the zones] ********************************
-ok: [fw01]
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iifname "postes" ip daddr 10.50.20.10 tcp dport { 53, 88, 389, 445, 464, 3268 } accept comment "F1-F4 F6 AD TCP"
+		iifname "postes" ip daddr 10.50.20.10 udp dport { 53, 88, 123, 389, 464 } accept comment "F1-F3 F6 AD UDP"
+		iifname "postes" ip daddr 10.50.20.20 tcp dport 445 accept comment "F7 SMB FS01"
+		iifname "postes" oifname "wan" ip daddr != { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } tcp dport { 80, 443 } accept comment "F8 Web"
+		iifname "postes" ip daddr 10.50.20.30 tcp dport { 1514, 1515 } accept comment "F23 Wazuh agent POSTES"
+		iifname "postes" ip daddr 10.50.20.40 tcp dport 10051 accept comment "F28 Zabbix agent POSTES"
+		iifname "serveurs" oifname "wan" ip daddr != { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } tcp dport 443 accept comment "F10 Updates SERVEURS"
+		iifname "admin" ip saddr 10.50.10.0/24 ip daddr 10.50.20.0/24 tcp dport 22 accept comment "F11 SSH SERVEURS"
+		iifname "admin" ip saddr 10.50.10.0/24 ip daddr 10.50.20.10 meta l4proto { tcp, udp } th dport 53 accept comment "F12 DNS DC01"
+		iifname "admin" oifname "wan" ip daddr @sortie_admin tcp dport 443 accept comment "F18 Updates ADMIN"
+		iifname "admin" ip saddr 10.50.10.0/24 ip daddr 10.50.20.30 tcp dport { 22, 443, 1514, 1515 } accept comment "F25 SIEM01"
+		iifname "admin" ip saddr 10.50.10.0/24 ip daddr 10.50.20.40 tcp dport 10051 accept comment "F28 Zabbix agent ADMIN"
+		iifname "admin" ip saddr 10.50.10.0/24 ip daddr 10.50.20.40 tcp dport 443 accept comment "F29 Zabbix console"
+		iifname "sauvegarde" ip saddr 10.50.40.10 ip daddr { 10.50.20.10, 10.50.20.20 } tcp dport 445 accept comment "F15 SMB pull"
+		iifname "sauvegarde" ip saddr 10.50.40.10 oifname "wan" ip daddr != { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } tcp dport 443 accept comment "F17 Updates BACKUP01"
+		iifname "sauvegarde" ip saddr 10.50.40.10 ip daddr 10.50.20.30 tcp dport { 1514, 1515 } accept comment "F24 Wazuh agent BACKUP01"
+		iifname "sauvegarde" ip saddr 10.50.40.10 ip daddr 10.50.20.40 tcp dport 10051 accept comment "F28 Zabbix agent BACKUP01"
+		log prefix "fw01 drop forward: " level info
+	}
 
-TASK [firewall : Read the state of the services] *******************************
-ok: [fw01] => (item=nftables)
-ok: [fw01] => (item=kea-dhcp4-server)
-ok: [fw01] => (item=unbound)
-ok: [fw01] => (item=chrony)
-ok: [fw01] => (item=rsyslog)
-ok: [fw01] => (item=fw01-sortie-admin.timer)
+	chain output {
+		type filter hook output priority filter; policy accept;
+	}
+}
+table ip nat {
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "wan" masquerade comment "Outbound NAT"
+	}
+}
+[OK] Every rule of the matrix is loaded (23 items)
+[OK] The temporary rules not enabled on this run are not loaded (F21 SSH POSTES (temporary), F22 SSH BACKUP01 (temporary))
+[OK] Input and forward drop by default, and log first
+[OK] The zones go out through wan with NAT, without port forwarding
 
-TASK [firewall : The services are running] *************************************
-ok: [fw01] => (item=nftables)
-ok: [fw01] => (item=kea-dhcp4-server)
-ok: [fw01] => (item=unbound)
-ok: [fw01] => (item=chrony)
-ok: [fw01] => (item=rsyslog)
-ok: [fw01] => (item=fw01-sortie-admin.timer)
+--- [firewall] Read the set sortie_admin ---
+$ nft list set inet filter sortie_admin
+table inet filter {
+	set sortie_admin {
+		type ipv4_addr
+		flags timeout
+		elements = { 4.163.8.144 timeout 1d expires 23h27m22s864ms,
+			     13.224.230.41 timeout 1d expires 23h59m35s544ms,
+			     13.224.230.60 timeout 1d expires 23h59m35s544ms,
+			     13.224.230.89 timeout 1d expires 23h59m35s544ms,
+			     13.224.230.121 timeout 1d expires 23h59m35s544ms,
+			     20.208.89.80 timeout 1d expires 23h52m34s256ms,
+			     20.208.91.0 timeout 1d expires 23h32m26s868ms,
+			     20.250.119.67 timeout 1d expires 23h12m7s864ms,
+			     74.161.57.176 timeout 1d expires 23h17m12s872ms,
+			     74.161.79.192 timeout 1d expires 23h37m31s356ms,
+			     140.82.121.3 timeout 1d expires 23h57m35s184ms,
+			     140.82.121.4 timeout 1d expires 23h59m35s544ms,
+			     151.101.2.132 timeout 1d expires 23h59m35s544ms,
+			     151.101.66.132 timeout 1d expires 23h59m35s544ms,
+			     151.101.130.132 timeout 1d expires 23h59m35s544ms,
+			     151.101.194.132 timeout 1d expires 23h59m35s544ms,
+			     199.232.170.132 timeout 1d expires 23h59m35s544ms }
+	}
+}
+[OK] The set sortie_admin holds the resolved addresses
 
-TASK [firewall : Read the loaded rules] ****************************************
-ok: [fw01]
+--- [firewall] Read the DHCP server configuration ---
+$ runuser -u _kea -- kea-dhcp4 -t /etc/kea/kea-dhcp4.conf
+2026-12-22 16:57:43.208 INFO  [kea-dhcp4.hosts/27420.140529291036608] HOSTS_BACKENDS_REGISTERED the following host backend types are available: mysql postgresql 
+2026-12-22 16:57:43.208 WARN  [kea-dhcp4.dhcpsrv/27420.140529291036608] DHCPSRV_MT_DISABLED_QUEUE_CONTROL disabling dhcp queue control when multi-threading is enabled.
+2026-12-22 16:57:43.208 WARN  [kea-dhcp4.dhcp4/27420.140529291036608] DHCP4_RESERVATIONS_LOOKUP_FIRST_ENABLED Multi-threading is enabled and host reservations lookup is always performed first.
+2026-12-22 16:57:43.208 INFO  [kea-dhcp4.dhcpsrv/27420.140529291036608] DHCPSRV_CFGMGR_NEW_SUBNET4 a new subnet has been added to configuration: 10.50.30.0/24 with params: valid-lifetime=86400
+2026-12-22 16:57:43.209 INFO  [kea-dhcp4.dhcpsrv/27420.140529291036608] DHCPSRV_CFGMGR_SOCKET_TYPE_SELECT using socket type raw
+2026-12-22 16:57:43.209 INFO  [kea-dhcp4.dhcpsrv/27420.140529291036608] DHCPSRV_CFGMGR_ADD_IFACE listening on interface postes
+2026-12-22 16:57:43.209 INFO  [kea-dhcp4.dhcpsrv/27420.140529291036608] DHCPSRV_CFGMGR_SOCKET_TYPE_DEFAULT "dhcp-socket-type" not specified , using default socket type raw
 
-TASK [firewall : Every rule of the matrix is loaded] ***************************
-ok: [fw01] => (item=F13 SSH FW01)
-ok: [fw01] => (item=F16 DHCP)
-ok: [fw01] => (item=F9 DNS DC01)
-ok: [fw01] => (item=F9 NTP DC01)
-ok: [fw01] => (item=F19 DNS OVS)
-ok: [fw01] => (item=F19 DNS BACKUP01)
-ok: [fw01] => (item=F1-F4 F6 AD TCP)
-ok: [fw01] => (item=F1-F3 F6 AD UDP)
-ok: [fw01] => (item=F7 SMB FS01)
-ok: [fw01] => (item=F8 Web)
-ok: [fw01] => (item=F23 Wazuh agent POSTES)
-ok: [fw01] => (item=F28 Zabbix agent POSTES)
-ok: [fw01] => (item=F10 Updates SERVEURS)
-ok: [fw01] => (item=F11 SSH SERVEURS)
-ok: [fw01] => (item=F12 DNS DC01)
-ok: [fw01] => (item=F18 Updates ADMIN)
-ok: [fw01] => (item=F25 SIEM01)
-ok: [fw01] => (item=F28 Zabbix agent ADMIN)
-ok: [fw01] => (item=F29 Zabbix console)
-ok: [fw01] => (item=F15 SMB pull)
-ok: [fw01] => (item=F17 Updates BACKUP01)
-ok: [fw01] => (item=F24 Wazuh agent BACKUP01)
-ok: [fw01] => (item=F28 Zabbix agent BACKUP01)
+--- [firewall] Read the DHCP server configuration file ---
+[file] /etc/kea/kea-dhcp4.conf
+// Ansible managed
+{
+  "Dhcp4": {
+    "valid-lifetime": 86400,
+    // By MAC only: while it boots, a machine asks twice with two client ids, and the second
+    // request would not get the reserved address, still leased to the first
+    "match-client-id": false,
+    "lease-database": { "type": "memfile", "persist": true, "name": "/var/lib/kea/kea-leases4.csv" },
 
-TASK [firewall : The temporary rules not enabled on this run are not loaded] ***
-ok: [fw01] => (item=F21 SSH POSTES (temporary))
-ok: [fw01] => (item=F22 SSH BACKUP01 (temporary))
+    "interfaces-config": { 
+      "interfaces": [ "postes" ] 
+    },
 
-TASK [firewall : Input and forward drop by default, and log first] *************
-ok: [fw01]
+    "subnet4": [
+      {
+        "id": 1,
+        "subnet": "10.50.30.0/24",
+        "pools": [ 
+          { "pool": "10.50.30.100 - 10.50.30.199" }
+        ],
+        "option-data": [
+          { "name": "routers", "data": "10.50.30.1" },
+          { "name": "domain-name-servers", "data": "10.50.20.10" },
+          { "name": "domain-name", "data": "vinoveritas.local" }
+        ],
+        "reservations": [
+          { "hw-address": "02:50:00:00:30:10", "ip-address": "10.50.30.100" }
+        ]
+      }
+    ],
+    "loggers": [ { "name": "kea-dhcp4", "output-options": [ { "output": "syslog" } ], "severity": "INFO" } ]
+  }
+}
+[OK] DHCP serves the pool of POSTES only, with DC01 as DNS server and the CLIENT01 reservation
 
-TASK [firewall : The zones go out through wan with NAT, without port forwarding] ***
-ok: [fw01]
+--- [firewall] Read the effective SSH server configuration ---
+$ sshd -T
+port 22
+listenaddress 10.50.10.1:22
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+x11forwarding yes
+# (filtered: 7/102 security directives from sshd -T)
+[OK] SSH listens on the ADMIN address only, and accepts keys only
 
-TASK [firewall : Read the set sortie_admin] ************************************
-ok: [fw01]
+--- [firewall] Read the log forwarding ---
+$ cat /etc/rsyslog.d/50-siem01.conf
+kern.*;auth,authpriv.* @10.50.20.30:514
+[OK] Logs are sent to SIEM01
 
-TASK [firewall : The set sortie_admin holds the resolved addresses] ************
-ok: [fw01]
-
-TASK [firewall : Read the DHCP server configuration] ***************************
-ok: [fw01]
-
-TASK [firewall : Read the DHCP server configuration file] **********************
-ok: [fw01]
-
-TASK [firewall : DHCP serves the pool of POSTES only, with DC01 as DNS server and the CLIENT01 reservation] ***
-ok: [fw01]
-
-TASK [firewall : Read the effective SSH server configuration] ******************
-ok: [fw01]
-
-TASK [firewall : SSH listens on the ADMIN address only, and accepts keys only] ***
-ok: [fw01]
-
-TASK [firewall : Read the log forwarding] **************************************
-ok: [fw01]
-
-TASK [firewall : Logs are sent to SIEM01] **************************************
-ok: [fw01]
-
-PLAY RECAP *********************************************************************
-fw01                       : ok=25   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
-
+========================================================================
+SUMMARY
+  fw01             PASS  (11 checks, 13 assertions, 0 failed)
+========================================================================

@@ -1,67 +1,91 @@
-/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
+========================================================================
+PROOF : Check ADMIN01
+Source: admin.yml (--tags verify)
+Target: admin01
+Date  : 2026-12-22 16:57:44 UTC
+========================================================================
 
-PLAY [Configure ADMIN01] *******************************************************
+--- [admin01] Read IPv4 addresses ---
+$ ip -4 -brief address show
+lo               UNKNOWN        127.0.0.1/8 
+enp1s0           UP             10.50.10.10/24 
+[OK] ADMIN01 has its address in VLAN 10 and no interface on the nat network
 
-PLAY [Check ADMIN01] ***********************************************************
+--- [admin01] Read the default IPv4 route ---
+$ ip -4 route show default
+default via 10.50.10.1 dev enp1s0 proto static 
+[OK] The default route goes through FW01 (ADMIN gateway)
 
-TASK [Gathering Facts] *********************************************************
-ok: [admin01]
+--- [admin01] Read the APT sources ---
+$ cat /etc/apt/sources.list.d/debian.sources
+Types: deb
+URIs: https://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 
-TASK [Check ADMIN01] ***********************************************************
-included: admin01 for admin01
+Types: deb
+URIs: https://security.debian.org/debian-security
+Suites: trixie-security
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+[OK] APT sources use HTTPS towards the mirrors of sortie_admin
 
-TASK [admin01 : Read IPv4 addresses] *******************************************
-ok: [admin01]
+--- [admin01] Read the effective SSH server configuration ---
+$ sshd -T
+port 22
+listenaddress [::]:22
+listenaddress 0.0.0.0:22
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+x11forwarding yes
+# (filtered: 8/103 security directives from sshd -T)
+[OK] SSH accepts keys only
 
-TASK [admin01 : ADMIN01 has its address in VLAN 10 and no interface on the nat network] ***
-ok: [admin01]
+--- [admin01] Check that the administration tools are installed ---
+$ sh -c 'command -v "$1"' _ ansible
+/usr/bin/ansible
+$ sh -c 'command -v "$1"' _ git
+/usr/bin/git
+$ sh -c 'command -v "$1"' _ nc
+/usr/bin/nc
+$ sh -c 'command -v "$1"' _ dig
+/usr/bin/dig
+$ sh -c 'command -v "$1"' _ curl
+/usr/bin/curl
+$ sh -c 'command -v "$1"' _ jq
+/usr/bin/jq
+$ sh -c 'command -v "$1"' _ ldapsearch
+/usr/bin/ldapsearch
+$ sh -c 'command -v "$1"' _ kinit
+/usr/bin/kinit
+$ sh -c 'command -v "$1"' _ smbclient
+/usr/bin/smbclient
 
-TASK [admin01 : Read the default IPv4 route] ***********************************
-ok: [admin01]
+--- [admin01] Check allowed management flows from ADMIN01 (F13, F14) ---
+$ nc -zv -w 3 10.50.10.1 22
+Connection to 10.50.10.1 22 port [tcp/ssh] succeeded!
+$ nc -zv -w 3 10.50.10.2 22
+Connection to 10.50.10.2 22 port [tcp/ssh] succeeded!
 
-TASK [admin01 : The default route goes through FW01 (ADMIN gateway)] ***********
-ok: [admin01]
+--- [admin01] Try HTTPS on FW01 ---
+$ nc -zv -w 3 10.50.10.1 443   # rc=1
+nc: connect to 10.50.10.1 port 443 (tcp) timed out: Operation now in progress
+[OK] FW01 has nothing open on 443
 
-TASK [admin01 : Read the APT sources] ******************************************
-ok: [admin01]
+--- [admin01] Try DNS on FW01 (F19 is reserved for OVS and BACKUP01, T23) ---
+$ dig +time=2 +tries=1 @10.50.10.1 debian.org   # rc=9
+;; communications error to 10.50.10.1#53: timed out
 
-TASK [admin01 : APT sources use HTTPS towards the mirrors of sortie_admin] *****
-ok: [admin01]
+; <<>> DiG 9.20.30-1~deb13u1-Debian <<>> +time=2 +tries=1 @10.50.10.1 debian.org
+; (1 server found)
+;; global options: +cmd
+;; no servers could be reached
+[OK] FW01 refuses DNS queries from ADMIN01 (F19, T23)
 
-TASK [admin01 : Read the effective SSH server configuration] *******************
-ok: [admin01]
-
-TASK [admin01 : SSH accepts keys only] *****************************************
-ok: [admin01]
-
-TASK [admin01 : Check that the administration tools are installed] *************
-ok: [admin01] => (item=ansible)
-ok: [admin01] => (item=git)
-ok: [admin01] => (item=nc)
-ok: [admin01] => (item=dig)
-ok: [admin01] => (item=curl)
-ok: [admin01] => (item=jq)
-ok: [admin01] => (item=ldapsearch)
-ok: [admin01] => (item=kinit)
-ok: [admin01] => (item=smbclient)
-
-TASK [admin01 : Check allowed management flows from ADMIN01 (F13, F14)] ********
-ok: [admin01] => (item=F13 FW01 SSH (10.50.10.1:22))
-ok: [admin01] => (item=F14 OVS SSH (10.50.10.2:22))
-
-TASK [admin01 : Try HTTPS on FW01] *********************************************
-ok: [admin01]
-
-TASK [admin01 : FW01 has nothing open on 443] **********************************
-ok: [admin01]
-
-TASK [admin01 : Try DNS on FW01 (F19 is reserved for OVS and BACKUP01, T23)] ***
-ok: [admin01]
-
-TASK [admin01 : FW01 refuses DNS queries from ADMIN01 (F19, T23)] **************
-ok: [admin01]
-
-PLAY RECAP *********************************************************************
-admin01                    : ok=16   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
-
+========================================================================
+SUMMARY
+  admin01          PASS  (8 checks, 6 assertions, 0 failed)
+========================================================================

@@ -1,141 +1,180 @@
-/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
+========================================================================
+PROOF : Check the lab networks
+Source: network.yml (--tags verify)
+Target: lab-vm-host
+Date  : 2026-12-22 16:57:18 UTC
+========================================================================
 
-PLAY [Configure Open vSwitch] **************************************************
+--- [networks] Read the libvirt networks ---
+$ virsh --connect qemu:///system net-info nat
+Name:           nat
+UUID:           30163037-4258-4987-883e-485b55d5b3b2
+Active:         yes
+Persistent:     yes
+Autostart:      yes
+Bridge:         lab-nat
 
-PLAY [Check the lab networks] **************************************************
+$ virsh --connect qemu:///system net-info seg-trunk
+Name:           seg-trunk
+UUID:           06aed596-ca69-4aa6-aeac-c4ff8671cfeb
+Active:         yes
+Persistent:     yes
+Autostart:      yes
+Bridge:         seg-trunk
 
-TASK [Gathering Facts] *********************************************************
-ok: [lab-vm-host]
+$ virsh --connect qemu:///system net-info seg-admin
+Name:           seg-admin
+UUID:           40a5bfdc-b6aa-477e-b72f-8d42a8961a1e
+Active:         yes
+Persistent:     yes
+Autostart:      yes
+Bridge:         seg-admin
 
-TASK [Check the libvirt networks] **********************************************
-included: networks for lab-vm-host
+$ virsh --connect qemu:///system net-info seg-dc
+Name:           seg-dc
+UUID:           3a9a1f1e-e4aa-4708-a022-fd3ff3374a7f
+Active:         yes
+Persistent:     yes
+Autostart:      yes
+Bridge:         seg-dc
 
-TASK [networks : Read the libvirt networks] ************************************
-ok: [lab-vm-host] => (item=nat)
-ok: [lab-vm-host] => (item=seg-trunk)
-ok: [lab-vm-host] => (item=seg-admin)
-ok: [lab-vm-host] => (item=seg-dc)
-ok: [lab-vm-host] => (item=seg-fs)
-ok: [lab-vm-host] => (item=seg-siem)
-ok: [lab-vm-host] => (item=seg-supervision)
-ok: [lab-vm-host] => (item=seg-cli)
-ok: [lab-vm-host] => (item=seg-backup)
+$ virsh --connect qemu:///system net-info seg-fs
+Name:           seg-fs
+UUID:           b58692bc-db89-4b1c-a8be-87786e0ad918
+Active:         yes
+Persistent:     yes
+Autostart:      yes
+Bridge:         seg-fs
 
-TASK [networks : Every network is active and starts with the host] *************
-ok: [lab-vm-host] => (item=nat)
-ok: [lab-vm-host] => (item=seg-trunk)
-ok: [lab-vm-host] => (item=seg-admin)
-ok: [lab-vm-host] => (item=seg-dc)
-ok: [lab-vm-host] => (item=seg-fs)
-ok: [lab-vm-host] => (item=seg-siem)
-ok: [lab-vm-host] => (item=seg-supervision)
-ok: [lab-vm-host] => (item=seg-cli)
-ok: [lab-vm-host] => (item=seg-backup)
+$ virsh --connect qemu:///system net-info seg-siem
+Name:           seg-siem
+UUID:           1382a239-1c8e-47c4-9dd6-e0b8379c52cf
+Active:         yes
+Persistent:     yes
+Autostart:      yes
+Bridge:         seg-siem
 
-TASK [networks : Read the forward mode of the nat network] *********************
-ok: [lab-vm-host]
+$ virsh --connect qemu:///system net-info seg-supervision
+Name:           seg-supervision
+UUID:           c5beb02e-6f2c-4fd9-8554-fbd096bc90fe
+Active:         yes
+Persistent:     yes
+Autostart:      yes
+Bridge:         seg-supervision
 
-TASK [networks : The nat network is NATed] *************************************
-ok: [lab-vm-host]
+$ virsh --connect qemu:///system net-info seg-cli
+Name:           seg-cli
+UUID:           2df58aea-c315-4267-bc3d-5c20649cfaee
+Active:         yes
+Persistent:     yes
+Autostart:      yes
+Bridge:         seg-cli
 
-TASK [networks : Read the addresses of the segment bridges] ********************
-ok: [lab-vm-host] => (item=seg-trunk)
-ok: [lab-vm-host] => (item=seg-admin)
-ok: [lab-vm-host] => (item=seg-dc)
-ok: [lab-vm-host] => (item=seg-fs)
-ok: [lab-vm-host] => (item=seg-siem)
-ok: [lab-vm-host] => (item=seg-supervision)
-ok: [lab-vm-host] => (item=seg-cli)
-ok: [lab-vm-host] => (item=seg-backup)
+$ virsh --connect qemu:///system net-info seg-backup
+Name:           seg-backup
+UUID:           83fdf628-ee0c-4c7d-bb18-052dfbbffb9a
+Active:         yes
+Persistent:     yes
+Autostart:      yes
+Bridge:         seg-backup
+[OK] Every network is active and starts with the host (9 items)
 
-TASK [networks : The host has no address on the segments] **********************
-ok: [lab-vm-host] => (item=seg-trunk)
-ok: [lab-vm-host] => (item=seg-admin)
-ok: [lab-vm-host] => (item=seg-dc)
-ok: [lab-vm-host] => (item=seg-fs)
-ok: [lab-vm-host] => (item=seg-siem)
-ok: [lab-vm-host] => (item=seg-supervision)
-ok: [lab-vm-host] => (item=seg-cli)
-ok: [lab-vm-host] => (item=seg-backup)
+--- [networks] Read the forward mode of the nat network ---
+$ virsh --connect qemu:///system net-dumpxml nat --xpath /network/forward/@mode
+ mode="nat"
+[OK] The nat network is NATed
 
-PLAY [Check Open vSwitch] ******************************************************
+--- [networks] Read the addresses of the segment bridges ---
+$ ip -brief address show dev seg-trunk
+seg-trunk        UP             
+$ ip -brief address show dev seg-admin
+seg-admin        UP             
+$ ip -brief address show dev seg-dc
+seg-dc           UP             
+$ ip -brief address show dev seg-fs
+seg-fs           UP             
+$ ip -brief address show dev seg-siem
+seg-siem         UP             
+$ ip -brief address show dev seg-supervision
+seg-supervision  UP             
+$ ip -brief address show dev seg-cli
+seg-cli          UP             
+$ ip -brief address show dev seg-backup
+seg-backup       UP             
+[OK] The host has no address on the segments (8 items)
 
-TASK [Gathering Facts] *********************************************************
-ok: [ovs]
+========================================================================
+PROOF : Check Open vSwitch
+Source: network.yml (--tags verify)
+Target: ovs
+Date  : 2026-12-22 16:57:18 UTC
+========================================================================
 
-TASK [Check Open vSwitch] ******************************************************
-included: ovs for ovs
+--- [ovs] Read the ports of br0 ---
+$ ovs-vsctl list-ports br0
+mgmt
+seg-admin
+seg-backup
+seg-cli
+seg-dc
+seg-fs
+seg-siem
+seg-supervision
+seg-trunk
+[OK] Every card and the management port are ports of br0 (9 items)
 
-TASK [ovs : Read the ports of br0] *********************************************
-ok: [ovs]
+--- [ovs] Read the VLAN tag of each port ---
+$ ovs-vsctl get Port seg-trunk tag
+[]
+$ ovs-vsctl get Port seg-admin tag
+10
+$ ovs-vsctl get Port seg-dc tag
+20
+$ ovs-vsctl get Port seg-fs tag
+20
+$ ovs-vsctl get Port seg-siem tag
+20
+$ ovs-vsctl get Port seg-supervision tag
+20
+$ ovs-vsctl get Port seg-cli tag
+30
+$ ovs-vsctl get Port seg-backup tag
+40
+$ ovs-vsctl get Port mgmt tag
+10
+[OK] Each access port is on its VLAN, and the trunk on none (9 items)
 
-TASK [ovs : Every card and the management port are ports of br0] ***************
-ok: [ovs] => (item=seg-trunk)
-ok: [ovs] => (item=seg-admin)
-ok: [ovs] => (item=seg-dc)
-ok: [ovs] => (item=seg-fs)
-ok: [ovs] => (item=seg-siem)
-ok: [ovs] => (item=seg-supervision)
-ok: [ovs] => (item=seg-cli)
-ok: [ovs] => (item=seg-backup)
-ok: [ovs] => (item=mgmt)
+--- [ovs] Read the state of the segment cards ---
+$ cat /sys/class/net/seg-trunk/operstate
+up
+$ cat /sys/class/net/seg-admin/operstate
+up
+$ cat /sys/class/net/seg-dc/operstate
+up
+$ cat /sys/class/net/seg-fs/operstate
+up
+$ cat /sys/class/net/seg-siem/operstate
+up
+$ cat /sys/class/net/seg-supervision/operstate
+up
+$ cat /sys/class/net/seg-cli/operstate
+up
+$ cat /sys/class/net/seg-backup/operstate
+up
+[OK] Every segment card is up (8 items)
 
-TASK [ovs : Read the VLAN tag of each port] ************************************
-ok: [ovs] => (item=seg-trunk)
-ok: [ovs] => (item=seg-admin)
-ok: [ovs] => (item=seg-dc)
-ok: [ovs] => (item=seg-fs)
-ok: [ovs] => (item=seg-siem)
-ok: [ovs] => (item=seg-supervision)
-ok: [ovs] => (item=seg-cli)
-ok: [ovs] => (item=seg-backup)
-ok: [ovs] => (item=mgmt)
+--- [ovs] Read the type of the management port ---
+$ ovs-vsctl get Interface mgmt type
+internal
+[OK] The management port is internal to the bridge
 
-TASK [ovs : Each access port is on its VLAN, and the trunk on none] ************
-ok: [ovs] => (item=seg-trunk)
-ok: [ovs] => (item=seg-admin)
-ok: [ovs] => (item=seg-dc)
-ok: [ovs] => (item=seg-fs)
-ok: [ovs] => (item=seg-siem)
-ok: [ovs] => (item=seg-supervision)
-ok: [ovs] => (item=seg-cli)
-ok: [ovs] => (item=seg-backup)
-ok: [ovs] => (item=mgmt)
+--- [ovs] Read the address of the management port ---
+$ ip -brief address show dev mgmt
+mgmt             UNKNOWN        10.50.10.2/24 fe80::443c:b7ff:fe10:476b/64 
+[OK] The management port has its address
 
-TASK [ovs : Read the state of the segment cards] *******************************
-ok: [ovs] => (item=seg-trunk)
-ok: [ovs] => (item=seg-admin)
-ok: [ovs] => (item=seg-dc)
-ok: [ovs] => (item=seg-fs)
-ok: [ovs] => (item=seg-siem)
-ok: [ovs] => (item=seg-supervision)
-ok: [ovs] => (item=seg-cli)
-ok: [ovs] => (item=seg-backup)
-
-TASK [ovs : Every segment card is up] ******************************************
-ok: [ovs] => (item=seg-trunk)
-ok: [ovs] => (item=seg-admin)
-ok: [ovs] => (item=seg-dc)
-ok: [ovs] => (item=seg-fs)
-ok: [ovs] => (item=seg-siem)
-ok: [ovs] => (item=seg-supervision)
-ok: [ovs] => (item=seg-cli)
-ok: [ovs] => (item=seg-backup)
-
-TASK [ovs : Read the type of the management port] ******************************
-ok: [ovs]
-
-TASK [ovs : The management port is internal to the bridge] *********************
-ok: [ovs]
-
-TASK [ovs : Read the address of the management port] ***************************
-ok: [ovs]
-
-TASK [ovs : The management port has its address] *******************************
-ok: [ovs]
-
-PLAY RECAP *********************************************************************
-lab-vm-host                : ok=8    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
-ovs                        : ok=12   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
-
+========================================================================
+SUMMARY
+  lab-vm-host      PASS  (3 checks, 3 assertions, 0 failed)
+  ovs              PASS  (5 checks, 5 assertions, 0 failed)
+========================================================================

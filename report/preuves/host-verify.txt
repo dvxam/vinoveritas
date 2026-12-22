@@ -1,48 +1,35 @@
-/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
+========================================================================
+PROOF : Check the lab host
+Source: host.yml (--tags verify)
+Target: lab-vm-host
+Date  : 2026-12-22 16:57:12 UTC
+========================================================================
 
-PLAY [Configure the lab host] **************************************************
+--- [libvirt] Read /dev/kvm ---
+[stat] /dev/kvm -> char-device, mode=0660, owner=root:kvm
+[OK] KVM is available (nested virtualization)
 
-PLAY [Check the lab host] ******************************************************
+--- [libvirt] Connect to libvirt without sudo ---
+$ virsh --connect qemu:///system version
+Compiled against library: libvirt 11.3.0
+Using library: libvirt 11.3.0
+Using API: QEMU 11.3.0
+Running hypervisor: QEMU 10.0.13
 
-TASK [Gathering Facts] *********************************************************
-ok: [lab-vm-host]
+--- [images] Read the base images ---
+[stat] /var/lib/libvirt/images/base/debian-13-genericcloud-amd64.qcow2 -> file, mode=0644, owner=libvirt-qemu:libvirt-qemu, size=327.8 MiB
+[stat] /var/lib/libvirt/images/base/ubuntu-26.04-server-cloudimg-amd64.img -> file, mode=0644, owner=libvirt-qemu:libvirt-qemu, size=807.0 MiB
+[OK] Every base image is present (debian-13-genericcloud-amd64.qcow2, ubuntu-26.04-server-cloudimg-amd64.img)
 
-TASK [Check libvirt] ***********************************************************
-included: libvirt for lab-vm-host
+--- [cockpit] Read the sockets listening on the Cockpit port ---
+$ ss --listening --tcp --numeric --no-header sport = :9090
+LISTEN 0      4096   127.0.0.1:9090 0.0.0.0:*
+[OK] Cockpit listens on 127.0.0.1 only
 
-TASK [libvirt : Read /dev/kvm] *************************************************
-ok: [lab-vm-host]
+--- [cockpit] Cockpit answers ---
+[http] GET https://127.0.0.1:9090/ -> HTTP 200
 
-TASK [libvirt : KVM is available (nested virtualization)] **********************
-ok: [lab-vm-host]
-
-TASK [libvirt : Connect to libvirt without sudo] *******************************
-ok: [lab-vm-host]
-
-TASK [Check the base images] ***************************************************
-included: images for lab-vm-host
-
-TASK [images : Read the base images] *******************************************
-ok: [lab-vm-host] => (item={'name': 'debian-13-genericcloud-amd64.qcow2', 'url': 'https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2', 'checksum': 'sha512:https://cloud.debian.org/images/cloud/trixie/latest/SHA512SUMS'})
-ok: [lab-vm-host] => (item={'name': 'ubuntu-26.04-server-cloudimg-amd64.img', 'url': 'https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img', 'checksum': 'sha256:https://cloud-images.ubuntu.com/releases/26.04/release/SHA256SUMS'})
-
-TASK [images : Every base image is present] ************************************
-ok: [lab-vm-host] => (item=debian-13-genericcloud-amd64.qcow2)
-ok: [lab-vm-host] => (item=ubuntu-26.04-server-cloudimg-amd64.img)
-
-TASK [Check Cockpit] ***********************************************************
-included: cockpit for lab-vm-host
-
-TASK [cockpit : Read the sockets listening on the Cockpit port] ****************
-ok: [lab-vm-host]
-
-TASK [cockpit : Cockpit listens on 127.0.0.1 only] *****************************
-ok: [lab-vm-host]
-
-TASK [cockpit : Cockpit answers] ***********************************************
-ok: [lab-vm-host]
-
-PLAY RECAP *********************************************************************
-lab-vm-host                : ok=12   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
-
+========================================================================
+SUMMARY
+  lab-vm-host      PASS  (5 checks, 3 assertions, 0 failed)
+========================================================================

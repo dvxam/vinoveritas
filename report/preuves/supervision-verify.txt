@@ -1,199 +1,281 @@
-/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
+========================================================================
+PROOF : Check the agents
+Source: supervision.yml (--tags verify)
+Target: admin01, dc01, fs01, fw01, ovs, supervision01
+Date  : 2026-12-22 16:58:51 UTC
+========================================================================
 
-PLAY [Configure SUPERVISION01] *************************************************
+--- [zabbix_agent] Read the state of the agent ---
+[admin01]
+[systemd] zabbix-agent: active (running), enabled
 
-PLAY [Install the agents] ******************************************************
+[dc01]
+[systemd] zabbix-agent: active (running), enabled
 
-PLAY [Check the agents] ********************************************************
+[fs01]
+[systemd] zabbix-agent: active (running), enabled
 
-TASK [Check the agent] *********************************************************
-included: zabbix_agent for fw01, ovs, admin01, dc01, fs01, supervision01
+[fw01]
+[systemd] zabbix-agent: active (running), enabled
 
-TASK [zabbix_agent : Read the state of the agent] ******************************
-ok: [fs01]
-ok: [ovs]
-ok: [admin01]
-ok: [dc01]
-ok: [fw01]
-ok: [supervision01]
+[ovs]
+[systemd] zabbix-agent: active (running), enabled
 
-TASK [zabbix_agent : The agent is running] *************************************
-ok: [fw01]
-ok: [ovs]
-ok: [admin01]
-ok: [dc01]
-ok: [fs01]
-ok: [supervision01]
+[supervision01]
+[systemd] zabbix-agent: active (running), enabled
+[OK] The agent is running (admin01, dc01, fs01, fw01, ovs, supervision01)
 
-TASK [zabbix_agent : Read the listening ports] *********************************
-ok: [dc01]
-ok: [admin01]
-ok: [ovs]
-ok: [fw01]
-ok: [fs01]
-ok: [supervision01]
+--- [zabbix_agent] Read the listening ports ---
+[admin01]
+$ ss -Hltnp
+LISTEN 0      4096   127.0.0.53%lo:53   0.0.0.0:* users:(("systemd-resolve",pid=390,fd=19))
+LISTEN 0      128          0.0.0.0:22   0.0.0.0:* users:(("sshd",pid=767,fd=6))            
+LISTEN 0      4096      127.0.0.54:53   0.0.0.0:* users:(("systemd-resolve",pid=390,fd=21))
+LISTEN 0      4096         0.0.0.0:5355 0.0.0.0:* users:(("systemd-resolve",pid=390,fd=12))
+LISTEN 0      128             [::]:22      [::]:* users:(("sshd",pid=767,fd=7))            
+LISTEN 0      4096            [::]:5355    [::]:* users:(("systemd-resolve",pid=390,fd=14))
 
-TASK [zabbix_agent : The agent listens on no port] *****************************
-ok: [fw01]
-ok: [ovs]
-ok: [admin01]
-ok: [dc01]
-ok: [fs01]
-ok: [supervision01]
+[dc01]
+$ ss -Hltnp
+LISTEN 0      50       0.0.0.0:445   0.0.0.0:* users:(("smbd",pid=4815,fd=37))                                                                                                                                                                                                                                                                                 
+LISTEN 0      10       0.0.0.0:389   0.0.0.0:* users:(("ldap(3",pid=4895,fd=34),("ldap(2",pid=4893,fd=34),("ldap(1",pid=4891,fd=34),("ldap(0",pid=4889,fd=34),("ldap[master]",pid=4828,fd=34))                                                                                                                                                                 
+LISTEN 0      10       0.0.0.0:464   0.0.0.0:* users:(("kdc(3",pid=4849,fd=40),("kdc(2",pid=4845,fd=40),("kdc(1",pid=4842,fd=40),("kdc(0",pid=4835,fd=40),("kdc[master]",pid=4832,fd=40))                                                                                                                                                                      
+LISTEN 0      10       0.0.0.0:135   0.0.0.0:* users:(("rpc(0",pid=4817,fd=32))                                                                                                                                                                                                                                                                                
+LISTEN 0      50       0.0.0.0:139   0.0.0.0:* users:(("smbd",pid=4815,fd=38))                                                                                                                                                                                                                                                                                 
+LISTEN 0      4096     0.0.0.0:5355  0.0.0.0:* users:(("systemd-resolve",pid=4794,fd=12))                                                                                                                                                                                                                                                                      
+LISTEN 0      10       0.0.0.0:3268  0.0.0.0:* users:(("ldap(3",pid=4895,fd=36),("ldap(2",pid=4893,fd=36),("ldap(1",pid=4891,fd=36),("ldap(0",pid=4889,fd=36),("ldap[master]",pid=4828,fd=36))                                                                                                                                                                 
+LISTEN 0      10       0.0.0.0:3269  0.0.0.0:* users:(("ldap(3",pid=4895,fd=37),("ldap(2",pid=4893,fd=37),("ldap(1",pid=4891,fd=37),("ldap(0",pid=4889,fd=37),("ldap[master]",pid=4828,fd=37))                                                                                                                                                                 
+LISTEN 0      10       0.0.0.0:53    0.0.0.0:* users:(("dns[master]",pid=4855,fd=48))                                                                                                                                                                                                                                                                          
+LISTEN 0      128      0.0.0.0:22    0.0.0.0:* users:(("sshd",pid=5092,fd=6))                                                                                                                                                                                                                                                                                  
+LISTEN 0      10       0.0.0.0:49152 0.0.0.0:* users:(("rpc(3",pid=4826,fd=25),("rpc(2",pid=4822,fd=25),("rpc(1",pid=4820,fd=25),("rpc(0",pid=4817,fd=25),("rpc[master]",pid=4812,fd=25))                                                                                                                                                                      
+LISTEN 0      10       0.0.0.0:49153 0.0.0.0:* users:(("rpc(0",pid=4817,fd=13))                                                                                                                                                                                                                                                                                
+LISTEN 0      10       0.0.0.0:49154 0.0.0.0:* users:(("rpc(0",pid=4817,fd=24))                                                                                                                                                                                                                                                                                
+LISTEN 0      10       0.0.0.0:88    0.0.0.0:* users:(("kdc(3",pid=4849,fd=38),("kdc(2",pid=4845,fd=38),("kdc(1",pid=4842,fd=38),("kdc(0",pid=4835,fd=38),("kdc[master]",pid=4832,fd=38))                                                                                                                                                                      
+LISTEN 0      511    127.0.0.1:8080  0.0.0.0:* users:(("apache2",pid=55596,fd=3),("apache2",pid=51254,fd=3),("apache2",pid=47174,fd=3),("apache2",pid=47079,fd=3),("apache2",pid=47078,fd=3),("apache2",pid=47077,fd=3),("apache2",pid=47056,fd=3),("apache2",pid=44583,fd=3),("apache2",pid=44581,fd=3),("apache2",pid=44580,fd=3),("apache2",pid=44577,fd=3))
+LISTEN 0      10       0.0.0.0:636   0.0.0.0:* users:(("ldap(3",pid=4895,fd=35),("ldap(2",pid=4893,fd=35),("ldap(1",pid=4891,fd=35),("ldap(0",pid=4889,fd=35),("ldap[master]",pid=4828,fd=35))                                                                                                                                                                 
+LISTEN 0      50          [::]:445      [::]:* users:(("smbd",pid=4815,fd=35))                                                                                                                                                                                                                                                                                 
+LISTEN 0      10          [::]:389      [::]:* users:(("ldap(3",pid=4895,fd=29),("ldap(2",pid=4893,fd=29),("ldap(1",pid=4891,fd=29),("ldap(0",pid=4889,fd=29),("ldap[master]",pid=4828,fd=29))                                                                                                                                                                 
+LISTEN 0      10          [::]:464      [::]:* users:(("kdc(3",pid=4849,fd=36),("kdc(2",pid=4845,fd=36),("kdc(1",pid=4842,fd=36),("kdc(0",pid=4835,fd=36),("kdc[master]",pid=4832,fd=36))                                                                                                                                                                      
+LISTEN 0      10          [::]:135      [::]:* users:(("rpc(0",pid=4817,fd=31))                                                                                                                                                                                                                                                                                
+LISTEN 0      50          [::]:139      [::]:* users:(("smbd",pid=4815,fd=36))                                                                                                                                                                                                                                                                                 
+LISTEN 0      4096        [::]:5355     [::]:* users:(("systemd-resolve",pid=4794,fd=14))                                                                                                                                                                                                                                                                      
+LISTEN 0      10          [::]:3268     [::]:* users:(("ldap(3",pid=4895,fd=32),("ldap(2",pid=4893,fd=32),("ldap(1",pid=4891,fd=32),("ldap(0",pid=4889,fd=32),("ldap[master]",pid=4828,fd=32))                                                                                                                                                                 
+LISTEN 0      10          [::]:3269     [::]:* users:(("ldap(3",pid=4895,fd=33),("ldap(2",pid=4893,fd=33),("ldap(1",pid=4891,fd=33),("ldap(0",pid=4889,fd=33),("ldap[master]",pid=4828,fd=33))                                                                                                                                                                 
+LISTEN 0      10          [::]:53       [::]:* users:(("dns[master]",pid=4855,fd=45))                                                                                                                                                                                                                                                                          
+LISTEN 0      128         [::]:22       [::]:* users:(("sshd",pid=5092,fd=7))                                                                                                                                                                                                                                                                                  
+LISTEN 0      10          [::]:49152    [::]:* users:(("rpc(3",pid=4826,fd=23),("rpc(2",pid=4822,fd=23),("rpc(1",pid=4820,fd=23),("rpc(0",pid=4817,fd=23),("rpc[master]",pid=4812,fd=23))                                                                                                                                                                      
+LISTEN 0      10          [::]:49153    [::]:* users:(("rpc(0",pid=4817,fd=12))                                                                                                                                                                                                                                                                                
+LISTEN 0      10          [::]:49154    [::]:* users:(("rpc(0",pid=4817,fd=18))                                                                                                                                                                                                                                                                                
+LISTEN 0      10          [::]:88       [::]:* users:(("kdc(3",pid=4849,fd=33),("kdc(2",pid=4845,fd=33),("kdc(1",pid=4842,fd=33),("kdc(0",pid=4835,fd=33),("kdc[master]",pid=4832,fd=33))                                                                                                                                                                      
+LISTEN 0      10          [::]:636      [::]:* users:(("ldap(3",pid=4895,fd=31),("ldap(2",pid=4893,fd=31),("ldap(1",pid=4891,fd=31),("ldap(0",pid=4889,fd=31),("ldap[master]",pid=4828,fd=31))                                                                                                                                                                 
 
-TASK [zabbix_agent : Read the permissions of the pre-shared key] ***************
-ok: [fw01]
-ok: [admin01]
-ok: [fs01]
-ok: [ovs]
-ok: [dc01]
-ok: [supervision01]
+[fs01]
+$ ss -Hltnp
+LISTEN 0      4096      127.0.0.54:53   0.0.0.0:* users:(("systemd-resolve",pid=381,fd=21))                     
+LISTEN 0      4096         0.0.0.0:5355 0.0.0.0:* users:(("systemd-resolve",pid=381,fd=12))                     
+LISTEN 0      4096   127.0.0.53%lo:53   0.0.0.0:* users:(("systemd-resolve",pid=381,fd=19))                     
+LISTEN 0      4096       127.0.0.1:9090 0.0.0.0:* users:(("cockpit-tls",pid=15674,fd=3),("systemd",pid=1,fd=58))
+LISTEN 0      128          0.0.0.0:22   0.0.0.0:* users:(("sshd",pid=755,fd=6))                                 
+LISTEN 0      50           0.0.0.0:445  0.0.0.0:* users:(("smbd",pid=3880,fd=29))                               
+LISTEN 0      4096            [::]:5355    [::]:* users:(("systemd-resolve",pid=381,fd=14))                     
+LISTEN 0      128             [::]:22      [::]:* users:(("sshd",pid=755,fd=7))                                 
+LISTEN 0      50              [::]:445     [::]:* users:(("smbd",pid=3880,fd=28))                               
 
-TASK [zabbix_agent : Only root and the agent read the pre-shared key] **********
-ok: [fw01]
-ok: [ovs]
-ok: [admin01]
-ok: [dc01]
-ok: [fs01]
-ok: [supervision01]
+[fw01]
+$ ss -Hltnp
+LISTEN 0      4096   127.0.0.53%lo:53   0.0.0.0:* users:(("systemd-resolve",pid=365,fd=17))
+LISTEN 0      256       10.50.40.1:53   0.0.0.0:* users:(("unbound",pid=15508,fd=10))      
+LISTEN 0      256       10.50.20.1:53   0.0.0.0:* users:(("unbound",pid=15508,fd=8))       
+LISTEN 0      4096      127.0.0.54:53   0.0.0.0:* users:(("systemd-resolve",pid=365,fd=19))
+LISTEN 0      256        127.0.0.1:53   0.0.0.0:* users:(("unbound",pid=15508,fd=4))       
+LISTEN 0      256       10.50.10.1:53   0.0.0.0:* users:(("unbound",pid=15508,fd=6))       
+LISTEN 0      4096         0.0.0.0:5355 0.0.0.0:* users:(("systemd-resolve",pid=365,fd=12))
+LISTEN 0      128       10.50.10.1:22   0.0.0.0:* users:(("sshd",pid=709,fd=6))            
 
-PLAY [Check SUPERVISION01] *****************************************************
+[ovs]
+$ ss -Hltnp
+LISTEN 0      4096   127.0.0.53%lo:53   0.0.0.0:* users:(("systemd-resolve",pid=338,fd=19))
+LISTEN 0      4096      127.0.0.54:53   0.0.0.0:* users:(("systemd-resolve",pid=338,fd=21))
+LISTEN 0      128          0.0.0.0:22   0.0.0.0:* users:(("sshd",pid=784,fd=6))            
+LISTEN 0      4096         0.0.0.0:5355 0.0.0.0:* users:(("systemd-resolve",pid=338,fd=12))
+LISTEN 0      128             [::]:22      [::]:* users:(("sshd",pid=784,fd=7))            
+LISTEN 0      4096            [::]:5355    [::]:* users:(("systemd-resolve",pid=338,fd=14))
 
-TASK [Gathering Facts] *********************************************************
-ok: [supervision01]
+[supervision01]
+$ ss -Hltnp
+LISTEN 0      4096         0.0.0.0:10051 0.0.0.0:* users:(("zabbix_server",pid=16221,fd=11),("zabbix_server",pid=16220,fd=11),("zabbix_server",pid=16217,fd=11),("zabbix_server",pid=16216,fd=11),("zabbix_server",pid=16212,fd=11),("zabbix_server",pid=16211,fd=11),("zabbix_server",pid=16210,fd=11),("zabbix_server",pid=16206,fd=11),("zabbix_server",pid=16205,fd=11),("zabbix_server",pid=16204,fd=11),("zabbix_server",pid=16200,fd=11),("zabbix_server",pid=16199,fd=11),("zabbix_server",pid=16198,fd=11),("zabbix_server",pid=16194,fd=11),("zabbix_server",pid=16193,fd=11),("zabbix_server",pid=16192,fd=11),("zabbix_server",pid=16190,fd=11),("zabbix_server",pid=16189,fd=11),("zabbix_server",pid=16184,fd=11),("zabbix_server",pid=16183,fd=11),("zabbix_server",pid=16182,fd=11),("zabbix_server",pid=16177,fd=11),("zabbix_server",pid=16176,fd=11),("zabbix_server",pid=16175,fd=11),("zabbix_server",pid=16173,fd=11),("zabbix_server",pid=16172,fd=11),("zabbix_server",pid=16171,fd=11),("zabbix_server",pid=16170,fd=11),("zabbix_server",pid=16169,fd=11),("zabbix_server",pid=16166,fd=11),("zabbix_server",pid=16165,fd=11),("zabbix_server",pid=16164,fd=11),("zabbix_server",pid=16163,fd=11),("zabbix_server",pid=16160,fd=11),("zabbix_server",pid=16159,fd=11),("zabbix_server",pid=16158,fd=11),("zabbix_server",pid=16153,fd=11),("zabbix_server",pid=16152,fd=11),("zabbix_server",pid=16151,fd=11),("zabbix_server",pid=16150,fd=11),("zabbix_server",pid=16132,fd=11),("zabbix_server",pid=16131,fd=11),("zabbix_server",pid=16130,fd=11),("zabbix_server",pid=16128,fd=11),("zabbix_server",pid=16127,fd=11),("zabbix_server",pid=16126,fd=11),("zabbix_server",pid=16125,fd=11),("zabbix_server",pid=16115,fd=11),("zabbix_server",pid=16114,fd=11),("zabbix_server",pid=16110,fd=11))
+LISTEN 0      4096         0.0.0.0:5355  0.0.0.0:* users:(("systemd-resolve",pid=394,fd=12))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+LISTEN 0      200        127.0.0.1:5432  0.0.0.0:* users:(("postgres",pid=15271,fd=7))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
+LISTEN 0      4096   127.0.0.53%lo:53    0.0.0.0:* users:(("systemd-resolve",pid=394,fd=19))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+LISTEN 0      4096      127.0.0.54:53    0.0.0.0:* users:(("systemd-resolve",pid=394,fd=21))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+LISTEN 0      128          0.0.0.0:22    0.0.0.0:* users:(("sshd",pid=769,fd=6))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+LISTEN 0      4096            [::]:10051    [::]:* users:(("zabbix_server",pid=16221,fd=12),("zabbix_server",pid=16220,fd=12),("zabbix_server",pid=16217,fd=12),("zabbix_server",pid=16216,fd=12),("zabbix_server",pid=16212,fd=12),("zabbix_server",pid=16211,fd=12),("zabbix_server",pid=16210,fd=12),("zabbix_server",pid=16206,fd=12),("zabbix_server",pid=16205,fd=12),("zabbix_server",pid=16204,fd=12),("zabbix_server",pid=16200,fd=12),("zabbix_server",pid=16199,fd=12),("zabbix_server",pid=16198,fd=12),("zabbix_server",pid=16194,fd=12),("zabbix_server",pid=16193,fd=12),("zabbix_server",pid=16192,fd=12),("zabbix_server",pid=16190,fd=12),("zabbix_server",pid=16189,fd=12),("zabbix_server",pid=16184,fd=12),("zabbix_server",pid=16183,fd=12),("zabbix_server",pid=16182,fd=12),("zabbix_server",pid=16177,fd=12),("zabbix_server",pid=16176,fd=12),("zabbix_server",pid=16175,fd=12),("zabbix_server",pid=16173,fd=12),("zabbix_server",pid=16172,fd=12),("zabbix_server",pid=16171,fd=12),("zabbix_server",pid=16170,fd=12),("zabbix_server",pid=16169,fd=12),("zabbix_server",pid=16166,fd=12),("zabbix_server",pid=16165,fd=12),("zabbix_server",pid=16164,fd=12),("zabbix_server",pid=16163,fd=12),("zabbix_server",pid=16160,fd=12),("zabbix_server",pid=16159,fd=12),("zabbix_server",pid=16158,fd=12),("zabbix_server",pid=16153,fd=12),("zabbix_server",pid=16152,fd=12),("zabbix_server",pid=16151,fd=12),("zabbix_server",pid=16150,fd=12),("zabbix_server",pid=16132,fd=12),("zabbix_server",pid=16131,fd=12),("zabbix_server",pid=16130,fd=12),("zabbix_server",pid=16128,fd=12),("zabbix_server",pid=16127,fd=12),("zabbix_server",pid=16126,fd=12),("zabbix_server",pid=16125,fd=12),("zabbix_server",pid=16115,fd=12),("zabbix_server",pid=16114,fd=12),("zabbix_server",pid=16110,fd=12))
+LISTEN 0      4096            [::]:5355     [::]:* users:(("systemd-resolve",pid=394,fd=14))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+LISTEN 0      200            [::1]:5432     [::]:* users:(("postgres",pid=15271,fd=6))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
+LISTEN 0      128             [::]:22       [::]:* users:(("sshd",pid=769,fd=7))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+LISTEN 0      511                *:443         *:* users:(("apache2",pid=21637,fd=4),("apache2",pid=21411,fd=4),("apache2",pid=19112,fd=4),("apache2",pid=19109,fd=4),("apache2",pid=19107,fd=4),("apache2",pid=19106,fd=4),("apache2",pid=19077,fd=4),("apache2",pid=19038,fd=4),("apache2",pid=18951,fd=4),("apache2",pid=18950,fd=4),("apache2",pid=18946,fd=4))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
+[OK] The agent listens on no port (admin01, dc01, fs01, fw01, ovs, supervision01)
 
-TASK [Check the base of SUPERVISION01] *****************************************
-included: debian_base for supervision01
+--- [zabbix_agent] Read the permissions of the pre-shared key ---
+[admin01]
+[stat] /etc/zabbix/agent.psk -> file, mode=0640, owner=root:zabbix, size=65 B
 
-TASK [debian_base : Read the APT sources] **************************************
-ok: [supervision01]
+[dc01]
+[stat] /etc/zabbix/agent.psk -> file, mode=0640, owner=root:zabbix, size=65 B
 
-TASK [debian_base : APT sources use HTTPS only] ********************************
-ok: [supervision01]
+[fs01]
+[stat] /etc/zabbix/agent.psk -> file, mode=0640, owner=root:zabbix, size=65 B
 
-TASK [debian_base : Read the automatic update settings] ************************
-ok: [supervision01]
+[fw01]
+[stat] /etc/zabbix/agent.psk -> file, mode=0640, owner=root:zabbix, size=65 B
 
-TASK [debian_base : Security updates are installed automatically] **************
-ok: [supervision01]
+[ovs]
+[stat] /etc/zabbix/agent.psk -> file, mode=0640, owner=root:zabbix, size=65 B
 
-TASK [debian_base : Read the effective SSH server configuration] ***************
-ok: [supervision01]
+[supervision01]
+[stat] /etc/zabbix/agent.psk -> file, mode=0640, owner=root:zabbix, size=65 B
+[OK] Only root and the agent read the pre-shared key (admin01, dc01, fs01, fw01, ovs, supervision01)
 
-TASK [debian_base : SSH accepts keys only, never root] *************************
-ok: [supervision01]
+========================================================================
+PROOF : Check SUPERVISION01
+Source: supervision.yml (--tags verify)
+Target: supervision01
+Date  : 2026-12-22 16:58:51 UTC
+========================================================================
 
-TASK [debian_base : Read the loaded firewall rules] ****************************
-ok: [supervision01]
+--- [debian_base] Read the APT sources ---
+$ cat /etc/apt/sources.list.d/debian.sources
+Types: deb
+URIs: https://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 
-TASK [debian_base : Input is dropped by default and SSH only comes from ADMIN] ***
-ok: [supervision01]
+Types: deb
+URIs: https://security.debian.org/debian-security
+Suites: trixie-security
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+[OK] APT sources use HTTPS only
 
-TASK [debian_base : Every rule of the host is loaded] **************************
-ok: [supervision01] => (item=F28 Zabbix agents)
-ok: [supervision01] => (item=F29 Zabbix console)
+--- [debian_base] Read the automatic update settings ---
+$ apt-config dump APT::Periodic
+APT::Periodic "";
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+[OK] Security updates are installed automatically
 
-TASK [Check the Zabbix server] *************************************************
-included: zabbix_server for supervision01
+--- [debian_base] Read the effective SSH server configuration ---
+$ sshd -T
+port 22
+listenaddress [::]:22
+listenaddress 0.0.0.0:22
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+x11forwarding yes
+# (filtered: 8/103 security directives from sshd -T)
+[OK] SSH accepts keys only, never root
 
-TASK [zabbix_server : Read the state of the services] **************************
-ok: [supervision01] => (item=zabbix-server)
-ok: [supervision01] => (item=postgresql)
-ok: [supervision01] => (item=apache2)
-ok: [supervision01] => (item=chrony)
+--- [debian_base] Read the loaded firewall rules ---
+$ nft list chain inet filter input
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iif "lo" accept
+		ip saddr 10.50.10.0/24 tcp dport 22 accept comment "F11 SSH from ADMIN"
+		ip saddr 10.50.0.0/16 tcp dport 10051 accept comment "F28 Zabbix agents"
+		ip saddr 10.50.10.0/24 tcp dport 443 accept comment "F29 Zabbix console"
+		limit rate 10/minute burst 5 packets log prefix "local-drop: " level info
+	}
+}
+[OK] Input is dropped by default and SSH only comes from ADMIN
+[OK] Every rule of the host is loaded (F28 Zabbix agents, F29 Zabbix console)
 
-TASK [zabbix_server : The services are running] ********************************
-ok: [supervision01] => (item=zabbix-server)
-ok: [supervision01] => (item=postgresql)
-ok: [supervision01] => (item=apache2)
-ok: [supervision01] => (item=chrony)
+--- [zabbix_server] Read the state of the services ---
+[systemd] zabbix-server: active (running), enabled
+[systemd] postgresql: active (exited), enabled
+[systemd] apache2: active (running), enabled
+[systemd] chrony: active (running), enabled
+[OK] The services are running (zabbix-server, postgresql, apache2, chrony)
 
-TASK [zabbix_server : Read the listening ports] ********************************
-ok: [supervision01]
+--- [zabbix_server] Read the listening ports ---
+$ ss -Hltn
+LISTEN 0      4096         0.0.0.0:10051 0.0.0.0:*
+LISTEN 0      4096         0.0.0.0:5355  0.0.0.0:*
+LISTEN 0      200        127.0.0.1:5432  0.0.0.0:*
+LISTEN 0      4096   127.0.0.53%lo:53    0.0.0.0:*
+LISTEN 0      4096      127.0.0.54:53    0.0.0.0:*
+LISTEN 0      128          0.0.0.0:22    0.0.0.0:*
+LISTEN 0      4096            [::]:10051    [::]:*
+LISTEN 0      4096            [::]:5355     [::]:*
+LISTEN 0      200            [::1]:5432     [::]:*
+LISTEN 0      128             [::]:22       [::]:*
+LISTEN 0      511                *:443         *:*
+[OK] The console is on HTTPS only, and the database is local
 
-TASK [zabbix_server : The console is on HTTPS only, and the database is local] ***
-ok: [supervision01]
+--- [zabbix_server] Read the locales ---
+$ locale -a
+C
+C.utf8
+POSIX
+en_US.utf8
+fr_FR.utf8
+[OK] The console has its locales
 
-TASK [zabbix_server : Read the locales] ****************************************
-ok: [supervision01]
+--- [zabbix_server] Call user.login ---
+[http] GET https://localhost/zabbix/api_jsonrpc.php -> HTTP 200
+error: -32500 Application error. Incorrect user name or password or account is temporarily blocked.
+[OK] The default password of Admin is refused
 
-TASK [zabbix_server : The console has its locales] *****************************
-ok: [supervision01]
+--- [zabbix_server] Wait for the agents to report ---
+[http] GET https://localhost/zabbix/api_jsonrpc.php -> HTTP 200
+ADMIN01: hostid=10685 status=0 tls_accept=2 active_available=1
+CLIENT01: hostid=10688 status=0 tls_accept=2 active_available=1
+DC01: hostid=10686 status=0 tls_accept=2 active_available=1
+FS01: hostid=10687 status=0 tls_accept=2 active_available=1
+FW01: hostid=10683 status=0 tls_accept=2 active_available=1
+OVS: hostid=10684 status=0 tls_accept=2 active_available=1
+SUPERVISION01: hostid=10689 status=0 tls_accept=2 active_available=1
+[OK] Each machine is declared, encrypted, and its agent reports (7 items)
 
-TASK [zabbix_server : Try the default password of Admin] ***********************
-included: /Users/dvxam/Code/iris/vinoveritas/infra/8-supervision/ansible/roles/zabbix_server/tasks/api.yml for supervision01
+--- [zabbix_server] Call item.get ---
+[http] GET https://localhost/zabbix/api_jsonrpc.php -> HTTP 200
+ADMIN01 service.active[ssh] = 1 (state=0)
+CLIENT01 service.active[chrony] = 1 (state=0)
+CLIENT01 service.active[sssd] = 1 (state=0)
+CLIENT01 service.active[ufw] = 1 (state=0)
+DC01 net.tcp.port[,389] = 1 (state=0)
+DC01 net.tcp.port[,445] = 1 (state=0)
+DC01 net.tcp.port[,53] = 1 (state=0)
+DC01 net.tcp.port[,88] = 1 (state=0)
+DC01 service.active[chrony] = 1 (state=0)
+DC01 service.active[samba-ad-dc] = 1 (state=0)
+FS01 net.tcp.port[,445] = 1 (state=0)
+FS01 service.active[chrony] = 1 (state=0)
+FS01 service.active[smbd] = 1 (state=0)
+FS01 service.active[winbind] = 1 (state=0)
+FW01 service.active[chrony] = 1 (state=0)
+FW01 service.active[kea-dhcp4-server] = 1 (state=0)
+FW01 service.active[nftables] = 1 (state=0)
+FW01 service.active[rsyslog] = 1 (state=0)
+FW01 service.active[unbound] = 1 (state=0)
+OVS service.active[ovs-vswitchd] = 1 (state=0)
+OVS service.active[ovsdb-server] = 1 (state=0)
+SUPERVISION01 service.active[apache2] = 1 (state=0)
+SUPERVISION01 service.active[postgresql] = 1 (state=0)
+SUPERVISION01 service.active[zabbix-server] = 1 (state=0)
+[OK] No service check is in error (24 items)
 
-TASK [zabbix_server : Call user.login] *****************************************
-ok: [supervision01]
-
-TASK [zabbix_server : The default password of Admin is refused] ****************
-ok: [supervision01]
-
-TASK [zabbix_server : Read the password of Admin] ******************************
-ok: [supervision01]
-
-TASK [zabbix_server : Log in] **************************************************
-included: /Users/dvxam/Code/iris/vinoveritas/infra/8-supervision/ansible/roles/zabbix_server/tasks/login.yml for supervision01
-
-TASK [zabbix_server : Log in to the API] ***************************************
-included: /Users/dvxam/Code/iris/vinoveritas/infra/8-supervision/ansible/roles/zabbix_server/tasks/api.yml for supervision01
-
-TASK [zabbix_server : Call user.login] *****************************************
-ok: [supervision01]
-
-TASK [zabbix_server : Keep the session] ****************************************
-ok: [supervision01]
-
-TASK [zabbix_server : Wait for the agents to report] ***************************
-ok: [supervision01]
-
-TASK [zabbix_server : Each machine is declared, encrypted, and its agent reports] ***
-ok: [supervision01] => (item=FW01)
-ok: [supervision01] => (item=OVS)
-ok: [supervision01] => (item=ADMIN01)
-ok: [supervision01] => (item=DC01)
-ok: [supervision01] => (item=FS01)
-ok: [supervision01] => (item=CLIENT01)
-ok: [supervision01] => (item=SUPERVISION01)
-
-TASK [zabbix_server : Read the service checks] *********************************
-included: /Users/dvxam/Code/iris/vinoveritas/infra/8-supervision/ansible/roles/zabbix_server/tasks/api.yml for supervision01
-
-TASK [zabbix_server : Call item.get] *******************************************
-ok: [supervision01]
-
-TASK [zabbix_server : No service check is in error] ****************************
-ok: [supervision01] => (item=FW01 service.active[nftables] = 1)
-ok: [supervision01] => (item=FW01 service.active[kea-dhcp4-server] = 1)
-ok: [supervision01] => (item=FW01 service.active[unbound] = 1)
-ok: [supervision01] => (item=FW01 service.active[chrony] = 1)
-ok: [supervision01] => (item=FW01 service.active[rsyslog] = 1)
-ok: [supervision01] => (item=OVS service.active[ovsdb-server] = 1)
-ok: [supervision01] => (item=OVS service.active[ovs-vswitchd] = 1)
-ok: [supervision01] => (item=ADMIN01 service.active[ssh] = 1)
-ok: [supervision01] => (item=DC01 service.active[samba-ad-dc] = 1)
-ok: [supervision01] => (item=DC01 service.active[chrony] = 1)
-ok: [supervision01] => (item=DC01 net.tcp.port[,53] = 1)
-ok: [supervision01] => (item=DC01 net.tcp.port[,88] = 1)
-ok: [supervision01] => (item=DC01 net.tcp.port[,389] = 1)
-ok: [supervision01] => (item=DC01 net.tcp.port[,445] = 1)
-ok: [supervision01] => (item=FS01 service.active[smbd] = 1)
-ok: [supervision01] => (item=FS01 service.active[winbind] = 1)
-ok: [supervision01] => (item=FS01 service.active[chrony] = 1)
-ok: [supervision01] => (item=FS01 net.tcp.port[,445] = 1)
-ok: [supervision01] => (item=CLIENT01 service.active[sssd] = 1)
-ok: [supervision01] => (item=CLIENT01 service.active[ufw] = 1)
-ok: [supervision01] => (item=CLIENT01 service.active[chrony] = 1)
-ok: [supervision01] => (item=SUPERVISION01 service.active[zabbix-server] = 1)
-ok: [supervision01] => (item=SUPERVISION01 service.active[postgresql] = 1)
-ok: [supervision01] => (item=SUPERVISION01 service.active[apache2] = 1)
-
-PLAY RECAP *********************************************************************
-admin01                    : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
-dc01                       : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
-fs01                       : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
-fw01                       : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
-ovs                        : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
-supervision01              : ok=38   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
-
+========================================================================
+SUMMARY
+  admin01          PASS  (3 checks, 3 assertions, 0 failed)
+  dc01             PASS  (3 checks, 3 assertions, 0 failed)
+  fs01             PASS  (3 checks, 3 assertions, 0 failed)
+  fw01             PASS  (3 checks, 3 assertions, 0 failed)
+  ovs              PASS  (3 checks, 3 assertions, 0 failed)
+  supervision01    PASS  (13 checks, 14 assertions, 0 failed)
+========================================================================

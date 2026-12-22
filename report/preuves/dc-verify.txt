@@ -1,209 +1,351 @@
-/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
+========================================================================
+PROOF : Check DC01
+Source: dc.yml (--tags verify)
+Target: dc01
+Date  : 2026-12-22 16:57:59 UTC
+========================================================================
 
-PLAY [Configure DC01] **********************************************************
+--- [debian_base] Read the APT sources ---
+$ cat /etc/apt/sources.list.d/debian.sources
+Types: deb
+URIs: https://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 
-PLAY [Check DC01] **************************************************************
+Types: deb
+URIs: https://security.debian.org/debian-security
+Suites: trixie-security
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+[OK] APT sources use HTTPS only
 
-TASK [Gathering Facts] *********************************************************
-ok: [dc01]
+--- [debian_base] Read the automatic update settings ---
+$ apt-config dump APT::Periodic
+APT::Periodic "";
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+[OK] Security updates are installed automatically
 
-TASK [Check the base of DC01] **************************************************
-included: debian_base for dc01
+--- [debian_base] Read the effective SSH server configuration ---
+$ sshd -T
+port 22
+listenaddress [::]:22
+listenaddress 0.0.0.0:22
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+x11forwarding yes
+# (filtered: 8/103 security directives from sshd -T)
+[OK] SSH accepts keys only, never root
 
-TASK [debian_base : Read the APT sources] **************************************
-ok: [dc01]
+--- [debian_base] Read the loaded firewall rules ---
+$ nft list chain inet filter input
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iif "lo" accept
+		ip saddr 10.50.10.0/24 tcp dport 22 accept comment "F11 SSH from ADMIN"
+		ip saddr 10.50.0.0/16 tcp dport { 53, 88, 389, 445, 464, 636, 3268, 3269 } accept comment "AD TCP (DNS, Kerberos, LDAP, SMB, kpasswd, LDAPS, GC)"
+		ip saddr 10.50.0.0/16 udp dport { 53, 88, 123, 389, 464 } accept comment "AD UDP (DNS, Kerberos, NTP, LDAP, kpasswd)"
+		ip saddr 10.50.20.20 tcp dport { 135, 49152-65535 } accept comment "RPC for FS01, domain member (endpoint mapper, dynamic ports)"
+		limit rate 10/minute burst 5 packets log prefix "local-drop: " level info
+	}
+}
+[OK] Input is dropped by default and SSH only comes from ADMIN
+[OK] Every rule of the host is loaded (3 items)
 
-TASK [debian_base : APT sources use HTTPS only] ********************************
-ok: [dc01]
+--- [samba_dc] Read the services ---
+[systemd] read service inventory (219 units)
+[OK] The samba-ad-dc service is running
 
-TASK [debian_base : Read the automatic update settings] ************************
-ok: [dc01]
+--- [samba_dc] Read the functional level of the domain ---
+$ samba-tool domain level show
+Domain and forest function level for domain 'DC=vinoveritas,DC=local'
 
-TASK [debian_base : Security updates are installed automatically] **************
-ok: [dc01]
+Forest function level: (Windows) 2008 R2
+Domain function level: (Windows) 2008 R2
+Lowest function level of a DC: (Windows) 2008 R2
+[OK] DC01 holds the domain vinoveritas.local
 
-TASK [debian_base : Read the effective SSH server configuration] ***************
-ok: [dc01]
+--- [samba_dc] Find the LDAP servers of the domain in its DNS ---
+$ host -t SRV _ldap._tcp.vinoveritas.local 127.0.0.1
+Using domain server:
+Name: 127.0.0.1
+Address: 127.0.0.1#53
+Aliases: 
 
-TASK [debian_base : SSH accepts keys only, never root] *************************
-ok: [dc01]
+_ldap._tcp.vinoveritas.local has SRV record 0 100 389 dc01.vinoveritas.local.
+[OK] The domain DNS gives DC01 as LDAP server
 
-TASK [debian_base : Read the loaded firewall rules] ****************************
-ok: [dc01]
+--- [samba_dc] Resolve an Internet name through the forwarder (FW01, F9) ---
+$ host -t A deb.debian.org 127.0.0.1
+Using domain server:
+Name: 127.0.0.1
+Address: 127.0.0.1#53
+Aliases: 
 
-TASK [debian_base : Input is dropped by default and SSH only comes from ADMIN] ***
-ok: [dc01]
+deb.debian.org is an alias for debian.map.fastlydns.net.
+debian.map.fastlydns.net has address 199.232.170.132
+[OK] Names outside the domain are resolved
 
-TASK [debian_base : Every rule of the host is loaded] **************************
-ok: [dc01] => (item=AD TCP (DNS, Kerberos, LDAP, SMB, kpasswd, LDAPS, GC))
-ok: [dc01] => (item=AD UDP (DNS, Kerberos, NTP, LDAP, kpasswd))
-ok: [dc01] => (item=RPC for FS01, domain member (endpoint mapper, dynamic ports))
+--- [samba_dc] Resolve the fixed records ---
+$ host -t A fw01.vinoveritas.local 127.0.0.1
+Using domain server:
+Name: 127.0.0.1
+Address: 127.0.0.1#53
+Aliases: 
 
-TASK [Check the domain controller] *********************************************
-included: samba_dc for dc01
+fw01.vinoveritas.local has address 10.50.10.1
 
-TASK [samba_dc : Read the services] ********************************************
-ok: [dc01]
+$ host -t A ovs.vinoveritas.local 127.0.0.1
+Using domain server:
+Name: 127.0.0.1
+Address: 127.0.0.1#53
+Aliases: 
 
-TASK [samba_dc : The samba-ad-dc service is running] ***************************
-ok: [dc01]
+ovs.vinoveritas.local has address 10.50.10.2
 
-TASK [samba_dc : Read the functional level of the domain] **********************
-ok: [dc01]
+$ host -t A admin01.vinoveritas.local 127.0.0.1
+Using domain server:
+Name: 127.0.0.1
+Address: 127.0.0.1#53
+Aliases: 
 
-TASK [samba_dc : DC01 holds the domain vinoveritas.local] **********************
-ok: [dc01]
+admin01.vinoveritas.local has address 10.50.10.10
 
-TASK [samba_dc : Find the LDAP servers of the domain in its DNS] ***************
-ok: [dc01]
+$ host -t A siem01.vinoveritas.local 127.0.0.1
+Using domain server:
+Name: 127.0.0.1
+Address: 127.0.0.1#53
+Aliases: 
 
-TASK [samba_dc : The domain DNS gives DC01 as LDAP server] *********************
-ok: [dc01]
+siem01.vinoveritas.local has address 10.50.20.30
 
-TASK [samba_dc : Resolve an Internet name through the forwarder (FW01, F9)] ****
-ok: [dc01]
+$ host -t A supervision01.vinoveritas.local 127.0.0.1
+Using domain server:
+Name: 127.0.0.1
+Address: 127.0.0.1#53
+Aliases: 
 
-TASK [samba_dc : Names outside the domain are resolved] ************************
-ok: [dc01]
+supervision01.vinoveritas.local has address 10.50.20.40
 
-TASK [samba_dc : Resolve the fixed records] ************************************
-ok: [dc01] => (item=fw01)
-ok: [dc01] => (item=ovs)
-ok: [dc01] => (item=admin01)
-ok: [dc01] => (item=siem01)
-ok: [dc01] => (item=supervision01)
-ok: [dc01] => (item=backup01)
+$ host -t A backup01.vinoveritas.local 127.0.0.1
+Using domain server:
+Name: 127.0.0.1
+Address: 127.0.0.1#53
+Aliases: 
 
-TASK [samba_dc : Each machine outside the domain has its address in its zone] ***
-ok: [dc01] => (item=fw01)
-ok: [dc01] => (item=ovs)
-ok: [dc01] => (item=admin01)
-ok: [dc01] => (item=siem01)
-ok: [dc01] => (item=supervision01)
-ok: [dc01] => (item=backup01)
+backup01.vinoveritas.local has address 10.50.40.10
+[OK] Each machine outside the domain has its address in its zone (fw01, ovs, admin01, siem01, supervision01, backup01)
 
-TASK [samba_dc : Read the password policy] *************************************
-ok: [dc01]
+--- [samba_dc] Read the password policy ---
+$ samba-tool domain passwordsettings show
+Password information for domain 'DC=vinoveritas,DC=local'
 
-TASK [samba_dc : The password and lockout policy is applied (measure 4)] *******
-ok: [dc01] => (item=complexity)
-ok: [dc01] => (item=min-pwd-length)
-ok: [dc01] => (item=history-length)
-ok: [dc01] => (item=account-lockout-threshold)
-ok: [dc01] => (item=account-lockout-duration)
-ok: [dc01] => (item=reset-account-lockout-after)
+Password complexity: on
+Store plaintext passwords: off
+Password history length: 12
+Minimum password length: 12
+Minimum password age (days): 1
+Maximum password age (days): 42
+Account lockout duration (mins): 15
+Account lockout threshold (attempts): 5
+Reset account lockout after (mins): 15
+[OK] The password and lockout policy is applied (measure 4) (6 items)
 
-TASK [samba_dc : Read the sources of chrony] ***********************************
-ok: [dc01]
+--- [samba_dc] Read the sources of chrony ---
+$ chronyc -n sources
+MS Name/IP address         Stratum Poll Reach LastRx Last sample               
+===============================================================================
+^* 10.50.20.1                    3  10   377   661    +15us[  +20us] +/- 5594us
 
-TASK [samba_dc : Read the time settings of chrony] *****************************
-ok: [dc01]
+--- [samba_dc] Read the time settings of chrony ---
+$ cat /etc/chrony/conf.d/samba-dc.conf
+# Ansible managed
+# DC01 takes the time from FW01 (F9) and gives it to the domain (Kerberos: 5 minutes at most)
+server 10.50.20.1 iburst
+allow 10.50.0.0/16
+ntpsigndsocket /var/lib/samba/ntp_signd
+[OK] DC01 takes the time from FW01 and serves it to the lab, signed for the domain
 
-TASK [samba_dc : DC01 takes the time from FW01 and serves it to the lab, signed for the domain] ***
-ok: [dc01]
+--- [ad_directory] Read the OUs ---
+$ samba-tool ou list
+OU=RH,OU=Utilisateurs
+OU=Direction,OU=Utilisateurs
+OU=Commercial,OU=Utilisateurs
+OU=Logistique,OU=Utilisateurs
+OU=Comptabilite,OU=Utilisateurs
+OU=Informatique,OU=Utilisateurs
+OU=Postes
+OU=Groupes
+OU=Utilisateurs
+OU=Administrateurs
+OU=Domain Controllers
+[OK] Every OU exists
 
-TASK [Check the directory] *****************************************************
-included: ad_directory for dc01
+--- [ad_directory] Read where each work account is ---
+$ samba-tool user show helene.garnier --attributes=distinguishedName
+dn: CN=Hélène Garnier,OU=Direction,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Hélène Garnier,OU=Direction,OU=Utilisateurs,DC=vinoveritas,DC=local
 
-TASK [ad_directory : Read the OUs] *********************************************
-ok: [dc01]
+$ samba-tool user show paul.lefevre --attributes=distinguishedName
+dn: CN=Paul Lefèvre,OU=Direction,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Paul Lefèvre,OU=Direction,OU=Utilisateurs,DC=vinoveritas,DC=local
 
-TASK [ad_directory : Every OU exists] ******************************************
-ok: [dc01]
+$ samba-tool user show sophie.morel --attributes=distinguishedName
+dn: CN=Sophie Morel,OU=RH,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Sophie Morel,OU=RH,OU=Utilisateurs,DC=vinoveritas,DC=local
 
-TASK [ad_directory : Read where each work account is] **************************
-ok: [dc01] => (item=helene.garnier)
-ok: [dc01] => (item=paul.lefevre)
-ok: [dc01] => (item=sophie.morel)
-ok: [dc01] => (item=julien.fabre)
-ok: [dc01] => (item=claire.martin)
-ok: [dc01] => (item=nicolas.roux)
-ok: [dc01] => (item=emilie.faure)
-ok: [dc01] => (item=thomas.bernard)
-ok: [dc01] => (item=lea.girard)
-ok: [dc01] => (item=antoine.durand)
-ok: [dc01] => (item=camille.petit)
-ok: [dc01] => (item=hugo.lambert)
-ok: [dc01] => (item=marc.blanc)
-ok: [dc01] => (item=ines.robin)
-ok: [dc01] => (item=lucas.chevalier)
+$ samba-tool user show julien.fabre --attributes=distinguishedName
+dn: CN=Julien Fabre,OU=RH,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Julien Fabre,OU=RH,OU=Utilisateurs,DC=vinoveritas,DC=local
 
-TASK [ad_directory : Each work account exists, in the OU of its service] *******
-ok: [dc01] => (item=helene.garnier)
-ok: [dc01] => (item=paul.lefevre)
-ok: [dc01] => (item=sophie.morel)
-ok: [dc01] => (item=julien.fabre)
-ok: [dc01] => (item=claire.martin)
-ok: [dc01] => (item=nicolas.roux)
-ok: [dc01] => (item=emilie.faure)
-ok: [dc01] => (item=thomas.bernard)
-ok: [dc01] => (item=lea.girard)
-ok: [dc01] => (item=antoine.durand)
-ok: [dc01] => (item=camille.petit)
-ok: [dc01] => (item=hugo.lambert)
-ok: [dc01] => (item=marc.blanc)
-ok: [dc01] => (item=ines.robin)
-ok: [dc01] => (item=lucas.chevalier)
+$ samba-tool user show claire.martin --attributes=distinguishedName
+dn: CN=Claire Martin,OU=Comptabilite,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Claire Martin,OU=Comptabilite,OU=Utilisateurs,DC=vinoveritas,DC=local
 
-TASK [ad_directory : Read where each administration account is] ****************
-ok: [dc01] => (item=adm-thomas.bernard)
-ok: [dc01] => (item=adm-lea.girard)
+$ samba-tool user show nicolas.roux --attributes=distinguishedName
+dn: CN=Nicolas Roux,OU=Comptabilite,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Nicolas Roux,OU=Comptabilite,OU=Utilisateurs,DC=vinoveritas,DC=local
 
-TASK [ad_directory : Each administration account exists, in the Administrateurs OU] ***
-ok: [dc01] => (item=adm-thomas.bernard)
-ok: [dc01] => (item=adm-lea.girard)
+$ samba-tool user show emilie.faure --attributes=distinguishedName
+dn: CN=Émilie Faure,OU=Comptabilite,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Émilie Faure,OU=Comptabilite,OU=Utilisateurs,DC=vinoveritas,DC=local
 
-TASK [ad_directory : Read the members of the GG_ groups] ***********************
-ok: [dc01] => (item=Direction)
-ok: [dc01] => (item=RH)
-ok: [dc01] => (item=Comptabilite)
-ok: [dc01] => (item=Informatique)
-ok: [dc01] => (item=Commercial)
-ok: [dc01] => (item=Logistique)
+$ samba-tool user show thomas.bernard --attributes=distinguishedName
+dn: CN=Thomas Bernard,OU=Informatique,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Thomas Bernard,OU=Informatique,OU=Utilisateurs,DC=vinoveritas,DC=local
 
-TASK [ad_directory : Each GG_ group holds exactly the accounts of its service] ***
-ok: [dc01] => (item=GG_Direction)
-ok: [dc01] => (item=GG_RH)
-ok: [dc01] => (item=GG_Comptabilite)
-ok: [dc01] => (item=GG_Informatique)
-ok: [dc01] => (item=GG_Commercial)
-ok: [dc01] => (item=GG_Logistique)
+$ samba-tool user show lea.girard --attributes=distinguishedName
+dn: CN=Léa Girard,OU=Informatique,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Léa Girard,OU=Informatique,OU=Utilisateurs,DC=vinoveritas,DC=local
 
-TASK [ad_directory : Read the members of the DL_ groups] ***********************
-ok: [dc01] => (item=DL_Direction_RW)
-skipping: [dc01] => (item=DL_Direction_RO) 
-ok: [dc01] => (item=DL_RH_RW)
-skipping: [dc01] => (item=DL_RH_RO) 
-ok: [dc01] => (item=DL_Comptabilite_RW)
-ok: [dc01] => (item=DL_Comptabilite_RO)
-ok: [dc01] => (item=DL_Informatique_RW)
-skipping: [dc01] => (item=DL_Informatique_RO) 
-ok: [dc01] => (item=DL_Commercial_RW)
-ok: [dc01] => (item=DL_Commercial_RO)
-ok: [dc01] => (item=DL_Logistique_RW)
-ok: [dc01] => (item=DL_Logistique_RO)
-ok: [dc01] => (item=DL_Commun_RW)
-skipping: [dc01] => (item=DL_Commun_RO) 
+$ samba-tool user show antoine.durand --attributes=distinguishedName
+dn: CN=Antoine Durand,OU=Commercial,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Antoine Durand,OU=Commercial,OU=Utilisateurs,DC=vinoveritas,DC=local
 
-TASK [ad_directory : Each DL_ group holds exactly the GG_ of the rights matrix] ***
-ok: [dc01] => (item=DL_Direction_RW)
-ok: [dc01] => (item=DL_RH_RW)
-ok: [dc01] => (item=DL_Comptabilite_RW)
-ok: [dc01] => (item=DL_Comptabilite_RO)
-ok: [dc01] => (item=DL_Informatique_RW)
-ok: [dc01] => (item=DL_Commercial_RW)
-ok: [dc01] => (item=DL_Commercial_RO)
-ok: [dc01] => (item=DL_Logistique_RW)
-ok: [dc01] => (item=DL_Logistique_RO)
-ok: [dc01] => (item=DL_Commun_RW)
+$ samba-tool user show camille.petit --attributes=distinguishedName
+dn: CN=Camille Petit,OU=Commercial,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Camille Petit,OU=Commercial,OU=Utilisateurs,DC=vinoveritas,DC=local
 
-TASK [ad_directory : Read the members of Domain Admins] ************************
-ok: [dc01]
+$ samba-tool user show hugo.lambert --attributes=distinguishedName
+dn: CN=Hugo Lambert,OU=Commercial,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Hugo Lambert,OU=Commercial,OU=Utilisateurs,DC=vinoveritas,DC=local
 
-TASK [ad_directory : Domain Admins holds only Administrator and the adm- accounts (measure 7)] ***
-ok: [dc01]
+$ samba-tool user show marc.blanc --attributes=distinguishedName
+dn: CN=Marc Blanc,OU=Logistique,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Marc Blanc,OU=Logistique,OU=Utilisateurs,DC=vinoveritas,DC=local
 
-PLAY RECAP *********************************************************************
-dc01                       : ok=40   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+$ samba-tool user show ines.robin --attributes=distinguishedName
+dn: CN=Inès Robin,OU=Logistique,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Inès Robin,OU=Logistique,OU=Utilisateurs,DC=vinoveritas,DC=local
 
+$ samba-tool user show lucas.chevalier --attributes=distinguishedName
+dn: CN=Lucas Chevalier,OU=Logistique,OU=Utilisateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=Lucas Chevalier,OU=Logistique,OU=Utilisateurs,DC=vinoveritas,DC=local
+[OK] Each work account exists, in the OU of its service (15 items)
+
+--- [ad_directory] Read where each administration account is ---
+$ samba-tool user show adm-thomas.bernard --attributes=distinguishedName
+dn: CN=adm-thomas.bernard,OU=Administrateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=adm-thomas.bernard,OU=Administrateurs,DC=vinoveritas,DC=local
+
+$ samba-tool user show adm-lea.girard --attributes=distinguishedName
+dn: CN=adm-lea.girard,OU=Administrateurs,DC=vinoveritas,DC=local
+distinguishedName: CN=adm-lea.girard,OU=Administrateurs,DC=vinoveritas,DC=local
+[OK] Each administration account exists, in the Administrateurs OU (adm-thomas.bernard, adm-lea.girard)
+
+--- [ad_directory] Read the members of the GG_ groups ---
+$ samba-tool group listmembers GG_Direction
+paul.lefevre
+helene.garnier
+
+$ samba-tool group listmembers GG_RH
+julien.fabre
+sophie.morel
+
+$ samba-tool group listmembers GG_Comptabilite
+claire.martin
+emilie.faure
+nicolas.roux
+
+$ samba-tool group listmembers GG_Informatique
+thomas.bernard
+lea.girard
+
+$ samba-tool group listmembers GG_Commercial
+hugo.lambert
+antoine.durand
+camille.petit
+
+$ samba-tool group listmembers GG_Logistique
+marc.blanc
+lucas.chevalier
+ines.robin
+[OK] Each GG_ group holds exactly the accounts of its service (6 items)
+
+--- [ad_directory] Read the members of the DL_ groups ---
+$ samba-tool group listmembers DL_Direction_RW
+GG_Direction
+
+$ (command)
+(no output)
+
+$ samba-tool group listmembers DL_RH_RW
+GG_RH
+
+$ (command)
+(no output)
+
+$ samba-tool group listmembers DL_Comptabilite_RW
+GG_Comptabilite
+
+$ samba-tool group listmembers DL_Comptabilite_RO
+GG_Direction
+
+$ samba-tool group listmembers DL_Informatique_RW
+GG_Informatique
+
+$ (command)
+(no output)
+
+$ samba-tool group listmembers DL_Commercial_RW
+GG_Commercial
+
+$ samba-tool group listmembers DL_Commercial_RO
+GG_Direction
+
+$ samba-tool group listmembers DL_Logistique_RW
+GG_Logistique
+
+$ samba-tool group listmembers DL_Logistique_RO
+GG_Commercial
+GG_Direction
+
+$ samba-tool group listmembers DL_Commun_RW
+GG_Comptabilite
+GG_Logistique
+GG_RH
+GG_Commercial
+GG_Informatique
+GG_Direction
+
+$ (command)
+(no output)
+[OK] Each DL_ group holds exactly the GG_ of the rights matrix (10 items)
+
+--- [ad_directory] Read the members of Domain Admins ---
+$ samba-tool group listmembers 'Domain Admins'
+adm-thomas.bernard
+Administrator
+adm-lea.girard
+[OK] Domain Admins holds only Administrator and the adm- accounts (measure 7)
+
+========================================================================
+SUMMARY
+  dc01             PASS  (18 checks, 18 assertions, 0 failed)
+========================================================================
