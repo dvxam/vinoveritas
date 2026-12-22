@@ -47,6 +47,13 @@ all:
         -o StrictHostKeyChecking=accept-new
         -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
         -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
+    siem01:
+      ansible_host: "{{ ips.siem01 }}"
+      ansible_user: debian
+      ansible_ssh_common_args: >-
+        -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
+        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
     supervision01:
       ansible_host: "{{ ips.supervision01 }}"
       ansible_user: debian
@@ -73,3 +80,12 @@ all:
         fs01:
         client01:
         supervision01:
+    # Machines with a Wazuh agent (step 9). FW01 sends syslog directly (F26); SIEM01 is the manager.
+    siem_agents:
+      hosts:
+        ovs:
+        admin01:
+        dc01:
+        fs01:
+        supervision01:
+        client01:

@@ -1,0 +1,135 @@
+<!-- {{ ansible_managed }} -->
+<!-- Custom detection rules for Vino Veritas (Mission 7), tied to the risks of Mission 1. -->
+
+<group name="vinoveritas,samba,smbd_audit,">
+  <rule id="100100" level="3">
+    <decoded_as>smbd-audit</decoded_as>
+    <description>Samba full_audit: $(action) on $(share) ($(path)) by $(srcuser) from $(srcip)</description>
+  </rule>
+
+  <!-- R4, R7: unauthorized access attempt to an audited share -->
+  <rule id="100101" level="6">
+    <if_sid>100100</if_sid>
+    <field name="status">^fail</field>
+    <description>Samba full_audit: refused $(action) on share $(share) for $(srcuser) from $(srcip)</description>
+    <group>access_denied,</group>
+  </rule>
+
+  <!-- R12: supplier RIB fraud — write open on Comptabilite supplier/RIB files -->
+  <rule id="100102" level="10">
+    <if_sid>100100</if_sid>
+    <field name="share">^Comptabilite$</field>
+    <field name="action">^openat$</field>
+    <field name="status">^ok$</field>
+    <field name="path" type="pcre2">(?i)^w\|.*(fournisseur|rib)</field>
+    <description>Comptabilite: modification of a supplier or RIB file ($(path)) by $(srcuser) from $(srcip)</description>
+    <group>rib_fraud,r12,</group>
+  </rule>
+
+  <!-- R12: supplier RIB fraud — rename or deletion on Comptabilite supplier/RIB files -->
+  <rule id="100103" level="10">
+    <if_sid>100100</if_sid>
+    <field name="share">^Comptabilite$</field>
+    <field name="action" type="pcre2">^(renameat|unlinkat)$</field>
+    <field name="status">^ok$</field>
+    <field name="path" type="pcre2">(?i)(fournisseur|rib)</field>
+    <description>Comptabilite: rename or deletion of a supplier or RIB file ($(path)) by $(srcuser) from $(srcip)</description>
+    <group>rib_fraud,r12,</group>
+  </rule>
+
+  <!-- R1, R7: deletion or rename on any audited share (RH, Comptabilite, Commercial) -->
+  <rule id="100104" level="7">
+    <if_sid>100100</if_sid>
+    <field name="action" type="pcre2">^(unlinkat|renameat)$</field>
+    <field name="status">^ok$</field>
+    <description>Samba full_audit: $(action) on sensitive share $(share) ($(path)) by $(srcuser) from $(srcip)</description>
+  </rule>
+
+  <!-- R1: rapid deletions or renames on sensitive shares (ransomware indicator) -->
+  <rule id="100105" level="12" frequency="10" timeframe="60">
+    <if_matched_sid>100104</if_matched_sid>
+    <same_source_ip />
+    <description>Samba full_audit: mass deletions or renames on sensitive shares from $(srcip) (possible ransomware)</description>
+    <group>ransomware,r1,</group>
+  </rule>
+</group>
+
+<group name="vinoveritas,firewall,nftables,">
+  <!-- R2, R7: FW01 default drop (X1 to X8) -->
+  <rule id="100110" level="5">
+    <if_sid>4100</if_sid>
+    <match>fw01 drop </match>
+    <description>FW01 blocked packet on $(chain): $(srcip) -> $(dstip):$(dstport) ($(protocol))</description>
+    <group>firewall_drop,r2,r7,</group>
+  </rule>
+
+  <!-- R2, M3: repeated blocked connections on FW01 from the same source -->
+  <rule id="100111" level="10" frequency="10" timeframe="60">
+    <if_matched_sid>100110</if_matched_sid>
+    <same_source_ip />
+    <description>FW01: repeated blocked connections from $(srcip) (possible scan or probing)</description>
+    <group>recon,r2,</group>
+  </rule>
+
+  <!-- R2: intra-VLAN blocked packet by a server's local nftables (T21) -->
+  <rule id="100120" level="7">
+    <if_sid>4100</if_sid>
+    <match>local-drop:</match>
+    <description>Local firewall blocked intra-VLAN packet: $(srcip) -> $(dstip):$(dstport) ($(protocol))</description>
+    <group>lateral_movement,firewall_drop,r2,</group>
+  </rule>
+
+  <!-- R2: repeated intra-VLAN blocked connections from the same source -->
+  <rule id="100121" level="10" frequency="8" timeframe="60">
+    <if_matched_sid>100120</if_matched_sid>
+    <same_source_ip />
+    <description>Local firewall: repeated intra-VLAN drops from $(srcip) (lateral movement attempt)</description>
+    <group>lateral_movement,r2,</group>
+  </rule>
+</group>
+
+<group name="vinoveritas,samba,active_directory,">
+  <rule id="100130" level="3">
+    <decoded_as>samba-json-audit</decoded_as>
+    <field name="type">^Authentication$</field>
+    <description>Samba AD authentication: $(Authentication.clientAccount) ($(Authentication.status)) from $(Authentication.remoteAddress)</description>
+  </rule>
+
+  <!-- R3: failed domain authentication -->
+  <rule id="100131" level="6">
+    <if_sid>100130</if_sid>
+    <field name="Authentication.status" negate="yes">^NT_STATUS_OK$</field>
+    <description>Samba AD authentication failed for $(Authentication.clientAccount): $(Authentication.status) from $(Authentication.remoteAddress)</description>
+    <group>authentication_failed,r3,</group>
+  </rule>
+
+  <!-- R3: brute force or password spraying on the domain -->
+  <rule id="100132" level="10" frequency="5" timeframe="120">
+    <if_matched_sid>100131</if_matched_sid>
+    <description>Samba AD: multiple failed domain authentications (possible brute force)</description>
+    <group>authentication_failures,r3,</group>
+  </rule>
+
+  <!-- R3: account locked out after repeated failures (measure 4) -->
+  <rule id="100133" level="10">
+    <if_sid>100130</if_sid>
+    <field name="Authentication.status">^NT_STATUS_ACCOUNT_LOCKED_OUT$</field>
+    <description>Samba AD: account $(Authentication.clientAccount) locked out</description>
+    <group>authentication_failures,r3,</group>
+  </rule>
+
+  <!-- R5: directory object modification on DC01 -->
+  <rule id="100135" level="5">
+    <decoded_as>samba-json-audit</decoded_as>
+    <field name="type">^dsdbChange$</field>
+    <description>Samba AD directory change: $(dsdbChange.operation) on $(dsdbChange.dn)</description>
+  </rule>
+
+  <!-- R5: privileged AD group modified -->
+  <rule id="100136" level="10">
+    <if_sid>100135</if_sid>
+    <field name="dsdbChange.dn" type="pcre2">(?i)CN=(Domain Admins|Enterprise Admins|Administrators)</field>
+    <description>Samba AD: privileged group modified ($(dsdbChange.operation) on $(dsdbChange.dn))</description>
+    <group>privilege_escalation,r5,</group>
+  </rule>
+</group>

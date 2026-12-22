@@ -1,0 +1,30 @@
+<!-- {{ ansible_managed }} -->
+<!-- Centralized agent configuration pushed from SIEM01 to the default group. -->
+
+<agent_config>
+  <!-- Watch security-critical configuration files in real time on every agent -->
+  <syscheck>
+    <directories check_all="yes" realtime="yes">/etc/nftables.conf</directories>
+    <directories check_all="yes" realtime="yes">/etc/ssh/sshd_config.d</directories>
+    <directories check_all="yes" realtime="yes">/etc/samba/smb.conf</directories>
+  </syscheck>
+</agent_config>
+
+<!-- FS01: integrity monitoring of the Comptabilite share (R12); no file diff in alerts (D2) -->
+<agent_config name="FS01">
+  <syscheck>
+    <directories check_all="yes" realtime="yes" report_changes="no">/srv/partages/Comptabilite</directories>
+  </syscheck>
+</agent_config>
+
+<!-- DC01: Samba AD JSON authentication and directory audit logs (R3, R5) -->
+<agent_config name="DC01">
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/samba/auth_audit.log</location>
+  </localfile>
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/samba/dsdb_audit.log</location>
+  </localfile>
+</agent_config>

@@ -413,19 +413,84 @@ run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand
 description = "Step 8: forget the host key of SUPERVISION01, after re-creating it"
 run = "ssh-keygen -R 10.50.20.40"
 
+[tasks."siem:plan"]
+description = "Step 9: show what tofu would change in libvirt"
+dir = "infra/9-siem/tofu"
+run = ["tofu init -input=false", "tofu plan"]
+
+[tasks."siem:apply"]
+description = "Step 9: create or update the SIEM01 VM (Debian, Wazuh)"
+dir = "infra/9-siem/tofu"
+run = ["tofu init -input=false", "tofu apply"]
+
+[tasks."siem:ansible"]
+description = "Step 9: configure the Wazuh server and the agents, except CLIENT01"
+dir = "infra/9-siem/ansible"
+run = "ansible-playbook siem.yml --limit '!client01'"
+
+# CLIENT01 is reached through the temporary rule F21, closed again whatever happens
+[tasks."siem:client"]
+description = "Step 9: open F21, install the Wazuh agent of CLIENT01, close F21"
+run = '''
+mise run firewall:open-f21 || exit 1
+(cd infra/9-siem/ansible && ansible-playbook siem.yml --limit client01)
+status=$?
+mise run firewall:close
+exit $status
+'''
+
+[tasks."siem:verify"]
+description = "Step 9: read-only checks of the Wazuh server and the agents, except CLIENT01"
+dir = "infra/9-siem/ansible"
+run = "ansible-playbook siem.yml --limit '!client01' --tags verify"
+
+[tasks."siem:proof"]
+description = "Step 9: run the SIEM checks and save their output as a report proof"
+dir = "infra/9-siem/ansible"
+env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
+run = '''
+proof={{config_root}}/report/preuves/siem-verify.txt
+ansible-playbook siem.yml --limit '!client01' --tags verify > "$proof" 2>&1
+status=$?
+cat "$proof"
+exit $status
+'''
+
+[tasks."siem:up"]
+description = "Step 9: apply, configure, then check and save the proof"
+run = [{ task = "siem:apply" }, { task = "siem:ansible" }, { task = "siem:proof" }]
+
+# From OVS, in the ADMIN zone: the only one allowed to open the dashboard (F25).
+# 8444: 8443 is already taken by Zabbix (supervision:web).
+[tasks."siem:web"]
+description = "Step 9: tunnel to Wazuh: open https://localhost:8444 while it runs, Ctrl-C to close"
+run = [
+  "echo 'Tunnel open: https://localhost:8444 (Ctrl-C to close)'",
+  "ssh -N -L 8444:10.50.20.30:443 -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"'{{config_root}}/infra/bin/lab-ssh' -W %h:%p lab-vm-host\" 192.168.206.2",
+]
+
+[tasks."siem:ssh"]
+description = "Step 9: SSH to SIEM01, through the host and OVS"
+run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.20.30"
+
+[tasks."siem:forget-key"]
+description = "Step 9: forget the host key of SIEM01, after re-creating it"
+run = "ssh-keygen -R 10.50.20.30"
+
 [tasks."lab:up"]
 description = "Every step in order, stopping at the first failure"
 run = [
   { task = "host:up" }, { task = "network:up" }, { task = "firewall:up" }, { task = "admin:up" },
   { task = "dc:up" }, { task = "files:up" }, { task = "client:up" },
   { task = "supervision:up" }, { task = "supervision:client" },
+  { task = "siem:up" }, { task = "siem:client" },
 ]
 
 [tasks."lab:proof"]
 description = "Run the checks of every step and save their output as report proofs"
 run = [
   { task = "host:proof" }, { task = "network:proof" }, { task = "firewall:proof" }, { task = "admin:proof" },
-  { task = "dc:proof" }, { task = "files:proof" }, { task = "supervision:proof" },
+  { task = "dc:proof" }, { task = "files:proof" }, { task = "supervision:proof" }, { task = "siem:proof" },
 ]
 
 [tasks."lab:test"]
@@ -563,7 +628,7 @@ run = [
 ]
 
 [tasks.passwords]
-description = "List the accounts of the lab and their passwords (domain, Zabbix, Cockpit)"
+description = "List the accounts of the lab and their passwords (domain, Zabbix, Wazuh, Cockpit)"
 run = "infra/bin/lab-passwords"
 
 [tasks.start]

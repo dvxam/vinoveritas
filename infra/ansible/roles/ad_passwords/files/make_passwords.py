@@ -1,15 +1,16 @@
 """Create the missing password files given as arguments (0600, directory 0700) and print them.
 
-Each password has 24 characters, with a lowercase letter, an uppercase letter and a digit:
-the complexity policy of the domain refuses anything less.
+Each password has 24 characters, with a lowercase letter, an uppercase letter, a digit and a
+symbol: meets both the domain complexity policy and Wazuh's password rules.
 """
 import os
 import secrets
 import string
 import sys
 
-ALPHABET = string.ascii_letters + string.digits + "-_."
-CLASSES = (string.ascii_lowercase, string.ascii_uppercase, string.digits)
+SYMBOLS = "-_."
+ALPHABET = string.ascii_letters + string.digits + SYMBOLS
+CLASSES = (string.ascii_lowercase, string.ascii_uppercase, string.digits, SYMBOLS)
 
 for path in sys.argv[1:]:
     if os.path.exists(path):

@@ -1,0 +1,50 @@
+# mise run siem:ansible leaves CLIENT01 out: it is only reachable while the temporary rule F21
+# is open (mise run siem:client). FW01 sends syslog directly (F26), without an agent.
+- name: Configure SIEM01
+  hosts: siem01
+  become: true
+  gather_facts: false
+  pre_tasks:
+    # Right after tofu apply, cloud-init is still creating the SSH keys and the account
+    - name: Wait for SIEM01 to accept SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Gather facts
+      ansible.builtin.setup:
+  roles:
+    - debian_base
+    - wazuh_server
+
+- name: Install the Wazuh agents
+  hosts: siem_agents
+  become: true
+  gather_facts: false
+  roles:
+    - wazuh_agent
+
+- name: Check the Wazuh agents
+  hosts: siem_agents
+  become: true # authd.pass and client.keys are not readable by everyone
+  gather_facts: false
+  tags: [verify]
+  tasks:
+    - name: Check the agent
+      ansible.builtin.include_role:
+        name: wazuh_agent
+        tasks_from: verify
+
+- name: Check SIEM01
+  hosts: siem01
+  become: true # sshd -T, nft, agent_control and wazuh-logtest need root
+  tags: [verify]
+  tasks:
+    - name: Check the base of SIEM01
+      ansible.builtin.include_role:
+        name: debian_base
+        tasks_from: verify
+
+    - name: Check the Wazuh server
+      ansible.builtin.include_role:
+        name: wazuh_server
+        tasks_from: verify

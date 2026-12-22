@@ -157,5 +157,5 @@ Toutes les VM sont créées par le module `infra/modules/debian_vm` (cloud-init 
 La connexion SSH par IAP n'est décrite qu'à un seul endroit : `[vars] ssh_args` dans `mise.toml` (avec `CLOUDSDK_CORE_PROJECT` et `CLOUDSDK_COMPUTE_ZONE` dans `[env]`). Aucune entrée dans `~/.ssh/config` n'est requise :
 
 - **OpenTofu** pilote libvirt via `qemu+sshcmd://lab-vm-host/system` en invoquant `infra/bin/lab-ssh`, qui réutilise ces options.
-- **Ansible** et les tâches `mise` (`ssh`, `cockpit`, `network:ssh`, `firewall:ssh`, `admin:ssh`, `dc:ssh`, `files:ssh`, `client:ssh`) s'appuient sur la même configuration, en rebondissant par IAP → `lab-vm-host` → `OVS`, puis vers la machine (à travers FW01 pour les autres zones).
+- **Ansible** et les tâches `mise` (`ssh`, `cockpit`, `network:ssh`, `firewall:ssh`, `admin:ssh`, `dc:ssh`, `files:ssh`, `client:ssh`, `supervision:ssh`, `siem:ssh`) s'appuient sur la même configuration, en rebondissant par IAP → `lab-vm-host` → `OVS`, puis vers la machine (à travers FW01 pour les autres zones).
 - `StrictHostKeyChecking=accept-new` accepte automatiquement la clé d'une nouvelle VM (IAP authentifiant déjà l'instance) tout en bloquant tout changement inattendu de clé.

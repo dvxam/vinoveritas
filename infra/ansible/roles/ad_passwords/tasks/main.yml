@@ -1,4 +1,4 @@
-# Random passwords (domain Administrator, Zabbix), on the machine that runs Ansible, never in Git.
+# Random passwords (domain Administrator, Zabbix, Wazuh), on the machine that runs Ansible, never in Git.
 # Input: ad_passwords_files, the paths of the files; an existing file is never changed.
 
 - name: Create the missing password files

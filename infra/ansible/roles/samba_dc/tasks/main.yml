@@ -81,6 +81,30 @@
     remote_src: true
     mode: "0644"
 
+# Audit domain authentications and directory changes in JSON, collected by SIEM01 (Mission 7)
+- name: Enable JSON audit logging for AD authentications and directory changes
+  ansible.builtin.lineinfile:
+    path: /etc/samba/smb.conf
+    insertafter: '^\[global\]'
+    regexp: '^\s*log level\s*='
+    line: "\tlog level = 1 auth_json_audit:3@/var/log/samba/auth_audit.log dsdb_json_audit:5@/var/log/samba/dsdb_audit.log"
+  notify: Restart samba-ad-dc
+
+- name: Rotate the Samba AD audit logs
+  ansible.builtin.copy:
+    dest: /etc/logrotate.d/samba-ad-audit
+    mode: "0644"
+    content: |
+      /var/log/samba/auth_audit.log /var/log/samba/dsdb_audit.log {
+        weekly
+        rotate 8
+        missingok
+        notifempty
+        compress
+        delaycompress
+        copytruncate
+      }
+
 - name: Start the domain controller at boot
   ansible.builtin.systemd_service:
     name: samba-ad-dc

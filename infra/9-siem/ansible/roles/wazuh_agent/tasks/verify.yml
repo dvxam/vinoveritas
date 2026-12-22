@@ -1,0 +1,67 @@
+# Read-only checks of the Wazuh agent
+
+- name: Read the state of the agent
+  ansible.builtin.systemd_service:
+    name: wazuh-agent
+  register: wazuh_agent_state
+
+- name: The agent is running
+  ansible.builtin.assert:
+    that: wazuh_agent_state.status.ActiveState == 'active'
+    fail_msg: "wazuh-agent is {{ wazuh_agent_state.status.ActiveState }}"
+    quiet: true
+
+- name: Read the listening ports
+  ansible.builtin.command: ss -Hltunp
+  register: wazuh_agent_ports
+  changed_when: false
+
+- name: The agent listens on no port
+  ansible.builtin.assert:
+    that: "'wazuh-' not in wazuh_agent_ports.stdout"
+    fail_msg: "{{ wazuh_agent_ports.stdout }}"
+    quiet: true
+
+- name: Read the permissions of the enrollment password
+  ansible.builtin.stat:
+    path: /var/ossec/etc/authd.pass
+  register: wazuh_agent_pass
+
+- name: Only root and the agent read authd.pass
+  ansible.builtin.assert:
+    that:
+      - wazuh_agent_pass.stat.exists
+      - wazuh_agent_pass.stat.mode == '0640'
+      - wazuh_agent_pass.stat.gr_name == 'wazuh'
+    quiet: true
+
+- name: Wait for the agent enrollment key
+  ansible.builtin.stat:
+    path: /var/ossec/etc/client.keys
+  register: wazuh_agent_keys
+  until: wazuh_agent_keys.stat.exists and wazuh_agent_keys.stat.size > 0
+  retries: 12
+  delay: 5
+  failed_when: false
+
+- name: The agent is enrolled with SIEM01
+  ansible.builtin.assert:
+    that:
+      - wazuh_agent_keys.stat.exists
+      - wazuh_agent_keys.stat.size > 0
+    fail_msg: "client.keys is missing or empty: enrollment with SIEM01 did not complete"
+    quiet: true
+
+- name: Read the agent configuration
+  ansible.builtin.slurp:
+    src: /var/ossec/etc/ossec.conf
+  register: wazuh_agent_conf
+
+- name: The agent points to SIEM01 and reads journald
+  vars:
+    conf_text: "{{ wazuh_agent_conf.content | b64decode }}"
+  ansible.builtin.assert:
+    that:
+      - "('<address>' ~ ips.siem01 ~ '</address>') in conf_text"
+      - "'<log_format>journald</log_format>' in conf_text"
+    quiet: true
