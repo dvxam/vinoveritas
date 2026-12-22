@@ -9,16 +9,20 @@ debian_base_allowed:
 # name: the inventory name in capitals, which the agent announces. units: systemd services.
 # ports: TCP services tested by the agent on its own machine.
 zabbix_server_hosts:
-  - { name: FW01, units: [nftables, kea-dhcp4-server, unbound, chrony, rsyslog] }
-  - { name: OVS, units: [ovsdb-server, ovs-vswitchd] }
-  - { name: ADMIN01, units: [ssh] }
+  - name: FW01
+    units: [nftables, kea-dhcp4-server, unbound, chrony, rsyslog]
+  - name: OVS
+    units: [ovsdb-server, ovs-vswitchd]
+  - name: ADMIN01
+    units: [ssh]
   - name: DC01
     units: [samba-ad-dc, chrony]
     ports: { DNS: 53, Kerberos: 88, LDAP: 389, SMB: 445 }
   - name: FS01
     units: [smbd, winbind, chrony]
     ports: { SMB: 445 }
-  - { name: CLIENT01, units: [sssd, ufw, chrony] }
+  - name: CLIENT01
+    units: [sssd, ufw, chrony]
   - name: SUPERVISION01
     units: [zabbix-server, postgresql, apache2]
     templates: [Zabbix server health]
