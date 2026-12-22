@@ -124,7 +124,7 @@ en #section(<annexe-risques>) ; il s'organise en trois vagues :
   [Compte et mot de passe partagés],    [R3, R12],
   [Comptes nominatifs, politique de mots de passe],               [4, 8],
   [Tous administrateurs de leur poste], [R1, R2],
-  [Retrait des droits admin, LAPS],                               [1, 2],
+  [Retrait des droits admin locaux, mot de passe / accès SSH unique par machine], [1, 2],
   [NAS lisible par tous],               [R4],
   [Migration vers FS01 avec un partage et un groupe par service], [5],
   [Sauvegarde USB jamais testée],       [R6],
@@ -144,7 +144,7 @@ Dix points résiduels ou hors périmètre sont assumés et compensés
   sinistre physique (`R14`) — compensés par la reconstruction rapide via
   scripts et les sauvegardes hors site.
 - *Réduits mais non éliminés* : phishing/ransomware (`R1`, `R3`), sécurité
-  du dépôt de scripts et du coffre Vault, MFA limitée à l'administration,
+  du dépôt de scripts et des fichiers de secrets hors Git, MFA limitée à l'administration,
   exfiltration par un utilisateur légitime en HTTPS (`R7`, compensée par
   alertes SIEM01) et fraude au RIB (`R12`, partiellement organisationnelle).
 - *Hors périmètre* : accès VPN des commerciaux itinérants (phase~2, aucune

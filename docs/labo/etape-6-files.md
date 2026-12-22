@@ -1,83 +1,114 @@
-# Étape 6 — Serveur de fichiers FS01 (`infra/6-files`)
+# Étape 6 — Le serveur de fichiers (FS01)
 
-L'étape 6 crée **FS01**, le serveur de fichiers qui remplace le NAS ouvert à tous : une VM **Debian 13** avec **Samba**, membre du domaine `vinoveritas.local`. Samba remplace le Windows Server 2022 prévu par le sujet (rapport, mission 5).
+**FS01** remplace l'ancien NAS ouvert à tous par un serveur de fichiers cloisonné par service (Samba, membre du domaine `vinoveritas.local`).
 
-## Conception technique
+Chaque collaborateur ne voit que les dossiers auxquels son service a droit, tous les échanges réseau sont **chiffrés** (SMB 3), et les accès aux dossiers sensibles (RH, Comptabilité, Commercial) sont enregistrés dans les journaux.
 
-### VM (`infra/6-files/tofu/`)
+!!! abstract "En bref"
+    - **Rôle** : stockage centralisé par service, contrôle d'accès par groupes, chiffrement en transit, audit des accès et interface de contrôle Cockpit.
+    - **Emplacement** : zone `SERVEURS` (VLAN 20, `10.50.20.20`).
+    - **Risques traités** : accès non autorisé aux salaires, tarifs et RIB fournisseurs, écoute sur le réseau ([Mission 5 — Serveur de fichiers](../rapport/mission-5.md#m5-droits)).
+    - **Déployer** : `mise run up files` · **Vérifier** : `mise run verify files` · **Interface web** : `mise run files:web`
 
-- **VM `fs01`** (module `infra/modules/debian_vm`), une carte sur `seg-fs` (VLAN 20) en `10.50.20.20/24`, passerelle FW01 (`10.50.20.1`), DNS = DC01 (`10.50.20.10`).
+## Comment l'accès à un dossier est contrôlé
 
-### Configuration Ansible (`infra/6-files/ansible/`)
+```mermaid
+flowchart LR
+    poste["Poste collaborateur"]
+    smb["FS01 · Samba<br/>Chiffrement SMB 3 obligatoire"]
+    droit{"Membre du groupe<br/>autorisé sur le partage ?"}
+    ok["Accès accordé<br/>(lecture ou écriture)"]
+    ko["Refusé et invisible"]
 
-- **Accès** : depuis la zone ADMIN, en SSH à travers FW01 (flux **F11**) ; rôle partagé `debian_base` comme DC01.
-- **Jonction au domaine** (`net ads join`), avec winbind pour résoudre les comptes et les groupes du domaine.
-- **Un partage par entrée de la matrice `shares`** (`infra/ansible/group_vars/all.yml`), dans un dossier racine réservé aux administrateurs :
-    - accès au partage limité aux groupes `DL_<partage>_RW` (lecture-écriture) et `DL_<partage>_RO` (lecture seule) ;
-    - ACL POSIX sur le dossier (et ACL par défaut, héritées) avec les mêmes groupes ;
-    - énumération basée sur l'accès : un utilisateur ne voit que les partages qu'il peut ouvrir.
-- **Chiffrement des échanges** imposé (SMB 3) ; SMB 1 désactivé.
-- **Audit** des opérations sur les fichiers (module `full_audit` de Samba) envoyé au journal système, pour la collecte par SIEM01 (mission 7).
-
-- **Cockpit** (rôles `cockpit` et `share_rights`), pour voir les fichiers et les droits dans le navigateur, voir [plus bas](#cockpit-fichiers-et-droits).
-
-Le chiffrement au repos, les clichés et les quotas restent à traiter (rapport, mission 5).
-
-## Déploiement
-
-DC01 (étape 5) doit être en place : la jonction utilise le mot de passe d'`Administrator` de `infra/ansible/secrets/`.
-
-```bash
-mise run files:apply
-mise run files:ansible
-
-# Ou : apply, configuration, contrôles et preuve
-mise run files:up
+    poste --> smb --> droit
+    droit -- "oui" --> ok
+    droit -- "non" --> ko
 ```
 
-Accès SSH et nettoyage de la clé après une recréation :
+La liste complète des partages et des droits par service figure dans la page [Au quotidien chez Vino Veritas](../quotidien.md#2-claire-et-marc-accedent-a-leurs-dossiers-sur-le-serveur-de-fichiers) et dans la [Mission 5 du rapport](../rapport/mission-5.md#m5-droits).
+
+## Déployer et utiliser
+
+**Prérequis** : `DC01` (étape 5) doit être en place (la jonction au domaine lit le mot de passe d'`Administrator` dans `infra/ansible/secrets/`).
 
 ```bash
-mise run files:ssh
-mise run files:forget-key
+mise run up files       # Crée FS01, rejoint le domaine, pose les partages et la preuve
+mise run ssh fs01       # Ouvre une session SSH sur FS01 (équivalent : mise run ssh files)
 ```
 
-## Cockpit : fichiers et droits
-
-Cockpit écoute sur `127.0.0.1:9090` de FS01. On l'atteint par un tunnel SSH, donc par le flux **F11** déjà ouvert : aucune règle n'est ajoutée sur FW01 ni sur FS01.
-
-Une seule fois, donner un mot de passe local au compte `debian` (SSH reste par clé) :
+Pour lancer OpenTofu ou Ansible séparément, ou oublier la clé SSH après recréation :
 
 ```bash
-mise run files:ssh sudo passwd debian
+mise run apply files
+mise run ansible files
+mise run forget-key fs01
 ```
 
-Puis ouvrir le tunnel et aller sur [https://localhost:9092](https://localhost:9092) (certificat auto-signé), compte `debian`, avec l'accès administrateur activé :
+### Consulter les fichiers et les droits dans le navigateur (Cockpit)
+
+`FS01` dispose de sa propre interface **Cockpit** (en écoute locale uniquement, accessible par un tunnel SSH sans ouvrir aucun nouveau port sur le pare-feu).
+
+Donner **une seule fois** un mot de passe local au compte `debian` (SSH reste par clé) :
+
+```bash
+mise run ssh fs01 sudo passwd debian
+```
+
+Puis ouvrir le tunnel et visiter [https://localhost:9092](https://localhost:9092) *(certificat auto-signé, compte `debian`, accès administrateur activé ; `Ctrl-C` pour fermer)* :
 
 ```bash
 mise run files:web
 ```
 
-| Page | Ce qu'elle montre |
+| Page Cockpit | Ce qu'elle affiche |
 |---|---|
-| Navigateur de fichiers (`cockpit-files`) | Les fichiers des partages, dans `/srv/partages` |
-| **Droits des partages** (`share_rights`) | Pour chaque utilisateur et chaque partage : écriture, lecture ou aucun accès, et le groupe qui donne ce droit |
+| **Navigateur de fichiers** (`cockpit-files`) | Contenu des partages dans `/srv/partages` |
+| **Droits des partages** (`share_rights`) | Pour chaque collaborateur et chaque dossier : écriture, lecture ou aucun accès, et le groupe qui donne ce droit |
 
-La page des droits est en lecture seule. Elle ne lit pas la matrice d'Ansible, mais ce que FS01 applique : configuration de Samba, ACL de la racine de chaque partage, et membres des groupes demandés à DC01. Des ACL différentes posées sur un sous-dossier n'y apparaissent pas.
+La page *Droits des partages* est en lecture seule : elle interroge directement ce que `FS01` applique réellement (configuration Samba, ACL réelles des dossiers et groupes sur `DC01`).
 
-À savoir :
+!!! note "Bon à savoir sur Cockpit"
+    - **Outil d'administration uniquement** : Cockpit contourne Samba (un administrateur y voit tout sans apparaître dans le journal d'audit Samba). Les droits se modifient dans `shares` (`infra/ansible/group_vars/all.yml`).
+    - Les tunnels vers l'hôte (`localhost:9090`) et vers `FS01` (`localhost:9092`) partagent le cookie de `localhost` : se connecter à l'un peut déconnecter l'autre dans le même navigateur.
 
-- **Cockpit contourne Samba** : un administrateur y voit tous les partages, et ses accès ne sont pas dans le journal `full_audit`. C'est un outil d'administration, pas un accès pour les utilisateurs. Les droits se changent dans `shares` (`infra/ansible/group_vars/all.yml`), qu'Ansible remet en place à chaque lancement.
-- `cockpit-files` vient des backports (absent de Debian 13 stable) : les mises à jour automatiques de sécurité ne le couvrent pas. Cockpit lui-même vient de Debian stable, qui les reçoit.
-- Les tunnels vers l'hôte (`mise run cockpit`) et vers FS01 partagent le cookie de `localhost` : se connecter à l'un peut déconnecter l'autre dans le même navigateur.
+### Ce qui est vérifié automatiquement
 
-## Contrôles et preuves
+`mise run verify files` (et `mise run proof files`, enregistrée en [Annexe B](../rapport/annexe-b.md)) contrôle en lecture seule :
 
-`tasks/verify.yml` vérifie en lecture seule l'appartenance au domaine, chaque partage et ses groupes, les ACL attendues, le chiffrement imposé, SMB 1 désactivé et l'audit actif. Il vérifie aussi que Cockpit n'écoute que sur `127.0.0.1`, et que les droits en vigueur de chaque utilisateur sont exactement ceux de la matrice.
+- la jonction au domaine `vinoveritas.local` ;
+- chaque partage, ses groupes autorisés, ses ACL et la conformité exacte des droits de chaque collaborateur face à la matrice ;
+- l'obligation de chiffrement SMB 3, la désactivation de SMB 1 et l'activation de l'audit ;
+- l'écoute de Cockpit strictement sur `127.0.0.1`.
 
-```bash
-mise run files:verify
+---
 
-# Contrôles + enregistrement dans report/preuves/files-verify.txt
-mise run files:proof
-```
+## Sous le capot (détails techniques)
+
+??? info "Machine virtuelle — OpenTofu (`infra/6-files/tofu/`)"
+    - **VM `fs01`** (`fs.tf`, module `infra/modules/debian_vm`) : Debian 13, 2 vCPU, 2 Gio de RAM, disque 20 Gio.
+    - **Réseau** : une seule carte sur `seg-fs` (VLAN 20), IP `10.50.20.20/24`, passerelle `FW01` (`10.50.20.1`), DNS = `DC01` (`10.50.20.10`).
+
+??? info "Jonction, partages, ACL et Cockpit — Ansible (`infra/6-files/ansible/`)"
+    Quatre rôles s'enchaînent : `debian_base`, `file_server` et `cockpit` (partagés dans `infra/ansible/roles/`), puis `share_rights` (`infra/6-files/ansible/roles/`).
+
+    ```mermaid
+    flowchart LR
+        heure["1. Prend l'heure<br/>de DC01"]
+        join["2. Rejoint le domaine<br/>(net ads join + winbind)"]
+        dirs["3. Crée un dossier<br/>par entrée de shares"]
+        acl["4. Pose les ACL POSIX<br/>et droits Samba"]
+        verify["5. Contrôles<br/>lecture seule"]
+
+        heure --> join --> dirs --> acl --> verify
+    ```
+
+    - **Accès Ansible et tunnel** : via `infra/ssh_config` (flux **F11** déjà ouvert depuis la zone `ADMIN`).
+    - **Partages et ACL** : un partage par entrée de `shares` (`infra/ansible/group_vars/all.yml`) dans `/srv/partages` (racine réservée aux administrateurs), limité aux groupes `DL_<partage>_RW` et `DL_<partage>_RO`, avec ACL POSIX et ACL par défaut héritées, plus masquage des partages inaccessibles (*access-based share enumeration*).
+    - **Chiffrement et audit** : chiffrement SMB 3 obligatoire, SMB 1 désactivé ; module `full_audit` de Samba journalisant les opérations sur les partages sensibles vers syslog (pour collecte par `SIEM01`, mission 7).
+    - **Cockpit** : `cockpit` provient de Debian stable (mises à jour automatiques de sécurité) ; `cockpit-files` provient des backports Debian (non couvert par les mises à jour automatiques). La page `share_rights` inspecte la racine de chaque partage (d'éventuelles ACL manuelles posées sur un sous-dossier n'y apparaissent pas).
+    - **Points encore ouverts** : chiffrement au repos, clichés et quotas (traités dans la [Mission 5 du rapport](../rapport/mission-5.md)).
+
+??? note "Code source et correspondance dans le rapport"
+    - Dossier IaC : `infra/6-files/` (`tofu/fs.tf`, `ansible/files.yml`, rôle `share_rights`)
+    - Rôles partagés : `infra/ansible/roles/{debian_base,file_server,cockpit}/`
+    - Rapport : [Mission 5 — Serveur de fichiers](../rapport/mission-5.md) · [Annexe A](../rapport/annexe-a.md) · [Annexe B](../rapport/annexe-b.md)

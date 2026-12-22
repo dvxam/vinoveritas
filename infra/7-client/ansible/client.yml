@@ -1,4 +1,4 @@
-# CLIENT01 sits in the POSTES zone: run with the temporary rule F21 open (mise run client:up)
+# CLIENT01 sits in the POSTES zone: run with the temporary rule F21 open (mise run up client)
 - name: Configure CLIENT01
   hosts: client01
   become: true

@@ -1,57 +1,21 @@
-# Étape 7 — Le poste client CLIENT01
+# Étape 7 — Le poste collaborateur (CLIENT01)
 
-Cette étape crée CLIENT01, un poste utilisateur sous Ubuntu Desktop, joint au domaine.
+Crée et configure `CLIENT01` (Ubuntu Desktop 26.04 LTS, zone `POSTES`), joint au domaine `vinoveritas.local` via `realmd`/`SSSD`, sans droits d'administration pour les collaborateurs.
 
-Détails : [docs/labo/etape-7-client.md](../../docs/labo/etape-7-client.md).
+**Documentation complète et schémas** : [docs/labo/etape-7-client.md](../../docs/labo/etape-7-client.md) · [lire en ligne](https://dvxam.github.io/vinoveritas/labo/etape-7-client/)
 
-## Ce que fait OpenTofu (`tofu/`)
+## Contenu du dossier
 
-Il crée la VM `client01` (Ubuntu 26.04, 2 vCPU, 4 Gio) avec une seule carte, dans la zone POSTES. Son adresse n'est pas fixée ici : FW01 la lui donne par DHCP, toujours la même.
+| Emplacement | Rôle |
+|---|---|
+| `tofu/client.tf` | VM `client01` sur `seg-cli` (DHCP réservé `10.50.30.100`, module `debian_vm`) |
+| `ansible/client.yml` | Playbook de configuration et contrôles (requiert la règle F21 ouverte) |
+| `ansible/roles/client/` | Bureau Ubuntu, jonction au domaine, refus des comptes `adm-*`, retrait de `sudo`, `ufw` et `verify.yml` |
 
-```mermaid
-flowchart LR
-    client["VM client01<br/>DHCP"]
-    ovs["VM ovs<br/>VLAN 30"]
-    fw["FW01<br/>passerelle 10.50.30.1"]
-
-    client -- "seg-cli" --- ovs
-    ovs --- fw
-    fw -. "bail DHCP : 10.50.30.100" .-> client
-```
-
-Tout est dans `client.tf`, qui appelle le module [`debian_vm`](../modules/debian_vm/README.md).
-
-## Ce que fait Ansible (`ansible/`)
-
-FW01 bloque normalement SSH vers les postes. `client:up` ouvre donc la règle temporaire F21, travaille, puis la referme même en cas d'échec.
-
-```mermaid
-flowchart LR
-    open["Ouvre F21<br/>sur FW01"]
-    tofu["OpenTofu<br/>crée la VM"]
-    role["Rôle client<br/>configure le poste"]
-    verify["Contrôles<br/>et preuve"]
-    close["Referme F21"]
-
-    open --> tofu --> role --> verify --> close
-```
-
-Le rôle `client` :
-
-1. installe le bureau Ubuntu et les outils du domaine ;
-2. active les mises à jour de sécurité quotidiennes ;
-3. prend l'heure de DC01, puis joint le poste au domaine, dans l'OU `Postes` ;
-4. laisse les comptes du domaine ouvrir une session, sauf les administrateurs du domaine ;
-5. retire du groupe `sudo` tout le monde sauf le compte local `ubuntu` ;
-6. ferme le pare-feu local, sauf SSH depuis la zone ADMIN.
-
-## Lancer
+## Commandes
 
 ```bash
-mise run client:up   # F21, OpenTofu, Ansible, contrôles et preuve
-
-# Contrôles seuls
-mise run firewall:open-f21
-mise run client:verify
-mise run firewall:close
+mise run up client           # Ouvre F21, déploie, prouve puis referme F21 automatiquement
+mise run firewall:open-f21   # Avant un appel manuel (verify client, ssh client01)
+mise run firewall:close      # Referme F21 après l'intervention
 ```

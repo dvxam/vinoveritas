@@ -23,9 +23,10 @@ clients, des tarifs et des données RH, intégrité des RIB fournisseurs.
 - *Segmentation* en quatre zones (ADMIN, SERVEURS, POSTES, SAUVEGARDE)
   derrière le pare-feu FW01, avec une matrice de flux minimaux : tout ce qui n'est
   pas autorisé est refusé (#section(<m2-zones>), #section(<m2-flux>)).
-- *Trois machines ajoutées* pour traiter des risques : un poste
-  d'administration dédié (ADMIN01), un serveur de sauvegarde hors domaine
-  (BACKUP01) et un SIEM (SIEM01).
+- *Quatre machines ajoutées* pour traiter des risques et la disponibilité :
+  un poste d'administration dédié (ADMIN01), un serveur de sauvegarde hors
+  domaine (BACKUP01), un SIEM (SIEM01) et un serveur de supervision
+  (SUPERVISION01).
 - *Identités* : comptes nominatifs, comptes d'administration séparés des
   comptes de travail, administration depuis ADMIN01 seulement
   (#section(<m4>)).

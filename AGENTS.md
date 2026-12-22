@@ -14,6 +14,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 | `report/tracabilite.typ` | Tableaux tirés des données, contrôles de cohérence |
 | `report/captures/`, `report/preuves/` | Captures d'écran et sorties des contrôles du labo |
 | `report/fonts/` | Source Sans 3 et Source Code Pro, passées à Typst par `--font-path fonts` |
+| `docs/` | Sources Markdown du site MkDocs Material (accueil vulgarisé, architecture, guide du labo, commandes) |
 | `infra/1-host/` | Étape 1 : VM hôte du labo sur GCP (`tofu/`, `ansible/`) |
 | `infra/2-network/` | Étape 2 : réseaux libvirt (`nat`, segments isolés) et VM Open vSwitch (`tofu/`, `ansible/`) |
 | `infra/3-firewall/` | Étape 3 : FW01, pare-feu et routeur Debian 13 (`tofu/` : VM, réseau et VLAN par cloud-init ; `ansible/` : nftables, Kea, Unbound, chrony, rsyslog) |
@@ -24,12 +25,14 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 | `infra/8-supervision/` | Étape 8 : SUPERVISION01, Zabbix 7.0 LTS sur Debian 13, et agents des autres machines |
 | `infra/9-siem/` | Étape 9 : SIEM01, Wazuh 4.14 sur Debian 13, agents et règles de détection |
 | `infra/tests/` | Tests de recette transverses (`recette.yml` : flux M3, annuaire M4, partages SMB 3 et audit M5) |
-| `infra/ansible/` | Ansible partagé par les étapes : `inventory.yml`, `group_vars/all.yml` (adressage, comptes `ad_users`, matrice `shares`, chemins des secrets), `roles/` (`debian_base`), `secrets/` (hors Git) |
+| `infra/ansible/` | Ansible partagé par les étapes : `inventory.yml`, `group_vars/all.yml` (adressage, comptes `ad_users`, matrice `shares`, chemins des secrets), `roles/` communs, `secrets/` (hors Git) |
 | `infra/modules/` | Modules OpenTofu communs aux étapes (`debian_vm` : VM cloud-init, Debian ou Ubuntu, cartes nommées, VLAN) |
-| `infra/bin/lab-ssh` | ssh par IAP avec les options de `mise.toml`, pour le provider libvirt et en `ProxyCommand` vers les VM |
+| `infra/ssh_config` | Chaîne SSH unique (`Mac → IAP → lab-vm-host → ovs → VM 10.50.*`), utilisée par `lab-ssh` et Ansible |
+| `infra/bin/lab` | Dispatcher des étapes (`plan`, `apply`, `ansible`, `verify`, `proof`, `up`, `ssh`, `forget-key`) |
+| `infra/bin/lab-ssh` | Exécute `ssh -F infra/ssh_config`, pour OpenTofu `libvirt`, SSH interactif et les tunnels web |
 | `infra/bin/lab-passwords` | Liste des comptes et de leurs mots de passe (`mise run passwords`), lue dans `group_vars/all.yml` et `secrets/` |
-| `mise.toml` | Versions des outils et tâches de chaque étape |
-| `.github/workflows/` | `report.yml` (compile le rapport), `pr-title.yml` (titre de PR), `release.yml` (semantic-release) |
+| `mise.toml` | Versions des outils et 34 tâches de pilotage (labo, tests, rapport, documentation) |
+| `.github/workflows/` | `report.yml` (compile le rapport), `pages.yml` (site MkDocs + PDF), `pr-title.yml` (titre de PR), `release.yml` (semantic-release) |
 
 ## Règles
 
@@ -51,10 +54,10 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 - **Google Cloud**, projet `vinoveritas-1312`, région `europe-west9` (zone `europe-west9-a`). L'ancien serveur OVH n'est plus utilisé.
 - **OpenTofu** (pas Terraform), état dans le bucket GCS `vinoveritas-1312-tofu-state`, un préfixe par dossier. Committer les `.terraform.lock.hcl`.
 - **Dossiers numérotés** dans l'ordre de lancement (`infra/1-host`, puis les suivants). Dans chaque étape, `tofu/` pour les ressources créées par OpenTofu et `ansible/` pour la configuration à l'intérieur des machines.
-- **Un `README.md` par étape** (`infra/<étape>/`), et dans `infra/modules/debian_vm/` et `infra/ansible/` : il explique simplement, avec un schéma Mermaid pour chacun, ce que fait OpenTofu et ce que fait Ansible, puis renvoie à `docs/labo/` pour les détails. Toute nouvelle étape a le sien ; le mettre à jour quand le code change.
-- **mise** : versions des outils (`[tools]`) et commandes (`[tasks]`, nommées `<étape>:<action>`, par exemple `host:apply`, `host:verify`, `report:pdf`) dans `mise.toml`. Toute nouvelle commande y est ajoutée, et le README la cite par sa tâche. La connexion SSH (`[vars] ssh_args`) n'est décrite qu'à cet endroit.
-- **Accès** : pas d'adresse publique ni de port ouvert sur Internet ; sortie par Cloud NAT. SSH par IAP seulement ; le reste (libvirt, Ansible, Cockpit, consoles des VM) passe par ce SSH.
-- **Contrôles** : chaque rôle Ansible a un `tasks/verify.yml` en lecture seule, lancé par un play marqué `verify` à la fin du playbook (`<étape>:verify`). Une tâche `<étape>:proof` enregistre leur sortie dans `report/preuves/`, à committer.
+- **Un `README.md` court par étape** (`infra/<étape>/`), et dans `infra/modules/debian_vm/` et `infra/ansible/` : fiche-repère concise (15–25 lignes : rôle en 1 phrase, contenu `tofu/` et `ansible/`, commandes `mise`, lien vers la page complète de `docs/labo/`). Toute la documentation détaillée et les schémas Mermaid du labo vivent dans `docs/` (source unique du labo, structurée en entonnoir : *En clair → Déployer → `???` Sous le capot*).
+- **mise** : versions des outils (`[tools]`) et commandes (`[tasks]`) dans `mise.toml`. Les opérations par étape passent par les tâches génériques (`mise run plan|apply|ansible|verify|proof|up <step>`, `mise run ssh [host|step]`, `mise run forget-key <host|step>`) via `infra/bin/lab` ; les tâches spécifiques ou globales gardent un nom dédié (`firewall:open-f21`, `files:web`, `supervision:web`, `siem:web`, `lab:up`, `lab:test-proof`, `report:pdf`, `docs:build`). La chaîne SSH n'est décrite qu'à un seul endroit : `infra/ssh_config`.
+- **Accès** : pas d'adresse publique ni de port ouvert sur Internet ; sortie par Cloud NAT. SSH par IAP seulement ; le reste (libvirt, Ansible, Cockpit, consoles des VM) passe par ce SSH via `infra/ssh_config`.
+- **Contrôles** : chaque rôle Ansible a un `tasks/verify.yml` en lecture seule, lancé par un play marqué `verify` à la fin du playbook (`mise run verify <step>`). `mise run proof <step>` enregistre leur sortie dans `report/preuves/<step>-verify.txt`, à committer.
 - Cockpit sert à regarder et à démarrer ou arrêter les VM ; créer ou modifier une VM reste le travail du code.
 
 ## Rapport
@@ -73,7 +76,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 - Hors périmètre : VPN des commerciaux itinérants (phase 2).
 - Domaine AD `vinoveritas.local` ; adressage `10.50.0.0/16` ; VLAN 10 ADMIN, 20 SERVEURS, 30 POSTES, 40 SAUVEGARDE.
 - Machines : FW01 (pare-feu, Debian 13, nftables) ; DC01 (Samba AD DC) et FS01 (Samba, membre du domaine) sous **Debian 13** ; CLIENT01 sous **Ubuntu Desktop** ; ADMIN01, BACKUP01, SIEM01 (Wazuh), SUPERVISION01 (Zabbix) et la VM Open vSwitch sous **Debian 13**, hors domaine.
-- **Écart au sujet** : le sujet prévoit pfSense, Windows Server 2022 (DC01, FS01) et Windows 11 (CLIENT01) ; l'auteur les a remplacés par choix (FW01, Samba, Ubuntu). L'écart est documenté dans le rapport (contexte et mission 2) ; suivi dans `docs/plan-migration-linux.md`.
+- **Écart au sujet** : le sujet prévoit pfSense, Windows Server 2022 (DC01, FS01) et Windows 11 (CLIENT01) ; l'auteur les a remplacés par choix (FW01, Samba, Ubuntu). L'écart est documenté dans le rapport (`contexte.typ` et mission 2).
 
 ### Identifiants (stables, ne pas renuméroter sans tout mettre à jour)
 

@@ -117,6 +117,41 @@ suivant.
 // ------------------------------------------------------------------
 == Matrice des droits <m5-droits>
 // ------------------------------------------------------------------
+Chaque service dispose de son propre partage en lecture-écriture ; les accès
+transverses restent limités au strict besoin métier (principe du moindre
+privilège, mesure~5, `R4`). La Direction consulte la Comptabilité, le
+Commercial et la Logistique en lecture seule : elle vérifie l'activité sans
+pouvoir modifier accidentellement un RIB fournisseur (`R12`). Le partage RH
+reste strictement réservé au service RH (RGPD, `D1`). Le groupe
+`Domain Admins` conserve un accès d'administration en lecture-écriture sur
+chaque partage.
+
+#tableau(
+  (auto, 1fr, 1fr, 1.1fr),
+  ([Partage], [Lecture-écriture (`DL_*_RW`)], [Lecture seule (`DL_*_RO`)], [Justification]),
+  taille: petit,
+
+  partage("Direction"),    [`GG_Direction`],    [—],
+  [Données stratégiques et marges (`D3`)],
+  partage("RH"),           [`GG_RH`],           [—],
+  [Données personnelles et santé, RGPD (`D1`)],
+  partage("Comptabilite"), [`GG_Comptabilite`], [`GG_Direction`],
+  [Écriture limitée au service face à la fraude au RIB (`D2`, `R12`)],
+  partage("Informatique"), [`GG_Informatique`], [—],
+  [Configurations et documentation technique],
+  partage("Commercial"),   [`GG_Commercial`],   [`GG_Direction`],
+  [Fichier clients et tarifs confidentiels (`D4`)],
+  partage("Logistique"),   [`GG_Logistique`],   [`GG_Commercial`, `GG_Direction`],
+  [Consultation des stocks et plannings de livraison (`D5`)],
+  partage("Commun"),       [Tous les `GG_` (6 services)], [—],
+  [Documents partagés non sensibles (`D7`)],
+)
+
+Cette matrice est déclarée une seule fois dans le dépôt
+(#gh-fichier("infra/ansible/group_vars/all.yml")) : DC01 en déduit les
+groupes `DL_` et FS01 les partages ainsi que les ACL POSIX.
+
+// ------------------------------------------------------------------
 == Droits de partage et ACL POSIX
 // ------------------------------------------------------------------
 Les droits sont posés à deux niveaux, et Samba applique le plus
@@ -205,11 +240,6 @@ virtuelle, ou mesure non réalisée avec compensation (à décider)]
 // ------------------------------------------------------------------
 #todo[clichés instantanés (`shadow_copy2` sur un volume LVM ou Btrfs),
 quotas, sauvegarde par BACKUP01 et test de restauration]
-
-
-// ------------------------------------------------------------------
-#todo[clichés instantanés, quotas et filtrage FSRM, sauvegarde par
-BACKUP01 et test de restauration]
 
 
 // ------------------------------------------------------------------

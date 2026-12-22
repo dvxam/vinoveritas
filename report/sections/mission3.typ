@@ -30,15 +30,15 @@ relevé des écarts.
 // ------------------------------------------------------------------
 Les réseaux virtuels (hôte GCP en #section(<m2-hote>), câblage et VLAN en
 #section(<m2-cablage>)) sont créés par OpenTofu avant les VM : le réseau
-`nat` (`192.168.206.0/24`, passerelle `.1` et DHCP sur l'hôte) et les sept
+`nat` (`192.168.206.0/24`, passerelle `.1` et DHCP sur l'hôte) et les huit
 segments isolés. Le réseau `default` de libvirt reste inactif.
 
 - *Adresses MAC fixes* (`02:50:00:00:<VLAN>:<machine>`, ex. `:20:10` pour
   DC01) : elles survivent aux reconstructions et garantissent le nommage des
   cartes d'OVS et de FW01.
-- *Ordre de déploiement* : réseaux et VM OVS (`mise run network:up`), puis
-  FW01 (`firewall:up`), ADMIN01 (`admin:up`), DC01 (`dc:up`), FS01
-  (`files:up`) et CLIENT01 (`client:up`). Toutes les VM partent d'une image
+- *Ordre de déploiement* : réseaux et VM OVS (`mise run up network`), puis
+  FW01 (`firewall`), ADMIN01 (`admin`), DC01 (`dc`), FS01 (`files`),
+  CLIENT01 (`client`), SUPERVISION01 (`supervision`) et SIEM01 (`siem`). Toutes les VM partent d'une image
   cloud (Debian~13, Ubuntu 26.04 pour CLIENT01) configurée par cloud-init,
   puis par Ansible depuis le poste d'administration, en passant par
   l'interface `mgmt` d'OVS dans la zone ADMIN.
@@ -247,9 +247,9 @@ mission~7.
 // ------------------------------------------------------------------
 - *Entre zones* : filtrées par FW01 ; T5 à T12 confirment qu'un poste ne
   joint ni l'administration des serveurs, ni ADMIN, ni SAUVEGARDE.
-- *Dans une même zone* : trafic non vu par FW01 (DC01, FS01 et SIEM01
-  dans le VLAN~20 ; postes entre eux dans le VLAN~30, non testé avec un seul
-  poste).
+- *Dans une même zone* : trafic non vu par FW01 (DC01, FS01, SIEM01 et
+  SUPERVISION01 dans le VLAN~20 ; postes entre eux dans le VLAN~30, non testé
+  avec un seul poste).
 - *Compensation* : pare-feu local sur chaque machine, qui limite SSH à
   ADMIN (nftables sur les serveurs, `ufw` sur les postes). Piste :
   filtrage dans OVS.

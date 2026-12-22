@@ -59,6 +59,16 @@
 - {mission: 5, id: T6, test: Copie de fichier capturée sur le réseau (`tcpdump` sur OVS), attendu: "Contenu chiffré (SMB~3)", statut: ok, note: "42 en-têtes chiffrés SMB~3 (`\\xfdSMB`), chaîne témoin absente", mesures: [], preuve: recette-verify.txt}
 - {mission: 5, id: T7, test: "`smbclient -m NT1 //fs01/Commun`", attendu: Connexion refusée (SMB~1), statut: ok, note: "`No compatible protocol selected by server`", mesures: [2], preuve: recette-verify.txt}
 
+# --- Mission 6 : poste client ----------------------------------------------
+- {mission: 6, id: T1, test: "Groupe `sudo` et règles `/etc/sudoers.d` sur CLIENT01 (`verify.yml` du rôle `client`)", attendu: "Seul le compte local `ubuntu` est administrateur, aucun compte ou groupe du domaine", statut: ok, preuve: client-verify.txt, mesures: [1, 2]}
+- {mission: 6, id: T2, test: "`ufw status verbose` sur CLIENT01 (`verify.yml` du rôle `client`)", attendu: "Pare-feu actif, refus par défaut entrant, SSH ouvert à `10.50.10.0/24` (ADMIN) uniquement", statut: ok, preuve: client-verify.txt, mesures: [1]}
+- {mission: 6, id: T3, test: "`apt-config dump APT::Periodic` sur CLIENT01 (`verify.yml` du rôle `client`)", attendu: "Mises à jour de sécurité automatiques activées (`Unattended-Upgrade \"1\"`)", statut: ok, preuve: client-verify.txt, mesures: [6]}
+- {mission: 6, id: T4, test: "`realm list`, compte machine dans `OU=Postes`, NTP sur DC01 et filtrage SSSD (`verify.yml` du rôle `client`)", attendu: "Poste joint au domaine dans `OU=Postes`, heure de DC01, `Domain Admins` refusés", statut: ok, preuve: client-verify.txt, mesures: [7]}
+
+# --- Mission 7 : supervision et détection ----------------------------------
+- {mission: 7, id: T1, test: "`verify.yml` du rôle `zabbix_server` et de `debian_base` sur SUPERVISION01", attendu: "Services Zabbix/PostgreSQL/Apache actifs, console HTTPS seule (F29), base locale, mot de passe par défaut d'`Admin` refusé, mises à jour automatiques", statut: ok, preuve: supervision-verify.txt, mesures: [6]}
+- {mission: 7, id: T2, test: "`verify.yml` des rôles `zabbix_agent` et `zabbix_server` : 7 machines déclarées, agents actifs sans port en écoute, clé PSK en `0640` (F28), 24 contrôles de services et ports", attendu: "Tous les agents remontent en chiffré, aucun contrôle en erreur", statut: ok, preuve: supervision-verify.txt, mesures: [12]}
+
 # --- Mission 8 : continuité réseau et infrastructure en code (IaC) ----------
 - {mission: 8, id: T1, test: "Contrôle IaC d'OVS et de FW01 (`tofu plan -detailed-exitcode`, relance de `network.yml` et `firewall.yml`)", attendu: "Aucune dérive OpenTofu, `changed=0` sur Ansible", statut: ok, note: "dérive nulle, `changed=0` sur OVS et FW01", mesures: [12], preuve: idempotence-verify.txt}
-- {mission: 8, id: T2, test: "Reconstruction complète de FW01 depuis le code (`mise run firewall:rebuild-proof`)", attendu: "FW01 recréé, agent Zabbix rattaché et `firewall:verify` en `ok`, RTO mesuré", statut: a-faire, note: "tâche prête, test destructif à lancer pour mesurer le RTO", mesures: [12]}
+- {mission: 8, id: T2, test: "Reconstruction complète de FW01 depuis le code (`mise run firewall:rebuild-proof`)", attendu: "FW01 recréé, agent Zabbix rattaché et `mise run verify firewall` en `ok`, RTO mesuré", statut: a-faire, note: "tâche prête, test destructif à lancer pour mesurer le RTO", mesures: [12]}

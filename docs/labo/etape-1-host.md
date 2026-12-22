@@ -1,41 +1,36 @@
-# Étape 1 — Hôte GCP (`infra/1-host`)
+# Étape 1 — L'hôte cloud (GCP)
 
-L'étape 1 provisionne sur Google Cloud la VM hôte **Debian 13** (`lab-vm-host`) équipée de la virtualisation imbriquée, puis y installe KVM/libvirt, les images cloud de base (Debian 13, Ubuntu 26.04 pour CLIENT01) et Cockpit.
+Cette étape crée la machine hôte (`lab-vm-host`) sur **Google Cloud** et la prépare pour héberger toutes les machines virtuelles de Vino Veritas.
 
-## Prérequis (poste Mac)
+Par sécurité, cette machine n'a **aucune adresse publique sur Internet** : on y accède uniquement à travers le sas authentifié de Google (IAP), et elle ne sort sur Internet que pour télécharger ses mises à jour et ses images système.
 
-- **[mise](https://mise.jdx.dev)** (`brew install mise`, puis [activation dans le shell](https://mise.jdx.dev/getting-started.html)). Depuis le dépôt, `mise install` installe les versions exactes d'OpenTofu, `uv`, Ansible, Typst et Pandoc fixées dans `mise.toml`. Ansible passe par `uv`, qui télécharge un Python récent (≥ 3.13, celui de macOS étant trop ancien) : ni `pipx` ni Python supplémentaire à installer.
-- **[SDK gcloud](https://cloud.google.com/sdk/docs/install)**, installé à part (utilisé aussi par SSH via IAP hors du dépôt).
-- Un **compte Google** disposant des droits sur le projet `vinoveritas-1312` (propriétaire, ou au moins administrateur Compute, IAM et Service Usage, et utilisateur de tunnel IAP).
-- Une **clé SSH** `~/.ssh/id_ed25519.pub` (autre chemin possible via `ssh_public_key_path` dans `terraform.tfvars`).
+!!! abstract "En bref"
+    - **Rôle** : hyperviseur de la maquette (héberge toutes les VM du labo, les images de base et l'interface Cockpit).
+    - **Emplacement** : Google Cloud, projet `vinoveritas-1312`, zone `europe-west9-a`.
+    - **Statut dans le rapport** : maquette pédagogique uniquement, non inventoriée comme actif de Vino Veritas ([Mission 2 — Choix de l'hôte](../rapport/mission-2.md#m2-hote)).
+    - **Déployer** : `mise run up host` · **Démarrer / Arrêter** : `mise run start` / `mise run stop`
 
-## Conception technique
+## Comment elle est isolée
 
-### Ressources GCP (`infra/1-host/tofu/`)
+```mermaid
+flowchart LR
+    mac["Poste Mac"]
+    iap["IAP<br/>vérifie le compte Google"]
+    net["Internet"]
 
-- **Pas d'adresse publique** : la VM sort sur Internet par **Cloud NAT** et n'expose aucun port vers Internet.
-- **SSH uniquement par IAP** : Identity-Aware Proxy authentifie le compte Google avant d'ouvrir le tunnel ; le pare-feu VPC n'accepte le port `22/tcp` que depuis la plage IAP (`35.235.240.0/20`). Tout le reste est refusé en entrée.
-- **Compte `debian`** : même compte que sur l'ancien serveur OVH, avec la clé SSH du Mac en métadonnées (OS Login désactivé).
-- **Compte de service dédié** pour la VM, limité à l'écriture des journaux et des métriques.
-- **Dimensionnement** : `SIEM01` (Wazuh, 8 Gio) est la VM la plus gourmande ; `CLIENT01` porte un bureau Ubuntu ; `FW01`, `OVS`, `ADMIN01`, `DC01` et `FS01` sont des Debian sans interface graphique. Le type `n2-highmem-8` (8 vCPU, 64 Gio de RAM) laisse de la marge pour l'hôte et les VM suivantes (`BACKUP01`). La virtualisation imbriquée impose une série Intel (`n1`, `n2`, `c2`, `c3`, `c4`), validée dans `variables.tf`.
-- **Disque de 250 Go** (`pd-balanced`) : il héberge également le pool libvirt (images de base, disques des VM).
+    subgraph gcp["Google Cloud · réseau lab"]
+        fw["Pare-feu VPC<br/>SSH depuis IAP seulement"]
+        vm["lab-vm-host (Debian 13)<br/>KVM / libvirt · Cockpit"]
+        nat["Cloud NAT"]
+    end
 
-!!! warning "Attention à la recréation"
-    Le disque système porte le pool libvirt complet : recréer `lab-vm-host` efface l'ensemble du labo.
-
-### Configuration interne (`infra/1-host/ansible/`)
-
-| Rôle Ansible | Contenu |
-|---|---|
-| `libvirt` | QEMU, libvirt, UEFI (`ovmf`), TPM 2.0 émulé (`swtpm-tools`, piste pour déverrouiller LUKS sur FS01), `xorriso` (ISO d'installation), `nftables` (NAT du réseau `nat` à l'étape 2). Le compte `debian` appartient aux groupes `libvirt` et `kvm` (pilotage sans `sudo`). |
-| `images` | Téléchargement des images cloud directement par l'hôte dans `/var/lib/libvirt/images/base/` (hors tunnel IAP), avec vérification de la somme de contrôle : Debian 13 (SHA-512) pour toutes les VM, Ubuntu 26.04 (SHA-256) pour CLIENT01. Téléchargées une fois et jamais remplacées : les disques qcow2 des VM s'appuient dessus comme *backing file*. |
-| `cockpit` | Interface web d'observation et de console des VM, installée depuis les backports Debian sans les paquets recommandés (évite l'installation de NetworkManager). Écoute uniquement sur `127.0.0.1:9090`. |
+    mac --> iap --> fw -- "SSH (22)" --> vm
+    vm -- "sortie uniquement" --> nat --> net
+```
 
 ## Premier lancement
 
-### 1. Authentification GCP et bucket d'état OpenTofu
-
-À exécuter **une seule fois** (un `backend` OpenTofu ne peut pas créer son propre bucket) :
+À exécuter **une seule fois** avant le tout premier déploiement (OpenTofu ne peut pas créer lui-même son bucket d'état) :
 
 ```bash
 gcloud auth login
@@ -48,88 +43,88 @@ gcloud storage buckets create gs://vinoveritas-1312-tofu-state \
 gcloud storage buckets update gs://vinoveritas-1312-tofu-state --versioning
 ```
 
-### 2. Déploiement de la VM hôte
+## Déployer et utiliser
 
 ```bash
-mise run host:apply
+mise run up host       # Crée la VM hôte, installe KVM/images/Cockpit et enregistre la preuve
+mise run ssh           # Ouvre une session SSH sur lab-vm-host (équivalent : mise run ssh host)
 ```
 
-Committer ensuite le fichier `.terraform.lock.hcl` créé dans `infra/1-host/tofu/` par `tofu init`.
-
-!!! note "Clé d'hôte SSH"
-    La connexion SSH utilise `StrictHostKeyChecking=accept-new` (définie dans `mise.toml`) : elle accepte la clé d'une nouvelle VM (IAP authentifiant déjà l'instance) mais bloque une clé modifiée. Après une recréation de la VM, exécuter :
-    ```bash
-    mise run host:forget-key
-    ```
-
-### 3. Configuration de l'intérieur de la VM
+Pour lancer OpenTofu ou Ansible séparément, ou oublier la clé SSH après une recréation de la VM :
 
 ```bash
-mise run host:ansible
+mise run apply host
+mise run ansible host
+mise run forget-key host
 ```
 
-Pour relancer toute l'étape d'un bloc (OpenTofu, Ansible puis preuve) :
+*(Committer le fichier `.terraform.lock.hcl` créé dans `infra/1-host/tofu/` après le premier `apply`.)*
+
+### Observer les VM dans Cockpit
+
+**Cockpit** sert à voir l'état des machines virtuelles, ouvrir leur console graphique dans le navigateur et les démarrer ou arrêter. Créer ou modifier une VM reste le rôle du code OpenTofu / Ansible.
+
+Définir **une seule fois** un mot de passe local pour le compte `debian` (SSH reste par clé seule) :
 
 ```bash
-mise run host:up
+mise run ssh host sudo passwd debian
 ```
 
-## Cockpit
-
-Cockpit sert à **observer** les VM, ouvrir leur **console** dans le navigateur, et les démarrer ou arrêter. Créer ou modifier une VM reste le travail du code (OpenTofu / Ansible), qui écraserait tout changement manuel.
-
-Définir **une seule fois** un mot de passe pour le compte `debian` (Cockpit s'authentifie par mot de passe tandis que SSH reste en clé seule) :
-
-```bash
-mise run ssh sudo passwd debian
-```
-
-Puis, à chaque besoin, ouvrir le tunnel SSH par IAP :
+Puis ouvrir le tunnel chiffré (rester sur le terminal tant que la session est ouverte ; `Ctrl-C` pour fermer) et visiter [https://localhost:9090](https://localhost:9090) *(certificat auto-signé)* :
 
 ```bash
 mise run cockpit
 ```
 
-La commande reste au premier plan tant que le tunnel est actif : ouvrir [https://localhost:9090](https://localhost:9090) (certificat auto-signé), puis fermer le tunnel avec `Ctrl-C`.
+### Arrêter la machine entre deux séances
 
-## Contrôles et preuves
-
-Vérification en lecture seule (KVM présent, `virsh` sans `sudo`, image Debian de base présente, Cockpit en écoute sur `127.0.0.1` uniquement et répondant) :
+La VM est facturée tant qu'elle tourne ; le disque l'est en permanence et Cloud NAT facture le volume sortant.
 
 ```bash
-mise run host:verify
+mise run stop    # Arrête lab-vm-host en fin de séance
+mise run start   # Redémarre lab-vm-host avant de reprendre
 ```
 
-Enregistrement de la sortie dans `report/preuves/host-verify.txt` (à committer pour le rapport) :
+### Ce qui est vérifié automatiquement
 
-```bash
-mise run host:proof
-```
+`mise run verify host` (et `mise run proof host`, enregistrée en [Annexe B](../rapport/annexe-b.md)) contrôle en lecture seule :
 
-Connexion directe en SSH sur l'hôte :
+- la présence de la virtualisation matérielle KVM et l'accès à `virsh` sans `sudo` ;
+- la présence des images cloud de base (**Debian 13** et **Ubuntu 26.04**) ;
+- l'écoute de Cockpit uniquement sur l'interface locale (`127.0.0.1:9090`) et sa réponse HTTP.
 
-```bash
-mise run ssh
-```
+---
 
-## Coût et cycle de vie
+## Sous le capot (détails techniques)
 
-La VM est facturée tant qu'elle tourne ; le disque `pd-balanced` l'est en permanence ; Cloud NAT est facturé à l'heure et au volume sortant (notamment lors du téléchargement des images et des paquets, dont le bureau Ubuntu).
+??? info "Ressources Google Cloud — OpenTofu (`infra/1-host/tofu/`)"
+    - **Pas d'adresse publique** : sortie exclusivement via **Cloud NAT**, pare-feu VPC ouvert en entrée uniquement sur `22/tcp` depuis la plage **IAP** (`35.235.240.0/20`).
+    - **Compte `debian`** : clé SSH du Mac injectée dans les métadonnées de l'instance (`ssh_public_key_path` personnalisable dans `terraform.tfvars`, OS Login désactivé).
+    - **Compte de service dédié** : limité à l'écriture des journaux et métriques GCP.
+    - **Dimensionnement (`n2-highmem-8`, 8 vCPU, 64 Gio de RAM)** : série Intel obligatoire pour la virtualisation imbriquée (validée dans `variables.tf`). Laisse de la marge pour l'ensemble du labo : `SIEM01` (8 Gio), `CLIENT01` (4 Gio, bureau Ubuntu), `SUPERVISION01` (4 Gio, Zabbix), `ADMIN01`/`DC01`/`FS01` (2 Gio chacun), `FW01`/`OVS` (1 Gio chacun) et `BACKUP01`.
+    - **Disque système de 250 Go (`pd-balanced`)** : héberge aussi le pool libvirt (images de base et disques des VM). **Attention** : recréer `lab-vm-host` efface tout le labo.
+    - **Fichiers** : `apis.tf` (activation des API Compute et IAP), `network.tf` (VPC, sous-réseau `10.10.0.0/24`, Cloud NAT, règle IAP), `host.tf` (VM et compte de service).
+    - **État OpenTofu** : stocké dans le bucket GCS privé et versionné `vinoveritas-1312-tofu-state` (un préfixe par étape). Aucun secret n'est versionné dans Git.
 
-Arrêter la VM hors des sessions de travail :
+??? info "Configuration de l'hyperviseur — Ansible (`infra/1-host/ansible/`)"
+    Les rôles s'exécutent dans l'ordre (`cockpit` est partagé avec `FS01` dans `infra/ansible/roles/`) :
 
-```bash
-mise run stop
-```
+    ```mermaid
+    flowchart LR
+        libvirt["1. libvirt<br/>KVM, QEMU, UEFI, TPM"]
+        images["2. images<br/>Debian 13 & Ubuntu 26.04"]
+        cockpit["3. cockpit<br/>127.0.0.1:9090"]
+        verify["4. verify<br/>contrôles lecture seule"]
 
-La redémarrer avant de reprendre :
+        libvirt --> images --> cockpit --> verify
+    ```
 
-```bash
-mise run start
-```
+    - **`libvirt`** : installe QEMU, libvirt, UEFI (`ovmf`), TPM 2.0 émulé (`swtpm-tools`), `xorriso` et `nftables` (NAT du réseau `nat` à l'étape 2) ; ajoute `debian` aux groupes `libvirt` et `kvm`.
+    - **`images`** : télécharge les images cloud directement depuis l'hôte (sans passer par le tunnel IAP) dans `/var/lib/libvirt/images/base/` avec contrôle d'empreinte (SHA-512 pour Debian 13, SHA-256 pour Ubuntu 26.04). Téléchargées une seule fois : les disques qcow2 des VM s'appuient dessus comme *backing file*.
+    - **`cockpit`** : installé depuis les backports Debian sans paquets recommandés (évite NetworkManager), lié strictement à `127.0.0.1:9090`.
+    - **Clé SSH** : `infra/ssh_config` utilise `StrictHostKeyChecking accept-new` (accepte la clé d'une nouvelle VM tout en bloquant un changement inattendu).
 
-## Secrets et état
-
-- Aucun secret n'est versionné (voir `.gitignore`).
-- L'état OpenTofu est stocké dans le bucket GCS privé et versionné `vinoveritas-1312-tofu-state` (un préfixe par étape).
-- Les identifiants GCP proviennent localement de `gcloud auth application-default login`.
+??? note "Code source et correspondance dans le rapport"
+    - Dossier IaC : `infra/1-host/` (`tofu/`, `ansible/host.yml`, rôles `libvirt` et `images`)
+    - Rôle partagé : `infra/ansible/roles/cockpit/`
+    - Rapport : [Mission 2 — Choix de l'hôte](../rapport/mission-2.md#m2-hote) · [Annexe A](../rapport/annexe-a.md) · [Annexe B](../rapport/annexe-b.md)

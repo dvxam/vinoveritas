@@ -205,7 +205,7 @@
 // Preuves tirées du labo : #preuve("host-verify.txt", [Contrôles de l'hôte])
 //
 // Affiche report/preuves/<fichier>, produit par le callback `proof` via
-// `mise run <étape>:proof`, sinon un cadre « à compléter ».
+// `mise run proof <étape>`, sinon un cadre « à compléter ».
 //
 // En annexe, on appelle #preuve(fichier, legende) sans filtre : chaque
 // contrôle (`--- [rôle] Titre ---`) apparaît complet et visuellement

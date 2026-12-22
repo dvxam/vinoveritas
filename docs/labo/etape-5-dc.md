@@ -1,59 +1,97 @@
-# Étape 5 — Contrôleur de domaine DC01 (`infra/5-dc`)
+# Étape 5 — L'annuaire et les comptes (DC01)
 
-L'étape 5 crée **DC01**, contrôleur du domaine `vinoveritas.local` : une VM **Debian 13** avec **Samba AD DC** (annuaire, Kerberos, DNS interne). Samba remplace le Windows Server 2022 prévu par le sujet ; ce choix et ses limites sont expliqués dans le rapport (mission 4).
+**DC01** est le contrôleur du domaine `vinoveritas.local` : il remplace les comptes locaux éparpillés et partagés par un **annuaire central** (Active Directory, servi par Samba).
 
-## Conception technique
+Chaque collaborateur dispose de son propre compte, rangé dans son service. Les membres de l'équipe informatique ont en plus un **compte d'administration séparé** (`adm-*`) pour ne jamais mélanger travail quotidien et droits élevés.
 
-### VM (`infra/5-dc/tofu/`)
+!!! abstract "En bref"
+    - **Rôle** : annuaire Active Directory (comptes, groupes, politique de mots de passe), DNS interne et horloge du domaine.
+    - **Emplacement** : zone `SERVEURS` (VLAN 20, `10.50.20.10`).
+    - **Risques traités** : comptes partagés, mots de passe faibles, mélange entre compte bureautique et compte administrateur ([Mission 4 — Active Directory](../rapport/mission-4.md)).
+    - **Déployer** : `mise run up dc` · **Vérifier** : `mise run verify dc`
 
-- **VM `dc01`** (module `infra/modules/debian_vm`), une carte sur `seg-dc` (VLAN 20) en `10.50.20.10/24`, passerelle FW01 (`10.50.20.1`).
-- Avant que Samba ne réponde, DC01 résout les noms par FW01 (F9) ; il utilise ensuite son propre DNS.
+## Comment sont organisés les droits (principe AGDLP)
 
-### Configuration Ansible (`infra/5-dc/ansible/`)
+On ne donne jamais un droit directement à une personne : un collaborateur appartient au groupe de son service (`GG_*`), qui appartient lui-même au groupe d'accès d'un dossier partagé (`DL_*`). Si quelqu'un change de service, il suffit de le déplacer de groupe.
 
-- **Accès** : depuis la zone ADMIN (rebond par OVS), en SSH à travers FW01 (flux **F11**).
-- **Rôle partagé `debian_base`** (`infra/ansible/roles/`) : réglages communs aux serveurs Debian (APT en HTTPS, F10 n'autorisant que le port 443 ; SSH par clé seule ; mises à jour automatiques ; pare-feu local).
-- **Provisionnement du domaine** (`samba-tool domain provision`) : royaume `VINOVERITAS.LOCAL`, domaine NetBIOS `VINOVERITAS`, DNS interne de Samba avec FW01 comme redirecteur pour les noms hors du domaine (F9).
-- **Heure** : chrony prend l'heure de FW01 (F9) et la sert au domaine, avec la signature NTP de Samba (Kerberos refuse un écart de plus de 5 minutes).
-- **Annuaire**, à partir des données partagées de `infra/ansible/group_vars/all.yml` :
-    - une OU par service sous `Utilisateurs`, et les OU `Administrateurs`, `Groupes` et `Postes` ;
-    - un compte nominatif par personne (`ad_users`), dans l'OU et le groupe global `GG_<service>` de son service, avec un mot de passe initial déduit du login, à changer à la première connexion ;
-    - un compte `adm-<login>` pour chaque membre du service Informatique marqué `admin: true`, membre de `Domain Admins` ;
-    - les groupes `DL_<partage>_RW` et `DL_<partage>_RO` de la matrice des droits (`shares`, mission 5) ;
-    - la politique de mots de passe du domaine ;
-    - l'audit JSON des authentifications (`auth_json_audit`) et des changements d'annuaire (`dsdb_json_audit`), avec rotation `logrotate`, pour la collecte par SIEM01 (étape 9) ;
-    - des enregistrements DNS fixes pour les machines hors du domaine (FW01, OVS, ADMIN01, SIEM01, SUPERVISION01, BACKUP01).
+```mermaid
+flowchart LR
+    user["Compte nominatif<br/>claire.martin"]
+    gg["Groupe du service<br/>GG_Comptabilite"]
+    dl["Groupe du partage<br/>DL_Comptabilite_RW"]
+    share["Partage Comptabilite<br/>sur FS01 (étape 6)"]
 
-## Secrets
-
-Le mot de passe d'`Administrator` est généré au premier lancement dans `infra/ansible/secrets/ad-administrator-password` (ignoré par Git). Il sert aussi aux étapes 6 et 7 (jonction au domaine). Les autres comptes ont un mot de passe initial déduit du login : [Mots de passe et accès](mots-de-passe.md).
-
-## Déploiement
-
-FW01 (étape 3) doit être en place.
-
-```bash
-mise run dc:apply
-mise run dc:ansible
-
-# Ou : apply, configuration, contrôles et preuve
-mise run dc:up
+    user --> gg --> dl --> share
 ```
 
-Accès SSH et nettoyage de la clé après une recréation :
+Tout membre ajouté manuellement en dehors du code dans l'un de ces groupes est retiré automatiquement au passage suivant d'Ansible.
+
+## Déployer et utiliser
+
+**Prérequis** : `FW01` (étape 3) doit être en place.
 
 ```bash
-mise run dc:ssh
-mise run dc:forget-key
+mise run up dc       # Crée DC01, provisionne le domaine, les comptes et la preuve
+mise run ssh dc01    # Ouvre une session SSH sur DC01 (équivalent : mise run ssh dc)
 ```
 
-## Contrôles et preuves
-
-`tasks/verify.yml` vérifie en lecture seule le rôle de contrôleur du domaine, la résolution d'un nom du domaine et d'un nom Internet, les OU, les comptes et leurs groupes, le contenu de `Domain Admins` (seulement `Administrator` et les comptes `adm-`) et les enregistrements DNS fixes.
+Pour lancer OpenTofu ou Ansible séparément, ou oublier la clé SSH après recréation :
 
 ```bash
-mise run dc:verify
-
-# Contrôles + enregistrement dans report/preuves/dc-verify.txt
-mise run dc:proof
+mise run apply dc
+mise run ansible dc
+mise run forget-key dc01
 ```
+
+### Comptes et mots de passe
+
+- Le mot de passe aléatoire d'`Administrator` est généré au premier lancement dans `infra/ansible/secrets/ad-administrator-password` (hors Git). Il sert automatiquement aux étapes 6 et 7 pour joindre `FS01` et `CLIENT01` au domaine.
+- Les comptes nominatifs reçoivent un mot de passe initial déduit du login (`Claire.Martin-2026`), à changer à la première connexion. Pour tout consulter ou réinitialiser un compte : [Mots de passe et accès](mots-de-passe.md) ou `mise run passwords`.
+
+### Ce qui est vérifié automatiquement
+
+`mise run verify dc` (et `mise run proof dc`, enregistrée en [Annexe B](../rapport/annexe-b.md)) contrôle en lecture seule :
+
+- l'état de contrôleur de domaine et la résolution DNS (noms du domaine et noms Internet) ;
+- la présence de toutes les unités d'organisation (services, administrateurs, groupes, postes) ;
+- l'existence de tous les comptes nominatifs et leur appartenance exacte aux groupes ;
+- le contenu strict de `Domain Admins` (uniquement `Administrator` et les comptes `adm-*`) ;
+- les enregistrements DNS fixes des machines hors domaine (`FW01`, `OVS`, `ADMIN01`, `SIEM01`, `SUPERVISION01`, `BACKUP01`).
+
+---
+
+## Sous le capot (détails techniques)
+
+??? info "Machine virtuelle — OpenTofu (`infra/5-dc/tofu/`)"
+    - **VM `dc01`** (`dc.tf`, module `infra/modules/debian_vm`) : Debian 13, 2 vCPU, 2 Gio de RAM, disque 20 Gio.
+    - **Réseau** : une carte sur `seg-dc` (VLAN 20), IP `10.50.20.10/24`, passerelle `FW01` (`10.50.20.1`). Avant le provisionnement Samba, `DC01` résout les noms via `FW01` (flux F9) ; il utilise ensuite son propre DNS interne.
+
+??? info "Provisionnement Samba AD et annuaire — Ansible (`infra/5-dc/ansible/`)"
+    Trois rôles partagés (`infra/ansible/roles/`) s'enchaînent avant les contrôles :
+
+    ```mermaid
+    flowchart LR
+        base["1. debian_base<br/>APT HTTPS, SSH par clé,<br/>pare-feu local"]
+        samba["2. samba_dc<br/>domaine, DNS, NTP,<br/>politique mots de passe"]
+        dir["3. ad_directory<br/>OU, comptes, groupes,<br/>DNS fixes"]
+        verify["4. verify<br/>contrôles lecture seule"]
+
+        base --> samba --> dir --> verify
+    ```
+
+    - **Accès Ansible** : via `infra/ssh_config` (zone `ADMIN` → `FW01`, flux **F11**).
+    - **`debian_base`** : réglages communs aux serveurs Debian (APT en HTTPS car F10 n'ouvre que 443, SSH par clé, mises à jour automatiques de sécurité, pare-feu local).
+    - **`samba_dc`** : provisionne `VINOVERITAS.LOCAL` (NetBIOS `VINOVERITAS`) avec `samba-tool domain provision`, configure le DNS interne Samba avec `FW01` en redirecteur (F9), et synchronise l'heure via `chrony` (source `FW01`, F9) avec signature NTP pour Kerberos (tolérance maximale : 5 minutes).
+    - **`ad_directory`** (alimenté par `infra/ansible/group_vars/all.yml`) :
+      - crée une OU par service sous `Utilisateurs`, plus `Administrateurs`, `Groupes` et `Postes` ;
+      - crée chaque compte nominatif (`ad_users`) dans son OU et son groupe `GG_<service>`, avec changement de mot de passe forcé au premier login ;
+      - crée un compte `adm-<login>` membre de `Domain Admins` pour chaque informaticien marqué `admin: true` ;
+      - crée les groupes `DL_<partage>_RW` et `DL_<partage>_RO` à partir de la matrice `shares` ;
+      - applique la politique de mots de passe (12 caractères min., complexité, historique 12, verrouillage après 5 échecs / 15 min, expiration 42 jours) ;
+      - active l'audit JSON des authentifications (`auth_json_audit`) et des changements d'annuaire (`dsdb_json_audit`), avec rotation `logrotate`, pour la collecte par `SIEM01` (étape 9) ;
+      - publie les enregistrements DNS fixes des machines hors domaine (`fw01`, `ovs`, `admin01`, `siem01`, `supervision01`, `backup01`).
+
+??? note "Code source et correspondance dans le rapport"
+    - Dossier IaC : `infra/5-dc/` (`tofu/dc.tf`, `ansible/dc.yml`)
+    - Rôles partagés : `infra/ansible/roles/{debian_base,samba_dc,ad_directory,ad_passwords}/`
+    - Rapport : [Mission 4 — Active Directory](../rapport/mission-4.md) · [Annexe A](../rapport/annexe-a.md#annexe-ad) · [Annexe B](../rapport/annexe-b.md) · [Annexe C — Comptes](../rapport/annexe-c.md#annexe-comptes)

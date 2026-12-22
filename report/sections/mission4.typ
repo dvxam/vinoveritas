@@ -53,7 +53,7 @@ seule, mises à jour automatiques, pare-feu local nftables) puis le rôle
 
   [Enregistrements fixes],
   [`fw01` `10.50.10.1`, `ovs` `10.50.10.2`, `admin01` `10.50.10.10`,
-   `siem01` `10.50.20.30`, `backup01` `10.50.40.10`],
+   `siem01` `10.50.20.30`, `supervision01` `10.50.20.40`, `backup01` `10.50.40.10`],
   [Machines hors du domaine : elles ne s'inscrivent pas elles-mêmes dans
    le DNS],
 
@@ -173,7 +173,7 @@ laquelle Ansible installe le bureau. Il reçoit son adresse du DHCP de FW01
 (réservation `10.50.30.100`), avec DC01 comme DNS : il trouve donc le
 domaine sans réglage sur le poste. FW01 ne laisse passer SSH vers les
 postes que pendant l'intervention (règle temporaire F21, ouverte et
-refermée par `mise run client:up`).
+refermée par `mise run up client`).
 
 Rôle `client`, depuis la zone ADMIN :
 + jonction au domaine avec `realm join`, directement dans l'OU `Postes` ;
@@ -191,7 +191,7 @@ Contrôle (`verify.yml` du rôle `client`) : membre du domaine, dans l'OU
 `Postes` ; adresse et DNS reçus du DHCP, DNS = DC01 ; groupe `sudo` réduit
 au compte local ; `Domain Admins` refusés.
 
-Déroulé : `mise run client:up` ouvre F21, configure et contrôle CLIENT01,
+Déroulé : `mise run up client` ouvre F21, configure et contrôle CLIENT01,
 puis referme F21 (tests T15 et T16 de la mission~3).
 
 #capture("m4-04-client01-domaine.png", [Poste joint au domaine (`realm list`)])

@@ -1,0 +1,39 @@
+# Lab SSH configuration: Mac -> IAP -> lab-vm-host -> ovs -> lab VMs.
+# Used by infra/bin/lab-ssh (OpenTofu libvirt, interactive SSH, tunnels)
+# and infra/ansible/inventory.yml (Ansible).
+# Keep IPs in sync with infra/ansible/group_vars/all.yml.
+
+Host lab-vm-host
+    User debian
+    ProxyCommand gcloud compute start-iap-tunnel %h 22 --listen-on-stdin --verbosity=error
+
+Host ovs 192.168.206.2
+    HostName 192.168.206.2
+    User debian
+    ProxyJump lab-vm-host
+
+Host fw01
+    HostName 10.50.10.1
+Host admin01
+    HostName 10.50.10.10
+Host dc01
+    HostName 10.50.20.10
+Host fs01
+    HostName 10.50.20.20
+Host siem01
+    HostName 10.50.20.30
+Host supervision01
+    HostName 10.50.20.40
+Host backup01
+    HostName 10.50.40.10
+Host client01 10.50.30.100
+    HostName 10.50.30.100
+    User ubuntu
+
+Host fw01 admin01 dc01 fs01 siem01 supervision01 backup01 client01 10.50.*
+    User debian
+    ProxyJump ovs
+
+Host *
+    StrictHostKeyChecking accept-new
+    Include ~/.ssh/config
