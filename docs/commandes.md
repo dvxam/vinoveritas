@@ -3,7 +3,7 @@
 Toutes les commandes du projet (infrastructure, accès SSH, tunnels web, recette, rapport Typst et documentation) sont regroupées dans `mise.toml` et s'exécutent depuis n'importe quel dossier du dépôt.
 
 ```bash
-# Afficher la liste interactive des 37 tâches avec leur description
+# Afficher la liste interactive des 38 tâches avec leur description
 mise tasks
 ```
 
@@ -18,7 +18,7 @@ mise tasks
 | Déployer tout le labo dans l'ordre (étapes 1 à 10) | `mise run lab:up` |
 | Déployer une seule étape (ex. pare-feu) | `mise run up firewall` |
 | Se connecter en SSH à une machine (ex. DC01) | `mise run ssh dc01` |
-| Ouvrir les consoles web (Cockpit / FS01 / Zabbix / Wazuh) | `mise run cockpit` · `mise run files:web` · `mise run supervision:web` · `mise run siem:web` |
+| Ouvrir les consoles web (Cockpit / FS01 / Zabbix / Wazuh / Backrest) | `mise run cockpit` · `mise run files:web` · `mise run supervision:web` · `mise run siem:web` · `mise run backup:web` |
 | Lancer les tests de recette transverses | `mise run lab:test` *(ou `lab:test-proof` pour la preuve)* |
 | Afficher tous les comptes et mots de passe | `mise run passwords` |
 | Compiler le rapport PDF / prévisualiser le site | `mise run report:pdf` / `mise run docs:serve` |
@@ -82,6 +82,7 @@ mise run proof dc                      # Régénérer report/preuves/dc-verify.t
 | `mise run files:web` | Tunnel vers Cockpit sur FS01 (fichiers et droits) : `https://localhost:9092` |
 | `mise run supervision:web` | Tunnel vers la console Zabbix (via OVS, flux F29) : `https://localhost:8443` |
 | `mise run siem:web` | Tunnel vers la console Wazuh (via OVS, flux F25) : `https://localhost:8444` |
+| `mise run backup:web` | Tunnel vers la console Backrest (via ADMIN01, F22 ouverte le temps de la connexion) : `http://localhost:9898` |
 
 ---
 

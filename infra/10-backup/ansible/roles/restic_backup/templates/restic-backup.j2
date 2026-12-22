@@ -21,7 +21,8 @@ backup() {
     echo "$name: empty source" >&2
     status=1
   else
-    "$restic" backup --host "$name" --exclude "$dir/lost+found" --exclude "$dir/restore-test" "$dir" || status=1
+    # The tags file the snapshot under its plan in Backrest
+    "$restic" backup --host "$name" --tag "plan:$name,created-by:backup01" --exclude "$dir/lost+found" --exclude "$dir/restore-test" "$dir" || status=1
   fi
   unmount "$dir" || status=1
   return "$status"

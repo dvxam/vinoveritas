@@ -349,7 +349,7 @@ Playbook #gh-fichier("infra/8-supervision/ansible/supervision.yml")
 == Étape 10 — BACKUP01
 
 Playbook #gh-fichier("infra/10-backup/ansible/backup.yml") (`--tags verify`,
-règle F22 ouverte), rôles `debian_base` et `restic_backup`, puis test de
+règle F22 ouverte), rôles `debian_base`, `restic_backup` et `backrest`, puis test de
 restauration (`mise run backup:restore-proof`).
 
 #preuve("backup-verify.txt", [Contrôles de BACKUP01 : flux, planification,
@@ -568,7 +568,7 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [F14], [ADMIN],    [OVS],      [SSH (22)], [Administration du commutateur], [—],
   [F15], [BACKUP01], [FS01, DC01], [SMB (445 TCP)], [Sauvegarde en mode « pull » (fichiers + état système AD)], [R6],
   [F16], [POSTES],   [FW01],     [DHCP (67/68 UDP)], [Attribution d'adresse aux postes], [—],
-  [F17], [BACKUP01], [Internet], [HTTPS (443 TCP)], [Mises à jour Debian uniquement], [—],
+  [F17], [BACKUP01], [Internet], [HTTPS (443 TCP)], [Mises à jour Debian, téléchargement de Backrest (GitHub)], [—],
   [F18], [ADMIN],    [Internet], [HTTPS (443 TCP)], [Mises à jour Debian/Wazuh (`SORTIE_ADMIN`) et GitHub], [—],
   [F19], [BACKUP01, OVS], [FW01], [DNS (53 TCP/UDP)], [Résolution sans dépendre de l'AD], [R6],
   [F20], [FW01],     [Internet], [HTTPS (443), DNS (53), NTP (123)], [Mises à jour de FW01, DNS et NTP], [R15],

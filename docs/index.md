@@ -76,7 +76,7 @@ Six services travaillent ensemble : **Direction**, **RH**, **Comptabilité**, **
 
     ---
 
-    Les commandes du quotidien et la référence complète des 37 tâches pour piloter le labo, le rapport et la documentation.
+    Les commandes du quotidien et la référence complète des 38 tâches pour piloter le labo, le rapport et la documentation.
 
     [Consulter les commandes →](commandes.md)
 
@@ -131,5 +131,5 @@ mise run docs:serve   # Prévisualise cette documentation en local
       10-backup/                 Étape 10 : BACKUP01, sauvegardes restic chiffrées
       tests/                     Recette transverse (flux, annuaire, partages)
     docs/                        Sources Markdown de cette documentation (MkDocs Material)
-    mise.toml                    Versions des outils et 37 tâches de pilotage
+    mise.toml                    Versions des outils et 38 tâches de pilotage
     ```

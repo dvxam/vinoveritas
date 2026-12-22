@@ -1,0 +1,76 @@
+# Read-only checks of the web interface of the backups
+
+- name: Read the listening address of Backrest
+  ansible.builtin.command: ss -Hltn sport = :{{ backrest_port }}
+  register: backrest_socket
+  changed_when: false
+
+- name: The interface only listens on the machine itself
+  ansible.builtin.assert:
+    that:
+      - backrest_socket.stdout_lines | length == 1
+      - ('127.0.0.1:' ~ backrest_port) in backrest_socket.stdout
+    fail_msg: "{{ backrest_socket.stdout }}"
+    quiet: true
+
+- name: Read the configuration without logging in
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ backrest_port }}/v1.Backrest/GetConfig"
+    method: POST
+    body_format: json
+    body: {}
+    status_code: 401
+
+- name: Log in with a wrong password
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ backrest_port }}/v1.Authentication/Login"
+    method: POST
+    body_format: json
+    body: { username: "{{ backrest_user }}", password: wrong-password }
+    status_code: 401
+
+- name: Log in with the password kept on the control host
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ backrest_port }}/v1.Authentication/Login"
+    method: POST
+    body_format: json
+    body:
+      username: "{{ backrest_user }}"
+      password: "{{ lookup('ansible.builtin.file', backup_web_password_file) }}"
+  register: backrest_login
+  no_log: true
+
+- name: List the snapshots through the interface
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ backrest_port }}/v1.Backrest/ListSnapshots"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ backrest_login.json.token }}"
+    body_format: json
+    body: { repoId: "{{ backrest_repo_id }}" }
+  register: backrest_snapshots
+  no_log: true
+
+- name: The interface shows the backups of each source
+  ansible.builtin.assert:
+    that: item.name in backrest_snapshots.json.snapshots | map(attribute='hostname')
+    fail_msg: "No snapshot of {{ item.name }}"
+    quiet: true
+  loop: "{{ restic_backup_sources }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# From inside the service, as root: what a deletion asked from the interface would meet
+- name: Try to write to the repository as Backrest
+  ansible.builtin.shell: >-
+    nsenter --mount --target "$(systemctl show -p MainPID --value backrest)"
+    touch {{ restic_backup_repository }}/snapshots/essai
+  register: backrest_write
+  changed_when: false
+  failed_when: false
+
+- name: Backrest cannot change nor delete a backup
+  ansible.builtin.assert:
+    that: "'Read-only file system' in backrest_write.stderr"
+    fail_msg: "rc={{ backrest_write.rc }} {{ backrest_write.stderr }}"
+    quiet: true

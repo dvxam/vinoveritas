@@ -1,2 +1,13 @@
 # F22 only lets ADMIN01 in, and only while the rule is open: same limit on the machine itself
 debian_base_admin_network: "{{ ips.admin01 }}"
+
+# Shared by the roles restic_backup (backups) and backrest (web interface)
+restic_backup_mount: /srv/restic
+restic_backup_repository: "{{ restic_backup_mount }}/repo"
+restic_backup_sources_dir: /mnt/sources
+# name: host of the snapshots in the repository
+restic_backup_sources:
+  - { name: fs01, ip: "{{ ips.fs01 }}" }
+  - { name: dc01, ip: "{{ ips.dc01 }}" }
+# A supplier RIB changed by fraud may be noticed months later (R12): hence the monthly snapshots
+restic_backup_keep: { daily: 7, weekly: 4, monthly: 12 }

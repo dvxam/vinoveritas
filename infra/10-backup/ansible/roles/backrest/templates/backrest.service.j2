@@ -1,0 +1,40 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Backrest, web interface of the restic repository (read-only)
+RequiresMountsFor={{ restic_backup_mount }}
+
+[Service]
+ExecStart=/opt/backrest/{{ backrest_version }}/backrest
+Environment=BACKREST_PORT=127.0.0.1:{{ backrest_port }}
+Environment=BACKREST_EXTERNAL_CONFIG=/etc/backrest/config.json
+Environment=BACKREST_CONFIG=/run/backrest/config.json
+Environment=BACKREST_DATA=/run/backrest
+Environment=BACKREST_RESTIC_COMMAND=/usr/bin/restic
+# Its state is only a copy of what the repository says, read again at each start
+RuntimeDirectory=backrest
+RuntimeDirectoryMode=0700
+CacheDirectory=backrest
+CacheDirectoryMode=0700
+Restart=on-failure
+
+# The interface can offer to delete snapshots: the system refuses. Only the restored files and
+# its own state can be written, and nothing leaves the machine.
+ProtectSystem=strict
+ReadWritePaths={{ backrest_restore_dir }}
+InaccessiblePaths=/etc/restic/smb-credentials
+# No source to back up: "Backup now" fails at once, only restic-backup.service makes backups
+TemporaryFileSystem=/mnt:ro
+IPAddressDeny=any
+IPAddressAllow=localhost
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target
