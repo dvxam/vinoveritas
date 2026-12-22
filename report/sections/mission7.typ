@@ -85,6 +85,9 @@ l'absence de port d'écoute sur les agents, les droits `0640` de la clé PSK,
 la remontée chiffrée des sept machines et l'état sans erreur des 24~contrôles
 de services et de ports.
 
+#capture("m7-01-zabbix-tableau-de-bord.png", [Tableau de bord de Zabbix : sept
+  machines suivies, un seul problème ouvert, de niveau information, sur FW01])
+
 
 // ------------------------------------------------------------------
 == Journalisation et détection de sécurité (SIEM01) <m7-siem>
@@ -105,7 +108,17 @@ les décodeurs et règles sur mesure (`100100`–`100136`) :
   réel (`syscheck`) sur `/srv/partages/Comptabilite` (`R12`, fraude au RIB,
   sans copier le contenu des fichiers dans les alertes).
 
-#todo[déploiement de SIEM01 sur le labo, preuve `siem-verify.txt`, plan de
+SIEM01 est déployé et ses six agents sont actifs. FW01, sans agent, passe par
+syslog (`F26`) ; BACKUP01 n'a pas encore d'agent (`F24`).
+
+#capture("m7-02-wazuh-agents.png", [Agents Wazuh : six machines actives, cinq sous
+  Debian et CLIENT01 sous Ubuntu])
+#capture("m7-03-wazuh-alertes.png", [Alertes Wazuh sur 24~heures : échecs et succès
+  d'authentification, niveaux d'alerte et machines d'origine])
+#capture("m7-04-wazuh-integrite.png", [Surveillance d'intégrité (`syscheck`) : une
+  modification de fichier détectée sur DC01 et une sur FS01])
+
+#todo[preuve `siem-verify.txt`, plan de
 journalisation détaillé, exemples d'événements et scénarios documentés]
 
 

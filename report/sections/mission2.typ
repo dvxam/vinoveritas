@@ -282,6 +282,8 @@ vérifiée par `mise run proof host` (#ref(<preuve-hote>),
 
 #capture("m2-01-cockpit-hote.png", [L'hôte dans Cockpit : machine Compute
   Engine, 8 vCPU, 63 Gio de mémoire])
+#capture("m2-02-couts-gcp.png", [Coût estimé de la maquette en décembre 2026, aux
+  prix publics hors taxes : 0,595~€ par heure allumée, 0,035~€ par heure éteinte])
 
 === Équivalence avec VMware <m2-cablage>
 

@@ -139,7 +139,11 @@ il serait aléatoire et remis en main propre.
 passwordsettings` : 12~caractères minimum, complexité exigée, historique
 de 12~mots de passe, verrouillage après 5~échecs pendant 15~minutes.
 
-#capture("m4-03-comptes.png", [Comptes d'un service])
+#capture("m4-03-comptes.png", [Comptes du domaine sur DC01, vus dans LDAP Account
+  Manager : comptes de travail, comptes `adm-`, `svc-backup` et comptes intégrés])
+#capture("m4-06-client01-premiere-connexion.png", [Première connexion de
+  `marc.blanc` sur CLIENT01 : le changement du mot de passe initial est exigé (T4).
+  Il n'aboutit pas dans cet essai, l'ancien mot de passe ressaisi étant refusé])
 
 
 // ------------------------------------------------------------------
