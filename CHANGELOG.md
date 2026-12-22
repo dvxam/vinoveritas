@@ -1,3 +1,9 @@
+## [1.17.0](https://github.com/dvxam/vinoveritas/compare/v1.16.2...v1.17.0) (2026-12-22)
+
+### Features
+
+* **backup:** add BACKUP01 with encrypted restic backups of FS01 and DC01 ([#39](https://github.com/dvxam/vinoveritas/issues/39)) ([1e3630e](https://github.com/dvxam/vinoveritas/commit/1e3630ece8c0d74cec6edc373e82ea112de63d9a))
+
 ## [1.16.2](https://github.com/dvxam/vinoveritas/compare/v1.16.1...v1.16.2) (2026-12-22)
 
 ### Bug Fixes
