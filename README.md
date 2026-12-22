@@ -52,6 +52,7 @@ Pour comprendre une étape en deux minutes, lire le `README.md` de son dossier :
 | [Étape 5 — DC01](docs/labo/etape-5-dc.md) | Samba AD DC, DNS, NTP, OU, comptes et groupes, secrets (`dc:*`) |
 | [Étape 6 — FS01](docs/labo/etape-6-files.md) | Samba membre du domaine, partages, ACL, SMB 3 chiffré, audit (`files:*`) |
 | [Étape 7 — CLIENT01](docs/labo/etape-7-client.md) | Ubuntu Desktop, realmd/SSSD, administrateurs locaux, F21 (`client:*`) |
+| [Mots de passe et accès](docs/labo/mots-de-passe.md) | Où trouver les mots de passe, compte à utiliser sur chaque machine, réinitialisation |
 | [Plan de migration](docs/plan-migration-linux.md) | Remplacement de pfSense et de Windows : décisions, état et points ouverts |
 | [Commandes](docs/commandes.md) | Référence complète des tâches `mise` |
 | [Rapport & CI](docs/rapport-et-ci.md) | Typst, traçabilité YAML, preuves, Conventional Commits et GitHub Actions |

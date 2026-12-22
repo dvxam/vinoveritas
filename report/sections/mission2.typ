@@ -368,10 +368,11 @@ dans le DNS du domaine ; aucune règle ne vise cette adresse.
 // ------------------------------------------------------------------
 == Matrice des flux minimaux <m2-flux>
 // ------------------------------------------------------------------
-Seuls les flux autorisés (`F1`–`F26`, `F5` supprimé) traversent FW01 ; *tout le reste
+Seuls les flux autorisés (`F1`–`F27`, `F5` supprimé) sont ouverts ; *tout le reste
 est refusé et journalisé* (dont les 8 interdictions majeures `X1`–`X8`). Les
 *règles temporaires* (`F21`, `F22`, GitHub dans `F18`) restent désactivées
-hors intervention.
+hors intervention. `F14` et `F27` restent dans un même VLAN : ils ne traversent
+pas FW01 et relèvent du pare-feu local de la machine jointe.
 
 - *Postes → Services internes (`F1`–`F7`, `F16`)* : AD (LDAP, Kerberos,
   SYSVOL), DNS et NTP vers DC01, SMB vers FS01 et DHCP sur FW01 ; `F5` (RPC)
@@ -388,8 +389,11 @@ hors intervention.
   sauvegarde initiée en mode « pull » par BACKUP01 (`F15`), remontée des
   agents Wazuh et syslog vers SIEM01 (`F23`–`F26`), aucun flux initié des
   serveurs vers les postes (`X8`).
+- *Entre serveurs (`F27`)* : RPC de FS01 vers DC01, ouvert à FS01 seul dans
+  le pare-feu local de DC01. FS01, membre du domaine par winbind, en a
+  besoin, contrairement aux postes (`F5` supprimé).
 
-Voir la #link(<tab-flux-ouverts>)[matrice des flux autorisés (`F1`–`F26`)]
+Voir la #link(<tab-flux-ouverts>)[matrice des flux autorisés (`F1`–`F27`)]
 et le #link(<tab-flux-refuses>)[tableau des 8 flux refusés (`X1`–`X8`)] en
 #section(<annexe-flux>). Les deux schémas ci-dessous en donnent la vue
 d'ensemble (vert : permanents ; orange pointillé : temporaires ; rouge :

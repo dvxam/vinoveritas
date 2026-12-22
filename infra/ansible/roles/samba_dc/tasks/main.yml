@@ -96,6 +96,12 @@
 - name: Turn off the stub resolver of systemd-resolved
   when: ansible_facts.services['systemd-resolved.service'].state | default('') == 'running'
   block:
+    - name: Create the drop-in directory of systemd-resolved
+      ansible.builtin.file:
+        path: /etc/systemd/resolved.conf.d
+        state: directory
+        mode: "0755"
+
     - name: Turn off the stub listener
       ansible.builtin.copy:
         dest: /etc/systemd/resolved.conf.d/samba-dc.conf
@@ -103,7 +109,7 @@
         content: |
           [Resolve]
           DNSStubListener=no
-      notify: Restart systemd-resolved
+      notify: [Restart systemd-resolved, Restart samba-ad-dc]
 
     - name: Point /etc/resolv.conf at the real servers
       ansible.builtin.file:

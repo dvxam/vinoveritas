@@ -39,13 +39,14 @@
     quiet: true
 
 # With the machine's own key, in a temporary cache: no password involved
+# -N: the lab has no reverse DNS zone, and the ticket would be asked for the address of DC01
 - name: Read the computer account in the directory
   ansible.builtin.shell: |
     set -e
     export KRB5CCNAME=FILE:$(mktemp)
     trap 'kdestroy -q' EXIT
     kinit -k '{{ ansible_facts["hostname"] | upper }}$'
-    ldapsearch -Q -LLL -Y GSSAPI -H ldap://dc01.{{ lab_domain }} -b '{{ lab_base_dn }}' \
+    ldapsearch -N -Q -LLL -Y GSSAPI -H ldap://dc01.{{ lab_domain }} -b '{{ lab_base_dn }}' \
       '(sAMAccountName={{ ansible_facts["hostname"] | upper }}$)' dn
   args:
     executable: /bin/bash
@@ -69,6 +70,7 @@
     fail_msg: "{{ client_id.stdout }}"
     quiet: true
 
+# sssctl gives its verdict on stderr
 - name: Try the logon rights of a work account and of an administration account
   ansible.builtin.command: sssctl user-checks --action=acct {{ item }}
   loop: [camille.petit, adm-thomas.bernard]
@@ -79,9 +81,9 @@
 - name: Work accounts may log on, administration accounts may not (measure 7)
   ansible.builtin.assert:
     that:
-      - client_access.results[0].stdout is search('pam_acct_mgmt: Success')
-      - client_access.results[1].stdout is search('pam_acct_mgmt: Permission denied')
-    fail_msg: "{{ client_access.results | map(attribute='stdout') | join('\n') }}"
+      - "(client_access.results[0].stdout ~ client_access.results[0].stderr) is search('pam_acct_mgmt: Success')"
+      - "(client_access.results[1].stdout ~ client_access.results[1].stderr) is search('pam_acct_mgmt: Permission denied')"
+    fail_msg: "{{ client_access.results | map(attribute='stderr') | join('\n') }}"
     quiet: true
 
 - name: Read the sudo group and the sudo rules for groups

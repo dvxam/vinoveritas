@@ -145,7 +145,7 @@ Squelette du jeu de règles généré
 
 ```
 table inet filter {
-  set sortie_admin { type ipv4_addr }       # rempli par fw01-sortie-admin (F18)
+  set sortie_admin { type ipv4_addr; flags timeout; }  # rempli par fw01-sortie-admin (F18)
   chain forward {
     type filter hook forward priority filter; policy drop;
     ct state established,related accept
@@ -480,7 +480,7 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
 // ------------------------------------------------------------------
 == Matrice détaillée des flux réseau (mission 2) <annexe-flux>
 // ------------------------------------------------------------------
-=== Flux autorisés (`F1`–`F26`) <tab-flux-ouverts>
+=== Flux autorisés (`F1`–`F27`) <tab-flux-ouverts>
 
 #tableau(
   (auto, 2cm, 2.3cm, 3.6cm, 1fr, 1.6cm),
@@ -514,6 +514,7 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [F24], [BACKUP01], [SIEM01],   [Wazuh (1514, 1515 TCP)], [Envoi journaux BACKUP01 (initié par BACKUP01)], [R6],
   [F25], [ADMIN],    [SIEM01],   [HTTPS (443), SSH (22), Wazuh (1514, 1515)], [Console Wazuh, admin SIEM01, agents ADMIN/OVS], [R5, R7, R12],
   [F26], [FW01],     [SIEM01],   [Syslog (514 UDP)], [Envoi journaux pare-feu], [R7],
+  [F27], [FS01],     [DC01],     [RPC (135 + 49152–65535 TCP)], [Échanges de winbind avec le contrôleur de domaine ; interne au VLAN~20, ouvert à FS01 seul par le pare-feu local de DC01], [R2],
 )
 
 === Flux explicitement refusés (`X1`–`X8`) <tab-flux-refuses>

@@ -137,7 +137,7 @@ règles nftables (table `inet filter`) selon quatre principes :
   [Règles « Internet » (`ip daddr != $PRIVATE_NETS`)],
   [`@sortie_admin`],
   [Adresses de `deb.debian.org`, `security.debian.org`, `github.com`,
-   `packages.wazuh.com`, recalculées toutes les 5~minutes],      [F18],
+   `packages.wazuh.com`, relevées chaque minute],      [F18],
   [`$AD_TCP`],         [53, 88, 464, 389, 3268, 445],            [F1–F4],
   [`$AD_UDP`],         [53, 88, 464, 389, 123],                  [F1–F3, F6],
   [`$WAZUH_AGENT`],    [1514, 1515],                             [F23, F24],
@@ -147,8 +147,10 @@ règles nftables (table `inet filter`) selon quatre principes :
 Écrire « Internet » comme `oifname "wan" ip daddr != $PRIVATE_NETS` empêche aussi les
 machines internes de joindre le réseau privé de l'école. nftables ne résout
 pas les noms : l'ensemble `@sortie_admin` est rempli par un service
-systemd (`fw01-sortie-admin`, minuterie de 5~minutes) qui résout les quatre
-noms et remplace le contenu de l'ensemble.
+systemd (`fw01-sortie-admin`, minuterie d'une minute) qui résout les quatre
+noms auprès d'Unbound, comme ADMIN01 à travers DC01. Les miroirs passent par un
+CDN dont les adresses tournent : chaque adresse relevée est gardée 24~heures, et
+Unbound garde ses réponses au moins 5~minutes.
 
 Points particuliers de la mise en œuvre (détail dans la matrice
 #section(<m2-flux>)) :
@@ -247,6 +249,12 @@ mission~7. Les tests passés sur l'ancienne maquette (pfSense, Windows) sont
 - *Compensation* : pare-feu local sur chaque machine, qui limite SSH à
   ADMIN (nftables sur les serveurs, `ufw` sur les postes). Piste :
   filtrage dans OVS.
+- *Exception justifiée (F27)* : le pare-feu local de DC01 accepte le RPC
+  (TCP 135 et 49152–65535) depuis FS01 seulement. Sans cette règle, winbind
+  attendait 60~secondes à chaque redémarrage avant de se rabattre sur SMB,
+  ce qui bloquait la recherche des comptes et `sudo` sur FS01 ; avec elle,
+  la première recherche prend 0,17~seconde. Risque accepté : FS01 compromis
+  joindrait les services RPC de DC01 (R2) ; SSH lui reste refusé (T21).
 
 #tests-flux(3, groupe: "lateral")
 
@@ -291,9 +299,9 @@ sur SAUVEGARDE, F20 sur FW01). Trois points d'attention à l'usage :
   [Pas de traçabilité nominative],
   [Créer des comptes nominatifs comme sur l'AD (R5)],
 
-  [Ensemble `@sortie_admin` recalculé toutes les 5~minutes],
-  [Un miroir qui change d'adresse entre deux calculs est refusé un
-   moment],
+  [Ensemble `@sortie_admin` complété chaque minute, adresses gardées 24~heures],
+  [Une nouvelle adresse de miroir peut être refusée une minute ; une adresse de
+   CDN gardée peut servir d'autres sites],
   [Accepté : APT réessaie ; relance manuelle du service possible],
 
   [Pas d'ICMP vers FW01 (absent de la matrice)],

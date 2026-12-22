@@ -34,7 +34,7 @@ Inchangés : OVS, ADMIN01, BACKUP01, SIEM01 (Debian 13), adressage, VLAN, identi
 | Mises à jour Windows | `unattended-upgrades` | — |
 | Accès admin RDP + WinRM (F11) | SSH (22) | Matrice de flux revue |
 
-Flux AD (F1 à F6) : pour des clients Linux, la plage RPC (135, 49152–65535) n'est plus ouverte ; restent 53, 88, 464, 389, 3268, 445 et 123.
+Flux AD (F1 à F6) : pour des clients Linux, la plage RPC (135, 49152–65535) n'est plus ouverte ; restent 53, 88, 464, 389, 3268, 445 et 123. Seul FS01, membre du domaine par winbind, garde le RPC vers DC01 (F27, interne au VLAN 20).
 
 ## Ce qui a été fait
 

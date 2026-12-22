@@ -1,10 +1,13 @@
 # CLIENT01: Ubuntu Desktop workstation joined to vinoveritas.local (Mission 4, Mission 6).
 
+# The desktop takes several minutes, and goes on in the VM if the playbook is interrupted: the
+# next run waits for it
 - name: Install the desktop and the domain tools
   ansible.builtin.apt:
     name: "{{ client_packages }}"
     update_cache: true
     cache_valid_time: 3600
+    lock_timeout: 900
 
 # The cloud image boots to a console: start the graphical session instead
 - name: Boot to the graphical session

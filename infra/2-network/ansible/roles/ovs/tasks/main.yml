@@ -51,17 +51,17 @@
 # tag=[] removes the tag (trunk); type=system is a plain card, the OVS default
 - name: Add the missing ports, and set their VLAN
   ansible.builtin.command: >-
-    ovs-vsctl --may-exist add-port br0 {{ port.link }}
-    -- set Port {{ port.link }} tag={{ port.vlan | default('[]') }}
-    -- set Interface {{ port.link }} type={{ port.type | default('system') }}
+    ovs-vsctl --may-exist add-port br0 {{ ovs_port.link }}
+    -- set Port {{ ovs_port.link }} tag={{ ovs_port.vlan | default('[]') }}
+    -- set Interface {{ ovs_port.link }} type={{ ovs_port.type | default('system') }}
   vars:
-    port: "{{ item.item }}"
+    ovs_port: "{{ item.item }}"
   loop: "{{ ovs_tags.results }}"
   loop_control:
-    label: "{{ port.link }}"
+    label: "{{ ovs_port.link }}"
   when: >-
-    port.link not in ovs_ports.stdout_lines
-    or item.stdout != (port.vlan | default('[]') | string)
+    ovs_port.link not in ovs_ports.stdout_lines
+    or item.stdout != (ovs_port.vlan | default('[]') | string)
   changed_when: true
 
 # OVS adds the cards to br0 without bringing them up, and a card that is down carries nothing

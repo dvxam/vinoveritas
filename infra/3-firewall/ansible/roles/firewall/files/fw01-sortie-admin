@@ -1,9 +1,14 @@
 #!/bin/sh
-# Usage: fw01-sortie-admin <name>... : resolve the names, then replace the set sortie_admin at once
+# Usage: fw01-sortie-admin <name>... : resolve the names, then add their addresses to the set sortie_admin
+# Unbound, not the system resolver: ADMIN01 gets its answers from there too, through DC01
 set -eu
-addresses=$(for name in "$@"; do getent ahostsv4 "$name" | awk '{ print $1 }'; done | sort -u | paste -s -d, -)
+addresses=$(for name in "$@"; do dig +short +time=2 +tries=2 @127.0.0.1 "$name" A; done \
+  | grep -E '^[0-9]+(\.[0-9]+){3}$' | sort -u) || true
 [ -n "$addresses" ] || { echo "no address resolved" >&2; exit 1; }
-nft -f - <<NFT
-flush set inet filter sortie_admin
-add element inet filter sortie_admin { $addresses }
-NFT
+# CDN addresses rotate: keep the earlier ones until they expire.
+# Add, delete, add, in one transaction: adding an element already there would not renew its timeout.
+for address in $addresses; do
+  echo "add element inet filter sortie_admin { $address }"
+  echo "delete element inet filter sortie_admin { $address }"
+  echo "add element inet filter sortie_admin { $address timeout 1d }"
+done | nft -f -

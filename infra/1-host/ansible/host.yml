@@ -1,6 +1,14 @@
 - name: Configure the lab host
   hosts: lab-vm-host
   become: true
+  gather_facts: false
+  pre_tasks:
+    - name: Wait for SSH (the VM may still be booting)
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Gather facts
+      ansible.builtin.setup:
   roles:
     - libvirt
     - images

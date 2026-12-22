@@ -6,7 +6,7 @@
     validate: nft -c -f %s
   notify: [Reload nftables, Fill sortie_admin]
 
-# nftables has no names in its sets: a timer resolves them again every 5 minutes
+# nftables has no names in its sets: a timer resolves them again every minute
 - name: Script that fills the set sortie_admin
   ansible.builtin.copy:
     src: fw01-sortie-admin
@@ -21,7 +21,7 @@
   loop: [fw01-sortie-admin.service, fw01-sortie-admin.timer]
   notify: Fill sortie_admin
 
-- name: Refresh sortie_admin every 5 minutes
+- name: Refresh sortie_admin every minute
   ansible.builtin.systemd_service:
     name: fw01-sortie-admin.timer
     enabled: true

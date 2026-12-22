@@ -22,7 +22,7 @@ firewall_ntp_clients: ["{{ ips.dc01 }}"]
 # --- Logs to SIEM01 (F26) -----------------------------------------------------------
 firewall_syslog_server: "{{ ips.siem01 }}:514"
 
-# --- The only names ADMIN reaches outside (F18): set sortie_admin, refreshed every 5 minutes
+# --- The only names ADMIN reaches outside (F18): set sortie_admin, refreshed every minute
 firewall_sortie_admin: [deb.debian.org, security.debian.org, github.com, packages.wazuh.com]
 
 # --- Temporary rules enabled for this run (mise run firewall:open-f21, firewall:close) -
@@ -32,37 +32,62 @@ firewall_enable: []
 # Variables ($DC01, $NET_ADMIN, $AD_TCP...) are defined at the top of nftables.conf.
 # Everything else is logged then dropped by the policy: the refused flows (X1 to X8) need no
 # rule of their own. "Internet" = out through wan, to anything that is not a private network.
-# Not here: F14 and SIEM01 <- DC01/FS01 stay inside one VLAN; F20 and F26 leave FW01 itself
+# Not here: F14, F27 and SIEM01 <- DC01/FS01 stay inside one VLAN; F20 and F26 leave FW01 itself
 # (output is not filtered).
 firewall_input_rules:
-  - { name: F13 SSH FW01, match: 'iifname "admin" ip saddr $NET_ADMIN tcp dport 22' }
-  - { name: F16 DHCP, match: 'iifname "postes" udp dport 67' }
-  - { name: F9 DNS DC01, match: 'iifname "serveurs" ip saddr $DC01 meta l4proto { tcp, udp } th dport 53' }
-  - { name: F9 NTP DC01, match: 'iifname "serveurs" ip saddr $DC01 udp dport 123' }
-  - { name: F19 DNS OVS, match: 'iifname "admin" ip saddr $OVS meta l4proto { tcp, udp } th dport 53' }
-  - { name: F19 DNS BACKUP01, match: 'iifname "sauvegarde" ip saddr $BACKUP01 meta l4proto { tcp, udp } th dport 53' }
+  - name: F13 SSH FW01
+    match: 'iifname "admin" ip saddr $NET_ADMIN tcp dport 22'
+  - name: F16 DHCP
+    match: 'iifname "postes" udp dport 67'
+  - name: F9 DNS DC01
+    match: 'iifname "serveurs" ip saddr $DC01 meta l4proto { tcp, udp } th dport 53'
+  - name: F9 NTP DC01
+    match: 'iifname "serveurs" ip saddr $DC01 udp dport 123'
+  - name: F19 DNS OVS
+    match: 'iifname "admin" ip saddr $OVS meta l4proto { tcp, udp } th dport 53'
+  - name: F19 DNS BACKUP01
+    match: 'iifname "sauvegarde" ip saddr $BACKUP01 meta l4proto { tcp, udp } th dport 53'
 
 # temporary: rendered only when id is in firewall_enable
 firewall_forward_rules:
   # POSTES
-  - { name: F1-F4 F6 AD TCP, match: 'iifname "postes" ip daddr $DC01 tcp dport $AD_TCP' }
-  - { name: F1-F3 F6 AD UDP, match: 'iifname "postes" ip daddr $DC01 udp dport $AD_UDP' }
-  - { name: F7 SMB FS01, match: 'iifname "postes" ip daddr $FS01 tcp dport 445' }
-  - { name: F8 Web, match: 'iifname "postes" oifname "wan" ip daddr != $PRIVATE_NETS tcp dport { 80, 443 }' }
-  - { name: F23 Wazuh agent POSTES, match: 'iifname "postes" ip daddr $SIEM01 tcp dport $WAZUH_AGENT' }
+  - name: F1-F4 F6 AD TCP
+    match: 'iifname "postes" ip daddr $DC01 tcp dport $AD_TCP'
+  - name: F1-F3 F6 AD UDP
+    match: 'iifname "postes" ip daddr $DC01 udp dport $AD_UDP'
+  - name: F7 SMB FS01
+    match: 'iifname "postes" ip daddr $FS01 tcp dport 445'
+  - name: F8 Web
+    match: 'iifname "postes" oifname "wan" ip daddr != $PRIVATE_NETS tcp dport { 80, 443 }'
+  - name: F23 Wazuh agent POSTES
+    match: 'iifname "postes" ip daddr $SIEM01 tcp dport $WAZUH_AGENT'
   # SERVEURS
-  - { name: F10 Updates SERVEURS, match: 'iifname "serveurs" oifname "wan" ip daddr != $PRIVATE_NETS tcp dport 443' }
+  - name: F10 Updates SERVEURS
+    match: 'iifname "serveurs" oifname "wan" ip daddr != $PRIVATE_NETS tcp dport 443'
   # ADMIN
-  - { name: F11 SSH SERVEURS, match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $NET_SERVEURS tcp dport 22' }
-  - { name: F12 DNS DC01, match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $DC01 meta l4proto { tcp, udp } th dport 53' }
-  - { name: F18 Updates ADMIN, match: 'iifname "admin" oifname "wan" ip daddr @sortie_admin tcp dport 443' }
-  - { name: F25 SIEM01, match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $SIEM01 tcp dport $SIEM_ADMIN' }
-  - { id: F21, temporary: true, name: F21 SSH POSTES (temporary), match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $NET_POSTES tcp dport 22' }
-  - { id: F22, temporary: true, name: F22 SSH BACKUP01 (temporary), match: 'iifname "admin" ip saddr $ADMIN01 ip daddr $BACKUP01 tcp dport 22' }
+  - name: F11 SSH SERVEURS
+    match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $NET_SERVEURS tcp dport 22'
+  - name: F12 DNS DC01
+    match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $DC01 meta l4proto { tcp, udp } th dport 53'
+  - name: F18 Updates ADMIN
+    match: 'iifname "admin" oifname "wan" ip daddr @sortie_admin tcp dport 443'
+  - name: F25 SIEM01
+    match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $SIEM01 tcp dport $SIEM_ADMIN'
+  - id: F21
+    name: F21 SSH POSTES (temporary)
+    match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $NET_POSTES tcp dport 22'
+    temporary: true
+  - id: F22
+    name: F22 SSH BACKUP01 (temporary)
+    match: 'iifname "admin" ip saddr $ADMIN01 ip daddr $BACKUP01 tcp dport 22'
+    temporary: true
   # SAUVEGARDE
-  - { name: F15 SMB pull, match: 'iifname "sauvegarde" ip saddr $BACKUP01 ip daddr { $DC01, $FS01 } tcp dport 445' }
-  - { name: F17 Updates BACKUP01, match: 'iifname "sauvegarde" ip saddr $BACKUP01 oifname "wan" ip daddr != $PRIVATE_NETS tcp dport 443' }
-  - { name: F24 Wazuh agent BACKUP01, match: 'iifname "sauvegarde" ip saddr $BACKUP01 ip daddr $SIEM01 tcp dport $WAZUH_AGENT' }
+  - name: F15 SMB pull
+    match: 'iifname "sauvegarde" ip saddr $BACKUP01 ip daddr { $DC01, $FS01 } tcp dport 445'
+  - name: F17 Updates BACKUP01
+    match: 'iifname "sauvegarde" ip saddr $BACKUP01 oifname "wan" ip daddr != $PRIVATE_NETS tcp dport 443'
+  - name: F24 Wazuh agent BACKUP01
+    match: 'iifname "sauvegarde" ip saddr $BACKUP01 ip daddr $SIEM01 tcp dport $WAZUH_AGENT'
 
 # Rules loaded on this run
 firewall_active_forward_rules: >-

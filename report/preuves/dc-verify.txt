@@ -1,0 +1,207 @@
+/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+
+PLAY [Configure DC01] **********************************************************
+
+PLAY [Check DC01] **************************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [dc01]
+
+TASK [Check the base of DC01] **************************************************
+included: debian_base for dc01
+
+TASK [debian_base : Read the APT sources] **************************************
+ok: [dc01]
+
+TASK [debian_base : APT sources use HTTPS only] ********************************
+ok: [dc01]
+
+TASK [debian_base : Read the automatic update settings] ************************
+ok: [dc01]
+
+TASK [debian_base : Security updates are installed automatically] **************
+ok: [dc01]
+
+TASK [debian_base : Read the effective SSH server configuration] ***************
+ok: [dc01]
+
+TASK [debian_base : SSH accepts keys only, never root] *************************
+ok: [dc01]
+
+TASK [debian_base : Read the loaded firewall rules] ****************************
+ok: [dc01]
+
+TASK [debian_base : Input is dropped by default and SSH only comes from ADMIN] ***
+ok: [dc01]
+
+TASK [debian_base : Every rule of the host is loaded] **************************
+ok: [dc01] => (item=AD TCP (DNS, Kerberos, LDAP, SMB, kpasswd, LDAPS, GC))
+ok: [dc01] => (item=AD UDP (DNS, Kerberos, NTP, LDAP, kpasswd))
+ok: [dc01] => (item=RPC for FS01, domain member (endpoint mapper, dynamic ports))
+
+TASK [Check the domain controller] *********************************************
+included: samba_dc for dc01
+
+TASK [samba_dc : Read the services] ********************************************
+ok: [dc01]
+
+TASK [samba_dc : The samba-ad-dc service is running] ***************************
+ok: [dc01]
+
+TASK [samba_dc : Read the functional level of the domain] **********************
+ok: [dc01]
+
+TASK [samba_dc : DC01 holds the domain vinoveritas.local] **********************
+ok: [dc01]
+
+TASK [samba_dc : Find the LDAP servers of the domain in its DNS] ***************
+ok: [dc01]
+
+TASK [samba_dc : The domain DNS gives DC01 as LDAP server] *********************
+ok: [dc01]
+
+TASK [samba_dc : Resolve an Internet name through the forwarder (FW01, F9)] ****
+ok: [dc01]
+
+TASK [samba_dc : Names outside the domain are resolved] ************************
+ok: [dc01]
+
+TASK [samba_dc : Resolve the fixed records] ************************************
+ok: [dc01] => (item=fw01)
+ok: [dc01] => (item=ovs)
+ok: [dc01] => (item=admin01)
+ok: [dc01] => (item=siem01)
+ok: [dc01] => (item=backup01)
+
+TASK [samba_dc : Each machine outside the domain has its address in its zone] ***
+ok: [dc01] => (item=fw01)
+ok: [dc01] => (item=ovs)
+ok: [dc01] => (item=admin01)
+ok: [dc01] => (item=siem01)
+ok: [dc01] => (item=backup01)
+
+TASK [samba_dc : Read the password policy] *************************************
+ok: [dc01]
+
+TASK [samba_dc : The password and lockout policy is applied (measure 4)] *******
+ok: [dc01] => (item=complexity)
+ok: [dc01] => (item=min-pwd-length)
+ok: [dc01] => (item=history-length)
+ok: [dc01] => (item=account-lockout-threshold)
+ok: [dc01] => (item=account-lockout-duration)
+ok: [dc01] => (item=reset-account-lockout-after)
+
+TASK [samba_dc : Read the sources of chrony] ***********************************
+ok: [dc01]
+
+TASK [samba_dc : Read the time settings of chrony] *****************************
+ok: [dc01]
+
+TASK [samba_dc : DC01 takes the time from FW01 and serves it to the lab, signed for the domain] ***
+ok: [dc01]
+
+TASK [Check the directory] *****************************************************
+included: ad_directory for dc01
+
+TASK [ad_directory : Read the OUs] *********************************************
+ok: [dc01]
+
+TASK [ad_directory : Every OU exists] ******************************************
+ok: [dc01]
+
+TASK [ad_directory : Read where each work account is] **************************
+ok: [dc01] => (item=helene.garnier)
+ok: [dc01] => (item=paul.lefevre)
+ok: [dc01] => (item=sophie.morel)
+ok: [dc01] => (item=julien.fabre)
+ok: [dc01] => (item=claire.martin)
+ok: [dc01] => (item=nicolas.roux)
+ok: [dc01] => (item=emilie.faure)
+ok: [dc01] => (item=thomas.bernard)
+ok: [dc01] => (item=lea.girard)
+ok: [dc01] => (item=antoine.durand)
+ok: [dc01] => (item=camille.petit)
+ok: [dc01] => (item=hugo.lambert)
+ok: [dc01] => (item=marc.blanc)
+ok: [dc01] => (item=ines.robin)
+ok: [dc01] => (item=lucas.chevalier)
+
+TASK [ad_directory : Each work account exists, in the OU of its service] *******
+ok: [dc01] => (item=helene.garnier)
+ok: [dc01] => (item=paul.lefevre)
+ok: [dc01] => (item=sophie.morel)
+ok: [dc01] => (item=julien.fabre)
+ok: [dc01] => (item=claire.martin)
+ok: [dc01] => (item=nicolas.roux)
+ok: [dc01] => (item=emilie.faure)
+ok: [dc01] => (item=thomas.bernard)
+ok: [dc01] => (item=lea.girard)
+ok: [dc01] => (item=antoine.durand)
+ok: [dc01] => (item=camille.petit)
+ok: [dc01] => (item=hugo.lambert)
+ok: [dc01] => (item=marc.blanc)
+ok: [dc01] => (item=ines.robin)
+ok: [dc01] => (item=lucas.chevalier)
+
+TASK [ad_directory : Read where each administration account is] ****************
+ok: [dc01] => (item=adm-thomas.bernard)
+ok: [dc01] => (item=adm-lea.girard)
+
+TASK [ad_directory : Each administration account exists, in the Administrateurs OU] ***
+ok: [dc01] => (item=adm-thomas.bernard)
+ok: [dc01] => (item=adm-lea.girard)
+
+TASK [ad_directory : Read the members of the GG_ groups] ***********************
+ok: [dc01] => (item=Direction)
+ok: [dc01] => (item=RH)
+ok: [dc01] => (item=Comptabilite)
+ok: [dc01] => (item=Informatique)
+ok: [dc01] => (item=Commercial)
+ok: [dc01] => (item=Logistique)
+
+TASK [ad_directory : Each GG_ group holds exactly the accounts of its service] ***
+ok: [dc01] => (item=GG_Direction)
+ok: [dc01] => (item=GG_RH)
+ok: [dc01] => (item=GG_Comptabilite)
+ok: [dc01] => (item=GG_Informatique)
+ok: [dc01] => (item=GG_Commercial)
+ok: [dc01] => (item=GG_Logistique)
+
+TASK [ad_directory : Read the members of the DL_ groups] ***********************
+ok: [dc01] => (item=DL_Direction_RW)
+skipping: [dc01] => (item=DL_Direction_RO) 
+ok: [dc01] => (item=DL_RH_RW)
+skipping: [dc01] => (item=DL_RH_RO) 
+ok: [dc01] => (item=DL_Comptabilite_RW)
+ok: [dc01] => (item=DL_Comptabilite_RO)
+ok: [dc01] => (item=DL_Informatique_RW)
+skipping: [dc01] => (item=DL_Informatique_RO) 
+ok: [dc01] => (item=DL_Commercial_RW)
+ok: [dc01] => (item=DL_Commercial_RO)
+ok: [dc01] => (item=DL_Logistique_RW)
+ok: [dc01] => (item=DL_Logistique_RO)
+ok: [dc01] => (item=DL_Commun_RW)
+skipping: [dc01] => (item=DL_Commun_RO) 
+
+TASK [ad_directory : Each DL_ group holds exactly the GG_ of the rights matrix] ***
+ok: [dc01] => (item=DL_Direction_RW)
+ok: [dc01] => (item=DL_RH_RW)
+ok: [dc01] => (item=DL_Comptabilite_RW)
+ok: [dc01] => (item=DL_Comptabilite_RO)
+ok: [dc01] => (item=DL_Informatique_RW)
+ok: [dc01] => (item=DL_Commercial_RW)
+ok: [dc01] => (item=DL_Commercial_RO)
+ok: [dc01] => (item=DL_Logistique_RW)
+ok: [dc01] => (item=DL_Logistique_RO)
+ok: [dc01] => (item=DL_Commun_RW)
+
+TASK [ad_directory : Read the members of Domain Admins] ************************
+ok: [dc01]
+
+TASK [ad_directory : Domain Admins holds only Administrator and the adm- accounts (measure 7)] ***
+ok: [dc01]
+
+PLAY RECAP *********************************************************************
+dc01                       : ok=40   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

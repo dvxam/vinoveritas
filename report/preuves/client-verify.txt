@@ -1,0 +1,72 @@
+/Users/dvxam/.local/share/mise/installs/ansible-core/2.22.1/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+
+PLAY [Configure CLIENT01] ******************************************************
+
+PLAY [Check CLIENT01] **********************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [client01]
+
+TASK [Check CLIENT01] **********************************************************
+included: client for client01
+
+TASK [client : Read the IPv4 addresses and the DNS servers] ********************
+ok: [client01] => (item=ip -4 -brief address show)
+ok: [client01] => (item=resolvectl dns)
+
+TASK [client : CLIENT01 has its address from FW01's DHCP (POSTES) and DC01 as DNS] ***
+ok: [client01]
+
+TASK [client : Read the time sources] ******************************************
+ok: [client01]
+
+TASK [client : The time comes from DC01 (F6)] **********************************
+ok: [client01]
+
+TASK [client : Read the joined domains] ****************************************
+ok: [client01]
+
+TASK [client : CLIENT01 is a member of the domain] *****************************
+ok: [client01]
+
+TASK [client : Read the computer account in the directory] *********************
+ok: [client01]
+
+TASK [client : The computer account is in the Postes OU] ***********************
+ok: [client01]
+
+TASK [client : Read a domain account] ******************************************
+ok: [client01]
+
+TASK [client : Domain accounts resolve, with their service group] **************
+ok: [client01]
+
+TASK [client : Try the logon rights of a work account and of an administration account] ***
+ok: [client01] => (item=camille.petit)
+ok: [client01] => (item=adm-thomas.bernard)
+
+TASK [client : Work accounts may log on, administration accounts may not (measure 7)] ***
+ok: [client01]
+
+TASK [client : Read the sudo group and the sudo rules for groups] **************
+ok: [client01]
+
+TASK [client : Only the local administration account is administrator (measure 1)] ***
+ok: [client01]
+
+TASK [client : Read the firewall state] ****************************************
+ok: [client01]
+
+TASK [client : The firewall refuses every incoming connection except SSH from ADMIN] ***
+ok: [client01]
+
+TASK [client : Read the automatic update settings] *****************************
+ok: [client01]
+
+TASK [client : Security updates are installed automatically] *******************
+ok: [client01]
+
+PLAY RECAP *********************************************************************
+client01                   : ok=20   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

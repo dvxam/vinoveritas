@@ -50,7 +50,7 @@ Le module `debian_vm` accepte pour cela un nom par carte (`name`) et une table `
 - **Rôle `firewall`** :
     - routage IPv4 activé, NAT sortant (masquerade) sur `wan` ;
     - **nftables** : politique par défaut `drop` journalisée en entrée et en transit, une règle par flux autorisé de la mission 2, commentée avec son identifiant (`F7 SMB FS01`…), des ensembles nommés à la place des alias pfSense (machines, `PRIVATE_NETS`, ports AD, ports Wazuh…) ;
-    - `SORTIE_ADMIN` (flux F18) : nftables ne résout pas de noms, l'ensemble est rempli et rafraîchi périodiquement sur FW01 à partir des noms autorisés ;
+    - `SORTIE_ADMIN` (flux F18) : nftables ne résout pas de noms, FW01 résout les noms autorisés chaque minute auprès d'Unbound et garde chaque adresse 24 heures (celles des miroirs, derrière un CDN, tournent) ;
     - **Kea** : DHCP sur `postes` seulement (`10.50.30.100` à `.199`, DNS = DC01, domaine `vinoveritas.local`), avec une seule réservation, celle de CLIENT01 (`10.50.30.100`), pour qu'Ansible sache le joindre ; les règles visent toujours toute la zone ;
     - **Unbound** : résolveur réservé à DC01 (F9), OVS et BACKUP01 (F19), fermé aux postes (X5) ;
     - **chrony** : source d'heure de DC01 (F9) ;

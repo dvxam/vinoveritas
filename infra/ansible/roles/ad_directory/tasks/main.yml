@@ -48,10 +48,12 @@
   changed_when: false
   check_mode: false
 
+# Not difference(): it loses the order of the list, and a parent OU must come before its children
 - name: Create the missing OUs
   ansible.builtin.command:
     argv: [samba-tool, ou, add, "{{ item }}"]
-  loop: "{{ ad_directory_ous | difference(ad_directory_ou_list.stdout_lines | map('trim')) }}"
+  loop: "{{ ad_directory_ous }}"
+  when: item not in (ad_directory_ou_list.stdout_lines | map('trim'))
   changed_when: true
 
 # --- Accounts -----------------------------------------------------------------------
