@@ -1,0 +1,103 @@
+# Fictitious business of Vino Veritas: single source of the generated files (generate.py).
+# Nothing here is real: French phone numbers are in a range reserved for fiction (05 36 49),
+# e-mails use .example, IBANs carry invalid check digits on purpose.
+today: 2026-12-21
+
+suppliers:
+  S01: { name: SCEA Haut-Peyrelade, city: Saint-Émilion (33), contact: Bernard Lacaze, phone: 05 36 49 00 11, iban: FR00 1234 5000 0100 0000 0001 A00, bic: FICTFRPPXXX, terms: 45, verified: 2026-09-14, by: Nicolas Roux }
+  S02: { name: Domaine de la Grave-Blanche, city: Léognan (33), contact: Isabelle Dumas, phone: 05 36 49 00 12, iban: FR00 1234 5000 0100 0000 0002 A00, bic: FICTFRPPXXX, terms: 30, verified: 2026-09-14, by: Nicolas Roux }
+  S03: { name: EARL Moulin-Lartigue, city: Lesparre-Médoc (33), contact: Didier Lartigue, phone: 05 36 49 00 13, iban: FR00 1234 5000 0100 0000 0003 A00, bic: FICTFRPPXXX, terms: 45, verified: 2026-12-03, by: Claire Martin }
+  S04: { name: Clos Sainte-Radegonde, city: Sauternes (33), contact: Anne Vidal, phone: 05 36 49 00 14, iban: FR00 1234 5000 0100 0000 0004 A00, bic: FICTFRPPXXX, terms: 30, verified: 2026-09-15, by: Nicolas Roux }
+  S05: { name: Vignobles Castaing, city: Créon (33), contact: Philippe Castaing, phone: 05 36 49 00 15, iban: FR00 1234 5000 0100 0000 0005 A00, bic: FICTFRPPXXX, terms: 45, verified: 2026-09-15, by: Nicolas Roux }
+  S06: { name: SC Bel-Ormeau, city: Pomerol (33), contact: Mathilde Rey, phone: 05 36 49 00 16, iban: FR00 1234 5000 0100 0000 0006 A00, bic: FICTFRPPXXX, terms: 30, verified: 2026-09-15, by: Nicolas Roux }
+  S07: { name: Maison Deltheil, city: Saint-Macaire (33), contact: Olivier Deltheil, phone: 05 36 49 00 17, iban: FR00 1234 5000 0100 0000 0007 A00, bic: FICTFRPPXXX, terms: 30, verified: 2026-09-16, by: Nicolas Roux }
+
+# cost and price: per bottle of 75 cl, excluding VAT; stock and threshold in bottles
+wines:
+  V01: { name: Château Haut-Peyrelade 2020, appellation: Saint-Émilion Grand Cru, colour: Rouge, supplier: S01, cost: 14.20, price: 21.50, stock: 1260, threshold: 600, place: A-01, pairing: "agneau rôti, gibier" }
+  V02: { name: Château Haut-Peyrelade 2022, appellation: Saint-Émilion Grand Cru, colour: Rouge, supplier: S01, cost: 13.40, price: 20.00, stock: 2340, threshold: 600, place: A-02, pairing: "viandes rouges, champignons" }
+  V03: { name: Domaine de la Grave-Blanche 2023, appellation: Pessac-Léognan, colour: Blanc, supplier: S02, cost: 12.80, price: 19.90, stock: 420, threshold: 480, place: B-01, pairing: "poissons nobles, coquilles Saint-Jacques" }
+  V04: { name: Château Moulin-Lartigue 2022, appellation: Médoc, colour: Rouge, supplier: S03, cost: 6.10, price: 9.80, stock: 5880, threshold: 1800, place: A-05, pairing: "grillades, fromages à pâte dure" }
+  V05: { name: Château Moulin-Lartigue Réserve 2019, appellation: Haut-Médoc, colour: Rouge, supplier: S03, cost: 9.40, price: 14.90, stock: 1740, threshold: 900, place: A-06, pairing: "entrecôte, magret de canard" }
+  V06: { name: Clos Sainte-Radegonde 2021, appellation: Sauternes, colour: Blanc liquoreux, supplier: S04, cost: 16.50, price: 25.00, stock: 288, threshold: 360, place: B-04, pairing: "foie gras, roquefort, tarte aux fruits" }
+  V07: { name: Castaing Rosé 2025, appellation: Bordeaux Rosé, colour: Rosé, supplier: S05, cost: 3.10, price: 5.20, stock: 3120, threshold: 1200, place: C-01, pairing: "apéritif, salades" }
+  V08: { name: Castaing Tradition 2023, appellation: Bordeaux, colour: Rouge, supplier: S05, cost: 2.90, price: 4.90, stock: 9600, threshold: 3000, place: C-03, pairing: "charcuterie, plats du quotidien" }
+  V09: { name: Château Bel-Ormeau 2021, appellation: Pomerol, colour: Rouge, supplier: S06, cost: 24.00, price: 36.00, stock: 372, threshold: 240, place: A-09, pairing: "truffe, filet de bœuf" }
+  V10: { name: Deltheil Brut, appellation: Crémant de Bordeaux, colour: Effervescent, supplier: S07, cost: 5.60, price: 8.90, stock: 2160, threshold: 2400, place: D-01, pairing: "apéritif, desserts" }
+
+# discount: percentage off the price list; credit: maximum outstanding, tax included
+# vat: 20 in France, 0 for deliveries abroad
+clients:
+  C001:
+    { name: Le Comptoir des Chartrons, type: Restaurant, address: 14 rue de la Fiction, city: 33000 Bordeaux, country: France, contact: Mélanie Aubert, role: Gérante et sommelière, phone: 05 36 49 00 31, email: melanie.aubert@comptoir-chartrons.example, sales: Antoine Durand, since: 2017, discount: 8, terms: 30, credit: 12000, ca2025: 31400, ca2026: 34850, vat: 20,
+      tastes: "Rouges de la rive droite, vins au verre renouvelés chaque trimestre.", delivery: "Mardi ou jeudi avant 11 h, entrée par la cour. Pas de livraison le lundi (fermeture).", notes: "Cliente fidèle, très prescriptrice dans le quartier. Demande une dégustation des Pomerol en janvier 2027." }
+  C002:
+    { name: Cave Saint-Éloi, type: Caviste, address: 3 place du Marché, city: 33500 Libourne, country: France, contact: Frédéric Navarre, role: Propriétaire, phone: 05 36 49 00 32, email: contact@cave-saint-eloi.example, sales: Antoine Durand, since: 2014, discount: 12, terms: 30, credit: 20000, ca2025: 48200, ca2026: 45900, vat: 20,
+      tastes: "Saint-Émilion et Pomerol, petites séries, millésimes à garder.", delivery: "Du mardi au samedi, 9 h - 12 h. Quai étroit : camion de 12 t maximum.", notes: "Chiffre d'affaires en léger recul : un concurrent lui propose des Pomerol moins chers. Prévoir un geste sur V09." }
+  C003:
+    { name: Garonne Distribution, type: Grande distribution, address: Zone logistique des Trois Rivières, city: 31000 Toulouse, country: France, contact: Sandrine Peyrat, role: Acheteuse vins et spiritueux, phone: 05 36 49 00 33, email: s.peyrat@garonne-distribution.example, sales: Camille Petit, since: 2019, discount: 24, terms: 45, credit: 150000, ca2025: 412000, ca2026: 437600, vat: 20,
+      tastes: "Gros volumes en Bordeaux et Médoc, promotions de fin d'année sur le crémant.", delivery: "Plateforme de Toulouse, rendez-vous obligatoire 48 h avant. Palettes Europe filmées, étiquette logistique sur chaque palette. Pénalité de 2 % par jour de retard.", notes: "Premier client de la maison. Contrat-cadre jusqu'au 31/12/2027. Négociation annuelle en février." }
+  C004:
+    { name: Supermarchés Aliénor, type: Grande distribution, address: 220 avenue de l'Exemple, city: 86000 Poitiers, country: France, contact: Karim Belkacem, role: Chef de groupe liquides, phone: 05 36 49 00 34, email: k.belkacem@alienor-supermarches.example, sales: Camille Petit, since: 2022, discount: 20, terms: 45, credit: 80000, ca2025: 168500, ca2026: 191200, vat: 20,
+      tastes: "Entrée et milieu de gamme, rosé d'avril à août.", delivery: "Entrepôt de Poitiers, lundi au vendredi 6 h - 13 h, rendez-vous 24 h avant.", notes: "En croissance. Souhaite une cuvée à sa marque pour 2027 : dossier ouvert avec Vignobles Castaing." }
+  C005:
+    { name: Bistrot de la Lune, type: Restaurant, address: 8 quai Imaginaire, city: 33800 Bordeaux, country: France, contact: Yann Le Goff, role: Chef et propriétaire, phone: 05 36 49 00 35, email: yann@bistrot-lune.example, sales: Antoine Durand, since: 2023, discount: 5, terms: 30, credit: 5000, ca2025: 9800, ca2026: 11300, vat: 20,
+      tastes: "Vins de soif, rosé et bordeaux générique au verre.", delivery: "Mercredi avant 10 h, stationnement difficile : prévenir par SMS.", notes: "Petits volumes mais régulier. Paiement parfois en retard de quelques jours." }
+  C006:
+    { name: L'Atelier des Vignes, type: Caviste, address: 27 rue des Copistes, city: 24100 Bergerac, country: France, contact: Nathalie Roussel, role: Gérante, phone: 05 36 49 00 36, email: nathalie@atelier-des-vignes.example, sales: Antoine Durand, since: 2018, discount: 10, terms: 30, credit: 15000, ca2025: 27600, ca2026: 29100, vat: 20,
+      tastes: "Liquoreux et blancs secs, coffrets cadeaux en décembre.", delivery: "Jeudi ou vendredi, 9 h - 18 h.", notes: "Très sensible à la disponibilité du Sauternes : la prévenir dès que le stock passe sous le seuil." }
+  C007:
+    { name: Hôtel-Restaurant Les Pins Blancs, type: Restaurant, address: 95 boulevard de la Plage, city: 33120 Arcachon, country: France, contact: Vincent Marsan, role: Directeur de la restauration, phone: 05 36 49 00 37, email: v.marsan@lespinsblancs.example, sales: Camille Petit, since: 2016, discount: 10, terms: 30, credit: 25000, ca2025: 52300, ca2026: 58700, vat: 20,
+      tastes: "Pessac-Léognan blanc, crémant pour les banquets et mariages.", delivery: "Tous les jours 7 h - 10 h, accès par le parking du personnel.", notes: "Organise un réveillon pour 180 couverts le 31/12/2026. Commande à livrer impérativement avant le 29/12." }
+  C008:
+    { name: La Table d'Hortense, type: Restaurant, address: 2 impasse du Moulin, city: 47000 Agen, country: France, contact: Hortense Daubigny, role: Gérante, phone: 05 36 49 00 38, email: hortense@table-hortense.example, sales: Antoine Durand, since: 2021, discount: 5, terms: 30, credit: 6000, ca2025: 14900, ca2026: 12100, vat: 20,
+      tastes: "Médoc et Haut-Médoc, demi-bouteilles.", delivery: "Mardi au vendredi avant 11 h.", notes: "Facture d'octobre impayée malgré une relance. Nouvelles commandes bloquées jusqu'au règlement (décision de la Comptabilité du 14/12/2026)." }
+  C009:
+    { name: Au Bouchon Doré, type: Caviste, address: 41 rue du Tonnelier, city: 87000 Limoges, country: France, contact: Patrick Vasseur, role: Propriétaire, phone: 05 36 49 00 39, email: p.vasseur@bouchon-dore.example, sales: Antoine Durand, since: 2020, discount: 10, terms: 30, credit: 15000, ca2025: 22700, ca2026: 26400, vat: 20,
+      tastes: "Bon rapport qualité-prix, Haut-Médoc Réserve en vedette.", delivery: "Lundi au vendredi, 14 h - 18 h.", notes: "Six bouteilles cassées à la livraison du 03/12/2026, avoir à émettre. Reste satisfait du suivi." }
+  C010:
+    { name: Wijnhuis De Fictie, type: Caviste, address: Voorbeeldstraat 12, city: 2000 Anvers, country: Belgique, contact: Lotte Janssens, role: Inkoopverantwoordelijke (acheteuse), phone: +32 3 000 00 10, email: lotte@wijnhuis-defictie.example, sales: Hugo Lambert, since: 2021, discount: 15, terms: 45, credit: 40000, ca2025: 61800, ca2026: 73500, vat: 0,
+      tastes: "Saint-Émilion et Sauternes, étiquettes traduites en néerlandais.", delivery: "Transporteur international, incoterm DAP Anvers. Document d'accompagnement électronique (e-DA) obligatoire.", notes: "Échanges en anglais ou en français. Intéressée par une exclusivité sur le Clos Sainte-Radegonde en Belgique." }
+  C011:
+    { name: Weinkontor Musterberg, type: Caviste, address: Beispielweg 7, city: 50667 Cologne, country: Allemagne, contact: Jürgen Albrecht, role: Einkaufsleiter (responsable des achats), phone: +49 221 000 0011, email: j.albrecht@weinkontor-musterberg.example, sales: Hugo Lambert, since: 2022, discount: 15, terms: 45, credit: 35000, ca2025: 44100, ca2026: 49800, vat: 0,
+      tastes: "Médoc, crémant, vins en conversion biologique.", delivery: "Incoterm DAP Cologne, livraison sur rendez-vous. e-DA obligatoire.", notes: "Rencontré au salon de Düsseldorf en mars 2022. Demande des fiches techniques en allemand." }
+  C012:
+    { name: The Sample Cellar Ltd, type: Caviste, address: 1 Placeholder Lane, city: Londres, country: Royaume-Uni, contact: Eleanor Whitcombe, role: Head buyer (responsable des achats), phone: +44 20 7946 0012, email: eleanor@samplecellar.example, sales: Hugo Lambert, since: 2024, discount: 12, terms: 30, credit: 30000, ca2025: 28900, ca2026: 41700, vat: 0,
+      tastes: "Pomerol et grands millésimes, clientèle haut de gamme.", delivery: "Incoterm DAP Londres, dédouanement par le transporteur. Prévoir 6 jours ouvrés.", notes: "Client récent à fort potentiel. Une visite au chai est prévue le 19/01/2027." }
+
+# lines: bottles per wine; delivered and paid are absent while pending
+orders:
+  - { id: 1041, client: C008, date: 2026-10-06, delivered: 2026-10-09, carrier: Transports Lestonnac, lines: { V04: 180, V05: 60 } }
+  - { id: 1042, client: C002, date: 2026-10-20, delivered: 2026-10-23, paid: 2026-11-20, carrier: Tournée interne, lines: { V01: 120, V09: 60 } }
+  - { id: 1043, client: C003, date: 2026-11-02, delivered: 2026-11-10, carrier: Transports Lestonnac, lines: { V08: 6000, V04: 2400, V10: 1200 } }
+  - { id: 1044, client: C001, date: 2026-11-04, delivered: 2026-11-05, paid: 2026-12-04, carrier: Tournée interne, lines: { V02: 96, V03: 36 } }
+  - { id: 1045, client: C010, date: 2026-11-05, delivered: 2026-11-13, carrier: Fret Exemple Europe, lines: { V02: 300, V06: 120 } }
+  - { id: 1046, client: C005, date: 2026-11-16, delivered: 2026-11-18, paid: 2026-12-21, carrier: Tournée interne, lines: { V07: 60, V08: 120 } }
+  - { id: 1047, client: C004, date: 2026-11-16, delivered: 2026-11-24, carrier: Transports Lestonnac, lines: { V08: 3000, V04: 1200, V10: 600 } }
+  - { id: 1048, client: C006, date: 2026-11-23, delivered: 2026-11-26, carrier: Transports Lestonnac, lines: { V06: 72, V03: 60 } }
+  - { id: 1049, client: C009, date: 2026-11-30, delivered: 2026-12-03, carrier: Transports Lestonnac, lines: { V05: 180, V04: 120 } }
+  - { id: 1050, client: C012, date: 2026-12-01, delivered: 2026-12-09, carrier: Fret Exemple Europe, lines: { V09: 120, V01: 180 } }
+  - { id: 1051, client: C011, date: 2026-12-03, delivered: 2026-12-11, carrier: Fret Exemple Europe, lines: { V04: 600, V10: 360 } }
+  - { id: 1052, client: C001, date: 2026-12-08, delivered: 2026-12-10, carrier: Tournée interne, lines: { V01: 60, V10: 60 } }
+  - { id: 1053, client: C003, date: 2026-12-14, planned: 2026-12-22, carrier: Transports Lestonnac, lines: { V08: 4800, V10: 1800 } }
+  - { id: 1054, client: C007, date: 2026-12-16, planned: 2026-12-28, carrier: Tournée interne, lines: { V03: 120, V10: 240, V06: 36 } }
+  - { id: 1055, client: C002, date: 2026-12-18, planned: 2026-12-23, carrier: Tournée interne, lines: { V02: 120, V09: 24 } }
+  - { id: 1056, client: C006, date: 2026-12-18, planned: 2026-12-24, carrier: Transports Lestonnac, lines: { V06: 60, V10: 60 } }
+
+# The 15 domain accounts of group_vars/all.yml; gross: monthly gross salary in euros
+staff:
+  - { first: Hélène, last: Garnier, service: Direction, title: Directrice générale, ext: 101, hired: 2009-03-02, status: Cadre dirigeant, gross: 8200, leave: 14 }
+  - { first: Paul, last: Lefèvre, service: Direction, title: Directeur administratif et financier, ext: 102, hired: 2013-09-01, status: Cadre, gross: 6100, leave: 11 }
+  - { first: Sophie, last: Morel, service: RH, title: Responsable RH, ext: 111, hired: 2015-01-05, status: Cadre, gross: 4300, leave: 9 }
+  - { first: Julien, last: Fabre, service: RH, title: Gestionnaire paie, ext: 112, hired: 2020-06-15, status: Agent de maîtrise, gross: 2750, leave: 12.5 }
+  - { first: Claire, last: Martin, service: Comptabilité, title: Responsable comptable, ext: 121, hired: 2012-04-02, status: Cadre, gross: 4150, leave: 16 }
+  - { first: Nicolas, last: Roux, service: Comptabilité, title: Comptable fournisseurs, ext: 122, hired: 2018-10-01, status: Agent de maîtrise, gross: 2680, leave: 8 }
+  - { first: Émilie, last: Faure, service: Comptabilité, title: Comptable clients, ext: 123, hired: 2021-02-01, status: Agent de maîtrise, gross: 2590, leave: 10 }
+  - { first: Thomas, last: Bernard, service: Informatique, title: Responsable informatique, ext: 131, hired: 2016-11-14, status: Cadre, gross: 4400, leave: 18 }
+  - { first: Léa, last: Girard, service: Informatique, title: Technicienne systèmes et réseaux, ext: 132, hired: 2023-09-04, status: Agent de maîtrise, gross: 2650, leave: 7.5 }
+  - { first: Antoine, last: Durand, service: Commercial, title: Directeur commercial, ext: 141, hired: 2011-05-16, status: Cadre, gross: 5400, leave: 13 }
+  - { first: Camille, last: Petit, service: Commercial, title: Commerciale grands comptes, ext: 142, hired: 2019-03-18, status: Agent de maîtrise, gross: 2900, leave: 6 }
+  - { first: Hugo, last: Lambert, service: Commercial, title: Commercial export, ext: 143, hired: 2021-08-30, status: Agent de maîtrise, gross: 2950, leave: 9.5 }
+  - { first: Marc, last: Blanc, service: Logistique, title: Responsable logistique, ext: 151, hired: 2014-02-03, status: Cadre, gross: 3700, leave: 15 }
+  - { first: Inès, last: Robin, service: Logistique, title: Préparatrice de commandes, ext: 152, hired: 2024-01-08, status: Ouvrier, gross: 1980, leave: 5 }
+  - { first: Lucas, last: Chevalier, service: Logistique, title: Chef de chai, ext: 153, hired: 2017-07-03, status: Agent de maîtrise, gross: 3050, leave: 12 }

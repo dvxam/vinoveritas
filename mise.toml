@@ -153,6 +153,14 @@ run = [
   "infra/bin/lab-ssh -N -L 9092:127.0.0.1:9090 -o ExitOnForwardFailure=yes fs01",
 ]
 
+# Never overwrites a file already on the shares. Generation alone: uv run infra/6-files/samples/generate.py
+[tasks."files:samples"]
+description = "Generate fictitious documents for every service and add them to the shares of FS01"
+run = [
+  "uv run infra/6-files/samples/generate.py",
+  "cd infra/6-files/ansible && ansible-playbook samples.yml",
+]
+
 # From OVS, in the ADMIN zone: the only one allowed to open the console (F29)
 [tasks."supervision:web"]
 description = "Tunnel to Zabbix console: https://localhost:8443 (Ctrl-C to close)"
