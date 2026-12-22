@@ -52,10 +52,22 @@
       changed_when: false
       no_log: true
 
+    # Not the script module: it has no stdin, and the passwords must not be on the command line
+    - name: Send the test to the host
+      ansible.builtin.copy:
+        src: visitor_test.py
+        dest: /tmp/visitor_test.py
+        mode: "0644"
+      changed_when: false
+
     - name: Use the portal from the outside
-      ansible.builtin.script:
-        cmd: visitor_test.py https://{{ nextcloud_portal_fqdn }} {{ nextcloud_test_wan.stdout | trim }} {{ nextcloud_test_file }}
-        executable: python3
+      ansible.builtin.command:
+        argv:
+          - python3
+          - /tmp/visitor_test.py
+          - https://{{ nextcloud_portal_fqdn }}
+          - "{{ nextcloud_test_wan.stdout | trim }}"
+          - "{{ nextcloud_test_file }}"
         stdin: "{{ nextcloud_test_accounts | to_json }}"
       vars:
         nextcloud_test_accounts:
@@ -66,6 +78,12 @@
       register: nextcloud_test_result
       changed_when: false
   always:
+    - name: Remove the test from the host
+      ansible.builtin.file:
+        path: /tmp/visitor_test.py
+        state: absent
+      changed_when: false
+
     - name: Remove the phone of the test account
       ansible.builtin.command:
         argv: "{{ nextcloud_occ + ['twofactorauth:disable', nextcloud_test_login, 'totp'] }}"
@@ -97,7 +115,7 @@
       no_log: true
 
 - name: Look for the invoice in the audit of FS01
-  ansible.builtin.command: journalctl -t smbd_audit --since "-10min" --no-pager -o cat
+  ansible.builtin.command: journalctl -t smbd_audit --since "-10min" --no-pager -o cat --grep {{ nextcloud_test_file }}
   delegate_to: fs01
   become: true
   register: nextcloud_test_audit

@@ -364,8 +364,10 @@ Playbook #gh-fichier("infra/11-nextcloud/ansible/nextcloud.yml") (`--tags
 verify`), rôles `debian_base`, `dmz_clock`, `nextcloud` et `portal`, puis
 parcours d'un visiteur depuis le WAN (`mise run nextcloud:test-proof`).
 
-#todo[déploiement de la DMZ sur le labo, preuves `nextcloud-verify.txt` et
-`nextcloud-visitor-verify.txt`]
+#preuve("nextcloud-visitor-verify.txt", [Parcours d'un visiteur depuis le WAN :
+  refus, second facteur, facture lue, écriture refusée, audit de FS01])
+
+#todo[preuve `nextcloud-verify.txt`]
 
 == Recette transverse (flux, annuaire et partages)
 
