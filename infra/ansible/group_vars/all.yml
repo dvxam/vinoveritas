@@ -43,9 +43,12 @@ ovs_nat_ip: 192.168.206.2 # temporary card of OVS, the way into the lab (../2-ne
 fw01_wan: wan
 fw01_trunk: trunk
 
-# Secrets created on the first run, kept out of Git (secrets/ is ignored)
+# Secret created on the first run, kept out of Git (secrets/ is ignored)
 ad_admin_password_file: "{{ inventory_dir }}/secrets/ad-administrator-password"
-ad_user_password_dir: "{{ inventory_dir }}/secrets/users"
+
+# Initial password of an account = its login with capitals, then this suffix: sophie.morel gets
+# Sophie.Morel-2026. Easy to guess, for the lab only: it must be changed at the first logon.
+ad_initial_password_suffix: "-2026"
 
 # --- Domain: services, accounts, shares (Mission 4, Mission 5) ----------------------
 # One OU and one global group GG_<service> per service

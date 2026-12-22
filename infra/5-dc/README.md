@@ -46,7 +46,7 @@ flowchart LR
     user --> gg --> dl --> share
 ```
 
-Un membre ajouté à la main dans l'un de ces groupes est retiré au lancement suivant. Les mots de passe initiaux sont tirés au hasard dans `infra/ansible/secrets/`, hors de Git, et sont à changer à la première connexion.
+Un membre ajouté à la main dans l'un de ces groupes est retiré au lancement suivant. Le mot de passe initial se déduit du login (`Claire.Martin-2026`) et doit être changé à la première connexion.
 
 ## Lancer
 

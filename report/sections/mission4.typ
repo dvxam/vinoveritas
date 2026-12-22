@@ -122,12 +122,17 @@ service et membre du groupe global `GG_<service>` (mission~5).
 
 Le rôle `ad_directory` déduit le compte, son OU et son groupe à partir de
 cette liste, décrite une seule fois dans les variables communes du labo
-(extraits en #section(<annexe-ad>)). *Mot de passe initial* : aléatoire
-(24~caractères), différent pour chaque compte, à changer à la première
-connexion (`--must-change-at-next-login`). Il est créé dans un fichier par
-compte, hors du dépôt, et n'est jamais versionné. Seul un nouveau compte
-reçoit un mot de passe initial : relancer le playbook ne touche pas au mot
-de passe qu'un utilisateur a déjà choisi.
+(extraits en #section(<annexe-ad>)). *Mot de passe initial* : déduit du
+login (`Sophie.Morel-2026` pour `sophie.morel`), conforme à la politique
+ci-dessous et à changer à la première connexion
+(`--must-change-at-next-login`). Seul un nouveau compte reçoit un mot de
+passe initial : relancer le playbook ne touche pas au mot de passe qu'un
+utilisateur a déjà choisi.
+
+*Limite* : ce mot de passe se devine, y compris pour les comptes `adm-`. Tant
+que la première connexion n'a pas eu lieu, un autre que son titulaire peut
+prendre le compte (R3, R5). C'est une facilité de la maquette ; en production,
+il serait aléatoire et remis en main propre.
 
 *Politique de mots de passe* (mesure 4), posée par `samba-tool domain
 passwordsettings` : 12~caractères minimum, complexité exigée, historique

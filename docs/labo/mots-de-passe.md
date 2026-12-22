@@ -1,11 +1,11 @@
 # Mots de passe et accès aux machines
 
-Aucun mot de passe n'est écrit dans cette documentation ni dans Git. Cette page indique **où les trouver** et quel compte utiliser sur chaque machine.
+Cette page indique **où trouver les mots de passe** et quel compte utiliser sur chaque machine.
 
 Deux règles suffisent dans la plupart des cas :
 
 - **Administrer une machine** : SSH par clé, sans mot de passe, puis `sudo` sans mot de passe.
-- **Agir comme un utilisateur du domaine** (session sur CLIENT01, partages de FS01) : le mot de passe est dans `infra/ansible/secrets/`, sur le poste qui a lancé Ansible.
+- **Agir comme un utilisateur du domaine** (session sur CLIENT01, partages de FS01) : le mot de passe initial se déduit du login, `Sophie.Morel-2026` pour `sophie.morel`.
 
 ## Par machine
 
@@ -23,31 +23,29 @@ SIEM01 et BACKUP01 ne sont pas encore déployés.
 
 ## Comptes du domaine
 
-Ansible génère les mots de passe au premier lancement de l'étape 5, dans `infra/ansible/secrets/` (ignoré par Git, lisible par son seul propriétaire) :
-
-| Fichier | Compte |
+| Compte | Mot de passe |
 |---|---|
-| `ad-administrator-password` | `Administrator`, administrateur du domaine |
-| `users/<prenom.nom>` | Compte de travail, par exemple `users/sophie.morel` |
-| `users/adm-<prenom.nom>` | Compte d'administration du service Informatique, par exemple `users/adm-lea.girard` |
+| Utilisateur : `sophie.morel` | Initial : `Sophie.Morel-2026` |
+| Administration, service Informatique : `adm-lea.girard` | Initial : `Adm-Lea.Girard-2026` |
+| `Administrator`, administrateur du domaine | Aléatoire, dans `infra/ansible/secrets/ad-administrator-password` |
 
-La liste des comptes et de leurs services est dans `ad_users` (`infra/ansible/group_vars/all.yml`).
+La règle : le login avec une majuscule au début de chaque mot, puis `-2026` (`ad_initial_password_suffix`). La politique du domaine refuse le login seul : il faut 12 caractères au moins, et trois types de caractères. La liste des comptes est dans `ad_users` (`infra/ansible/group_vars/all.yml`).
 
-Depuis la racine du dépôt :
+Le mot de passe d'`Administrator` est créé au premier lancement de l'étape 5, sur le poste qui lance Ansible, et ignoré par Git. Depuis la racine du dépôt :
 
 ```bash
-# Lister les comptes
-ls infra/ansible/secrets/users
-
-# Afficher un mot de passe (le fichier n'a pas de retour à la ligne final)
-cat infra/ansible/secrets/users/sophie.morel; echo
+# L'afficher (le fichier n'a pas de retour à la ligne final)
+cat infra/ansible/secrets/ad-administrator-password; echo
 
 # Ou le copier sans l'afficher (macOS)
-pbcopy < infra/ansible/secrets/users/sophie.morel
+pbcopy < infra/ansible/secrets/ad-administrator-password
 ```
 
+!!! danger "Pour la maquette seulement"
+    Ces mots de passe se devinent, et la règle est publique. Tant qu'un compte n'a pas servi, n'importe qui dans le labo peut le prendre, y compris un compte `adm-`, administrateur du domaine.
+
 !!! warning "Mot de passe initial seulement"
-    Un compte d'utilisateur doit changer son mot de passe à la **première connexion**. Le fichier n'est pas mis à jour : ensuite, le nouveau mot de passe n'est connu que de la personne qui l'a choisi. S'il est perdu, il faut le [réinitialiser](#reinitialiser-un-mot-de-passe).
+    Un compte d'utilisateur doit changer son mot de passe à la **première connexion**. Ensuite, le nouveau mot de passe n'est connu que de la personne qui l'a choisi. S'il est perdu, il faut le [réinitialiser](#reinitialiser-un-mot-de-passe).
 
 ### Où les utiliser
 
@@ -94,6 +92,6 @@ Le mot de passe doit respecter la politique du domaine : 12 caractères au moins
 
     Si le fichier est supprimé alors que le domaine existe, Ansible en génère un nouveau **qui ne correspond pas** au mot de passe du domaine : réinitialiser alors `Administrator` avec la valeur du nouveau fichier.
 
-## Sauvegarder les secrets
+## Sauvegarder le secret
 
-`infra/ansible/secrets/` n'existe que sur le poste qui a lancé Ansible. En garder une copie dans un gestionnaire de mots de passe ; ne jamais l'envoyer dans Git, un message ou une capture d'écran du rapport.
+`infra/ansible/secrets/` n'existe que sur le poste qui a lancé Ansible. Garder une copie du mot de passe d'`Administrator` dans un gestionnaire de mots de passe ; ne jamais l'envoyer dans Git, un message ou une capture d'écran du rapport.

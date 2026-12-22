@@ -17,7 +17,7 @@ L'étape 5 crée **DC01**, contrôleur du domaine `vinoveritas.local` : une VM *
 - **Heure** : chrony prend l'heure de FW01 (F9) et la sert au domaine, avec la signature NTP de Samba (Kerberos refuse un écart de plus de 5 minutes).
 - **Annuaire**, à partir des données partagées de `infra/ansible/group_vars/all.yml` :
     - une OU par service sous `Utilisateurs`, et les OU `Administrateurs`, `Groupes` et `Postes` ;
-    - un compte nominatif par personne (`ad_users`), dans l'OU et le groupe global `GG_<service>` de son service, avec un mot de passe initial aléatoire à changer à la première connexion ;
+    - un compte nominatif par personne (`ad_users`), dans l'OU et le groupe global `GG_<service>` de son service, avec un mot de passe initial déduit du login, à changer à la première connexion ;
     - un compte `adm-<login>` pour chaque membre du service Informatique marqué `admin: true`, membre de `Domain Admins` ;
     - les groupes `DL_<partage>_RW` et `DL_<partage>_RO` de la matrice des droits (`shares`, mission 5) ;
     - la politique de mots de passe du domaine ;
@@ -25,7 +25,7 @@ L'étape 5 crée **DC01**, contrôleur du domaine `vinoveritas.local` : une VM *
 
 ## Secrets
 
-Le mot de passe d'`Administrator` et le mot de passe initial de chaque compte sont générés au premier lancement dans `infra/ansible/secrets/` (ignoré par Git) : `ad-administrator-password` et un fichier par compte dans `users/`. Ils servent aussi aux étapes 6 et 7 (jonction au domaine). Pour les lire ou les réinitialiser : [Mots de passe et accès](mots-de-passe.md).
+Le mot de passe d'`Administrator` est généré au premier lancement dans `infra/ansible/secrets/ad-administrator-password` (ignoré par Git). Il sert aussi aux étapes 6 et 7 (jonction au domaine). Les autres comptes ont un mot de passe initial déduit du login : [Mots de passe et accès](mots-de-passe.md).
 
 ## Déploiement
 

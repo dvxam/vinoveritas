@@ -33,7 +33,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 - **Migration progressive** : ne reprendre des anciens dépôts que l'étape demandée. Ne pas copier en bloc ; réécrire proprement ce qui est repris.
 - **Langues** : documentation (README, rapport) en français ; code, noms de ressources, variables, commentaires et messages de commit en anglais. Exception : le rapport Typst, commentaires compris, est en français.
 - **Ne rien inventer** sur l'environnement réel (plage IP de l'école, réglages GCP…) : poser la question, ou laisser le point visible comme « à compléter ».
-- **Rien de sensible versionné** : `*.tfvars`, état OpenTofu, secrets Ansible (`infra/ansible/secrets/` : mots de passe du domaine) restent hors Git (voir `.gitignore`).
+- **Rien de sensible versionné** : `*.tfvars`, état OpenTofu, secrets Ansible (`infra/ansible/secrets/` : mot de passe d'`Administrator`) restent hors Git (voir `.gitignore`). Exception voulue : les mots de passe initiaux des comptes du domaine se déduisent du login (`ad_initial_password_suffix`).
 - **Code peu commenté** : un commentaire seulement quand le code ne dit pas le pourquoi.
 
 ## Git, versions et pull requests
