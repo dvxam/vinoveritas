@@ -121,6 +121,36 @@ ok: [fs01]
 TASK [file_server : Anonymous listing is refused] ******************************
 ok: [fs01]
 
+TASK [Check Cockpit] ***********************************************************
+included: cockpit for fs01
+
+TASK [cockpit : Read the sockets listening on the Cockpit port] ****************
+ok: [fs01]
+
+TASK [cockpit : Cockpit listens on 127.0.0.1 only] *****************************
+ok: [fs01]
+
+TASK [cockpit : Cockpit answers] ***********************************************
+ok: [fs01]
+
+TASK [Check the rights page] ***************************************************
+included: share_rights for fs01
+
+TASK [share_rights : Read the rights in force] *********************************
+ok: [fs01]
+
+TASK [share_rights : Each user has exactly the rights of the matrix] ***********
+ok: [fs01] => (item=Direction)
+ok: [fs01] => (item=RH)
+ok: [fs01] => (item=Comptabilite)
+ok: [fs01] => (item=Informatique)
+ok: [fs01] => (item=Commercial)
+ok: [fs01] => (item=Logistique)
+ok: [fs01] => (item=Commun)
+
+TASK [share_rights : Cockpit offers the rights page] ***************************
+ok: [fs01]
+
 PLAY RECAP *********************************************************************
-fs01                       : ok=26   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+fs01                       : ok=34   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
 
