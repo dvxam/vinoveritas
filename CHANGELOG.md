@@ -1,3 +1,9 @@
+## [1.13.0](https://github.com/dvxam/vinoveritas/compare/v1.12.1...v1.13.0) (2026-12-22)
+
+### Features
+
+* **tests:** add cross-machine acceptance tests and record report proofs ([#32](https://github.com/dvxam/vinoveritas/issues/32)) ([7e3465f](https://github.com/dvxam/vinoveritas/commit/7e3465fdb0e2aa782200099763b9bd5432a9c9be))
+
 ## [1.12.1](https://github.com/dvxam/vinoveritas/compare/v1.12.0...v1.12.1) (2026-12-22)
 
 ### Bug Fixes
