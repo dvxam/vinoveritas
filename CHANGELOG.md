@@ -1,3 +1,10 @@
+## [1.11.0](https://github.com/dvxam/vinoveritas/compare/v1.10.0...v1.11.0) (2026-12-22)
+
+### Features
+
+* **lab:** list the accounts and passwords ([#28](https://github.com/dvxam/vinoveritas/issues/28)) ([a25924c](https://github.com/dvxam/vinoveritas/commit/a25924c28abd2469b2f092163c0c1197af249e83))
+* **report:** start each chapter on a new page and space out the layout ([#27](https://github.com/dvxam/vinoveritas/issues/27)) ([5ca3fa6](https://github.com/dvxam/vinoveritas/commit/5ca3fa67e37573eef864da514396ec1a832227d9))
+
 ## [1.10.0](https://github.com/dvxam/vinoveritas/compare/v1.9.1...v1.10.0) (2026-12-22)
 
 ### Features
