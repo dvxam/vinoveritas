@@ -15,6 +15,19 @@
   register: client_default_target
   changed_when: "'Created symlink' in client_default_target.stderr"
 
+- name: Read the state of the login screen
+  ansible.builtin.command: systemctl is-active display-manager.service
+  register: client_display_manager
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# Installing the desktop does not start it: without a reboot, the screen stays on the text console
+- name: Reboot into the desktop
+  ansible.builtin.reboot:
+    reboot_timeout: 600
+  when: client_display_manager.stdout != 'active'
+
 # Measure 6 (R15): security updates installed every day
 - name: Enable the daily security updates
   ansible.builtin.copy:

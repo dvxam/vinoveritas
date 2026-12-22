@@ -14,6 +14,10 @@
     fail_msg: "{{ client_network.results | map(attribute='stdout') | join('\n') }}"
     quiet: true
 
+- name: The login screen of the desktop is running
+  ansible.builtin.command: systemctl is-active display-manager.service
+  changed_when: false
+
 - name: Read the time sources
   ansible.builtin.command: chronyc -n sources
   register: client_ntp

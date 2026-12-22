@@ -30,6 +30,7 @@ Si le disque ou l'ISO est recréé, la VM l'est aussi.
 |---|---|
 | `name` | Nom de la VM et de la machine |
 | `vcpu`, `ram`, `disk` | Taille : processeurs, mémoire en Mio, disque en Gio |
+| `video` | Modèle de carte graphique ; sans valeur, celui de libvirt, suffisant pour une console texte |
 | `cards` | Cartes réseau : réseau, adresse MAC, puis adresse fixe, DHCP ou rien |
 | `vlans` | Interfaces VLAN, pour FW01 seulement (vide par défaut) |
 | `pool`, `base_image` | Pool libvirt des disques, chemin de l'image de base sur l'hôte |

@@ -13,7 +13,7 @@ L'étape 7 crée **CLIENT01**, le poste utilisateur représentatif des bureaux e
 ### Configuration Ansible (`infra/7-client/ansible/`)
 
 - **Accès** : compte `ubuntu`, depuis la zone ADMIN par la règle **temporaire F21** (SSH d'ADMIN vers POSTES), ouverte seulement pendant l'intervention.
-- **Bureau** Ubuntu installé sur l'image serveur.
+- **Bureau** Ubuntu installé sur l'image serveur, puis redémarrage pour afficher l'écran de connexion. La VM a une carte graphique `virtio`, pour une meilleure résolution dans la console de Cockpit.
 - **Jonction au domaine** (`realm join`) dans l'OU `Postes`, SSSD pour l'ouverture de session des comptes du domaine (création du dossier personnel à la première connexion).
 - **Comptes d'administration du domaine refusés** à l'ouverture de session sur le poste (mesure 7).
 - **Droits d'administration locaux** réservés au compte d'administration du poste : aucun compte du domaine dans `sudo` (constat de l'audit, mesure 1).
