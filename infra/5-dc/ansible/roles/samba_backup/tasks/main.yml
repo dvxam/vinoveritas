@@ -1,0 +1,48 @@
+# Daily offline backup of the Samba AD database on DC01 (Measure 9 / R8).
+
+- name: Create the Samba backup directory
+  ansible.builtin.file:
+    path: "{{ samba_backup_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Install the Samba AD backup script
+  ansible.builtin.copy:
+    src: samba-ad-backup
+    dest: /usr/local/sbin/samba-ad-backup
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Install the Samba AD backup systemd unit and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - samba-ad-backup.service
+    - samba-ad-backup.timer
+  register: samba_backup_units
+
+- name: Enable and start the daily Samba AD backup timer
+  ansible.builtin.systemd_service:
+    name: samba-ad-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ samba_backup_units is changed }}"
+
+- name: Check whether an archive already exists
+  ansible.builtin.find:
+    paths: "{{ samba_backup_dir }}"
+    patterns: "samba-backup-*.tar.bz2"
+  register: samba_backup_existing
+  check_mode: false
+
+- name: Run the initial Samba AD backup
+  ansible.builtin.command: /usr/local/sbin/samba-ad-backup {{ samba_backup_dir }} {{ samba_backup_keep_days }}
+  when: samba_backup_existing.matched == 0
+  changed_when: true

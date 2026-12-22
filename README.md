@@ -38,12 +38,12 @@ infra/
   3-firewall/        Étape 3 : FW01, pare-feu et routeur (nftables, Kea, Unbound)
   4-admin/           Étape 4 : ADMIN01, poste d'administration dédié
   5-dc/              Étape 5 : DC01, contrôleur de domaine Samba AD
-  6-files/           Étape 6 : FS01, serveur de fichiers Samba chiffré
+  6-files/           Étape 6 : FS01, serveur de fichiers Samba, volume chiffré LUKS2
   7-client/          Étape 7 : CLIENT01, poste collaborateur Ubuntu Desktop
   8-supervision/     Étape 8 : SUPERVISION01, supervision Zabbix et agents
   9-siem/            Étape 9 : SIEM01, SIEM Wazuh 4.14, agents et règles de détection
   tests/             Recette transverse (flux M3, annuaire M4, partages M5) et idempotence
-mise.toml            Versions des outils et 34 tâches de pilotage
+mise.toml            Versions des outils et 35 tâches de pilotage
 ```
 
 ## Où lire la suite

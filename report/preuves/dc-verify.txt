@@ -2,7 +2,7 @@
 PROOF : Check DC01
 Source: dc.yml (--tags verify)
 Target: dc01
-Date  : 2026-12-22 16:57:59 UTC
+Date  : 2026-12-22 17:50:25 UTC
 ========================================================================
 
 --- [debian_base] Read the APT sources ---
@@ -59,7 +59,7 @@ table inet filter {
 [OK] Every rule of the host is loaded (3 items)
 
 --- [samba_dc] Read the services ---
-[systemd] read service inventory (219 units)
+[systemd] read service inventory (220 units)
 [OK] The samba-ad-dc service is running
 
 --- [samba_dc] Read the functional level of the domain ---
@@ -161,7 +161,7 @@ Reset account lockout after (mins): 15
 $ chronyc -n sources
 MS Name/IP address         Stratum Poll Reach LastRx Last sample               
 ===============================================================================
-^* 10.50.20.1                    3  10   377   661    +15us[  +20us] +/- 5594us
+^* 10.50.20.1                    3  10   377   698    -13us[  +70us] +/- 5672us
 
 --- [samba_dc] Read the time settings of chrony ---
 $ cat /etc/chrony/conf.d/samba-dc.conf
@@ -171,6 +171,11 @@ server 10.50.20.1 iburst
 allow 10.50.0.0/16
 ntpsigndsocket /var/lib/samba/ntp_signd
 [OK] DC01 takes the time from FW01 and serves it to the lab, signed for the domain
+
+--- [samba_dc] Read the audit settings of Samba AD ---
+$ grep -E '^\s*log level' /etc/samba/smb.conf
+	log level = 1 auth_json_audit:3@/var/log/samba/auth_audit.log dsdb_json_audit:5@/var/log/samba/dsdb_audit.log
+[OK] AD authentication and directory changes are logged in JSON for SIEM01
 
 --- [ad_directory] Read the OUs ---
 $ samba-tool ou list
@@ -345,7 +350,28 @@ Administrator
 adm-lea.girard
 [OK] Domain Admins holds only Administrator and the adm- accounts (measure 7)
 
+--- [samba_backup] Read the state of the backup timer ---
+[systemd] samba-ad-backup.timer: active (waiting), enabled
+[OK] The daily Samba AD backup timer is active and enabled
+
+--- [samba_backup] Read the permissions of the backup directory ---
+[stat] /var/backups/samba -> dir, mode=0700, owner=root:root
+[OK] Only root can access the Samba AD backup directory
+
+--- [samba_backup] Verify the latest Samba AD archive checksum and contents ---
+$ set -euo pipefail
+  cd "/var/backups/samba"
+  latest=$(ls -1t samba-backup-*.tar.bz2 | head -n 1)
+  sha256sum -c "${latest}.sha256"
+  python3 -m tarfile -l "$latest" | tr -d ' ' | grep -E '^(private/sam\.ldb|etc/smb\.conf|sysvol\.tar\.gz)$' | sort -u
+samba-backup-2026-12-22T17-48-40.191720.tar.bz2: OK
+etc/smb.conf
+private/sam.ldb
+sysvol.tar.gz
+[OK] A valid Samba AD archive exists with sam.ldb and smb.conf (measure 9)
+
+
 ========================================================================
 SUMMARY
-  dc01             PASS  (18 checks, 18 assertions, 0 failed)
+  dc01             PASS  (22 checks, 22 assertions, 0 failed)
 ========================================================================

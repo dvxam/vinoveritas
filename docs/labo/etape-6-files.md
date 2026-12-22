@@ -2,12 +2,12 @@
 
 **FS01** remplace l'ancien NAS ouvert à tous par un serveur de fichiers cloisonné par service (Samba, membre du domaine `vinoveritas.local`).
 
-Chaque collaborateur ne voit que les dossiers auxquels son service a droit, tous les échanges réseau sont **chiffrés** (SMB 3), et les accès aux dossiers sensibles (RH, Comptabilité, Commercial) sont enregistrés dans les journaux.
+Chaque collaborateur ne voit que les dossiers auxquels son service a droit, tous les échanges réseau sont **chiffrés** (SMB 3), et les accès aux dossiers sensibles (RH, Comptabilité, Commercial) sont enregistrés dans les journaux. Les fichiers sont aussi **chiffrés sur le disque** (LUKS2).
 
 !!! abstract "En bref"
-    - **Rôle** : stockage centralisé par service, contrôle d'accès par groupes, chiffrement en transit, audit des accès et interface de contrôle Cockpit.
+    - **Rôle** : stockage centralisé par service, contrôle d'accès par groupes, chiffrement en transit et au repos, audit des accès et interface de contrôle Cockpit.
     - **Emplacement** : zone `SERVEURS` (VLAN 20, `10.50.20.20`).
-    - **Risques traités** : accès non autorisé aux salaires, tarifs et RIB fournisseurs, écoute sur le réseau ([Mission 5 — Serveur de fichiers](../rapport/mission-5.md#m5-droits)).
+    - **Risques traités** : accès non autorisé aux salaires, tarifs et RIB fournisseurs, écoute sur le réseau, vol du disque ([Mission 5 — Serveur de fichiers](../rapport/mission-5.md#m5-droits)).
     - **Déployer** : `mise run up files` · **Vérifier** : `mise run verify files` · **Interface web** : `mise run files:web`
 
 ## Comment l'accès à un dossier est contrôlé
@@ -26,6 +26,29 @@ flowchart LR
 ```
 
 La liste complète des partages et des droits par service figure dans la page [Au quotidien chez Vino Veritas](../quotidien.md#2-claire-et-marc-accedent-a-leurs-dossiers-sur-le-serveur-de-fichiers) et dans la [Mission 5 du rapport](../rapport/mission-5.md#m5-droits).
+
+## Comment les fichiers sont chiffrés sur le disque
+
+Les partages sont sur un second disque chiffré, qui s'ouvre seul au démarrage grâce au TPM 2.0 virtuel de la VM (équivalent de BitLocker avec un TPM).
+
+```mermaid
+flowchart LR
+    tpm["TPM virtuel"]
+    key["Clé de secours<br/>infra/ansible/secrets/"]
+    disk["Disque vdb<br/>chiffré (LUKS2)"]
+    mount["/srv/partages"]
+    samba["Samba démarre"]
+
+    tpm -- "déverrouille au démarrage" --> disk
+    key -. "si le TPM a changé" .-> disk
+    disk --> mount --> samba
+```
+
+Si le déverrouillage échoue, Samba ne démarre pas : les partages sont indisponibles, mais rien n'est écrit en clair sur le disque système.
+
+- **VM recréée ou firmware mis à jour** : le TPM ne correspond plus. `mise run ansible files` l'enrôle de nouveau grâce à la clé de secours.
+- **Clé de secours** : `infra/ansible/secrets/fs01-luks-recovery-key`, hors Git. En garder une [copie](mots-de-passe.md) : sans elle, le volume est perdu si la VM est recréée.
+- **Limite** : l'état du TPM virtuel est sur l'hôte KVM. Le chiffrement protège contre le vol du disque de `FS01`, pas contre celui de l'hôte entier.
 
 ## Déployer et utiliser
 
@@ -75,6 +98,7 @@ La page *Droits des partages* est en lecture seule : elle interroge directement 
 
 `mise run verify files` (et `mise run proof files`, enregistrée en [Annexe B](../rapport/annexe-b.md)) contrôle en lecture seule :
 
+- le volume chiffré : LUKS2, TPM enrôlé, clé de secours valide, montage sur `/srv/partages` ;
 - la jonction au domaine `vinoveritas.local` ;
 - chaque partage, ses groupes autorisés, ses ACL et la conformité exacte des droits de chaque collaborateur face à la matrice ;
 - l'obligation de chiffrement SMB 3, la désactivation de SMB 1 et l'activation de l'audit ;
@@ -85,11 +109,11 @@ La page *Droits des partages* est en lecture seule : elle interroge directement 
 ## Sous le capot (détails techniques)
 
 ??? info "Machine virtuelle — OpenTofu (`infra/6-files/tofu/`)"
-    - **VM `fs01`** (`fs.tf`, module `infra/modules/debian_vm`) : Debian 13, 2 vCPU, 2 Gio de RAM, disque 20 Gio.
+    - **VM `fs01`** (`fs.tf`, module `infra/modules/debian_vm`) : Debian 13, 2 vCPU, 2 Gio de RAM, disque système 20 Gio, disque de données `vdb` 10 Gio, TPM 2.0 virtuel (`swtpm` sur l'hôte).
     - **Réseau** : une seule carte sur `seg-fs` (VLAN 20), IP `10.50.20.20/24`, passerelle `FW01` (`10.50.20.1`), DNS = `DC01` (`10.50.20.10`).
 
 ??? info "Jonction, partages, ACL et Cockpit — Ansible (`infra/6-files/ansible/`)"
-    Quatre rôles s'enchaînent : `debian_base`, `file_server` et `cockpit` (partagés dans `infra/ansible/roles/`), puis `share_rights` (`infra/6-files/ansible/roles/`).
+    Cinq rôles s'enchaînent : `debian_base`, `data_encryption`, `file_server`, `cockpit` et `share_rights`. `data_encryption` et `share_rights` sont propres à l'étape (`infra/6-files/ansible/roles/`), les autres sont partagés (`infra/ansible/roles/`). `file_server` déroule ces opérations :
 
     ```mermaid
     flowchart LR
@@ -103,12 +127,13 @@ La page *Droits des partages* est en lecture seule : elle interroge directement 
     ```
 
     - **Accès Ansible et tunnel** : via `infra/ssh_config` (flux **F11** déjà ouvert depuis la zone `ADMIN`).
+    - **`data_encryption`** : volume LUKS2 (AES-XTS, clé de 512 bits) sur `vdb`, jeton TPM lié au PCR 0 (firmware de la VM), et `RequiresMountsFor=/srv/partages` sur `smbd`.
     - **Partages et ACL** : un partage par entrée de `shares` (`infra/ansible/group_vars/all.yml`) dans `/srv/partages` (racine réservée aux administrateurs), limité aux groupes `DL_<partage>_RW` et `DL_<partage>_RO`, avec ACL POSIX et ACL par défaut héritées, plus masquage des partages inaccessibles (*access-based share enumeration*).
     - **Chiffrement et audit** : chiffrement SMB 3 obligatoire, SMB 1 désactivé ; module `full_audit` de Samba journalisant les opérations sur les partages sensibles vers syslog (pour collecte par `SIEM01`, mission 7).
     - **Cockpit** : `cockpit` provient de Debian stable (mises à jour automatiques de sécurité) ; `cockpit-files` provient des backports Debian (non couvert par les mises à jour automatiques). La page `share_rights` inspecte la racine de chaque partage (d'éventuelles ACL manuelles posées sur un sous-dossier n'y apparaissent pas).
-    - **Points encore ouverts** : chiffrement au repos, clichés et quotas (traités dans la [Mission 5 du rapport](../rapport/mission-5.md)).
+    - **Points encore ouverts** : clichés et quotas (traités dans la [Mission 5 du rapport](../rapport/mission-5.md)).
 
 ??? note "Code source et correspondance dans le rapport"
-    - Dossier IaC : `infra/6-files/` (`tofu/fs.tf`, `ansible/files.yml`, rôle `share_rights`)
+    - Dossier IaC : `infra/6-files/` (`tofu/fs.tf`, `ansible/files.yml`, rôles `data_encryption` et `share_rights`)
     - Rôles partagés : `infra/ansible/roles/{debian_base,file_server,cockpit}/`
     - Rapport : [Mission 5 — Serveur de fichiers](../rapport/mission-5.md) · [Annexe A](../rapport/annexe-a.md) · [Annexe B](../rapport/annexe-b.md)

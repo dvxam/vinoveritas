@@ -8,8 +8,8 @@ Module partagé qui crée une VM libvirt prête pour Ansible (étapes 2 à 9, De
 
 | Fichier | Rôle |
 |---|---|
-| `main.tf` | Disque qcow2 (*backing file*), ISO `cloud-init` et domaine libvirt |
-| `variables.tf` | Paramètres : `name`, `vcpu`, `ram`, `disk`, `video`, `cards`, `vlans`, `pool`, `base_image`, `admin_user`, `ssh_keys` |
+| `main.tf` | Disque qcow2 (*backing file*), disque de données et TPM 2.0 virtuel facultatifs, ISO `cloud-init` et domaine libvirt |
+| `variables.tf` | Paramètres : `name`, `vcpu`, `ram`, `disk`, `data_disk`, `tpm`, `video`, `cards`, `vlans`, `pool`, `base_image`, `admin_user`, `ssh_keys` |
 | `outputs.tf` | Renvoie `uuid` (identifiant de la VM dans libvirt) |
 
 *Si le disque ou l'ISO `cloud-init` est recréé, la VM est recréée avec lui. La configuration interne revient ensuite aux rôles Ansible de chaque étape.*

@@ -46,6 +46,7 @@ fw01_trunk: trunk
 
 # Secret created on the first run, kept out of Git (secrets/ is ignored)
 ad_admin_password_file: "{{ inventory_dir }}/secrets/ad-administrator-password"
+fs01_luks_password_file: "{{ inventory_dir }}/secrets/fs01-luks-recovery-key"
 
 # Initial password of an account = its login with capitals, then this suffix: sophie.morel gets
 # Sophie.Morel-2026. Easy to guess, for the lab only: it must be changed at the first logon.

@@ -2,7 +2,7 @@
 PROOF : Check FS01
 Source: files.yml (--tags verify)
 Target: fs01
-Date  : 2026-12-22 16:58:33 UTC
+Date  : 2026-12-22 17:51:19 UTC
 ========================================================================
 
 --- [debian_base] Read the APT sources ---
@@ -56,6 +56,65 @@ table inet filter {
 [OK] Input is dropped by default and SSH only comes from ADMIN
 [OK] Every rule of the host is loaded (F7 F15 SMB)
 
+--- [data_encryption] Check the vTPM 2.0 device ---
+[stat] /dev/tpmrm0 -> char-device, mode=0660, owner=tss:tss
+[OK] vTPM 2.0 device is present
+
+--- [data_encryption] Read block device metadata of the data disk ---
+$ blkid /dev/vdb
+/dev/vdb: UUID="3e93ced2-6938-4273-b626-0b4e9db10e4d" TYPE="crypto_LUKS"
+[OK] Data disk is encrypted with LUKS
+
+--- [data_encryption] Read active LUKS2 mapper status ---
+$ cryptsetup status partages
+/dev/mapper/partages is active and is in use.
+  type:    LUKS2
+  cipher:  aes-xts-plain64
+  keysize: 512 bits
+  key location: keyring
+  device:  /dev/vdb
+  sector size:  512
+  offset:  32768 sectors
+  size:    20938752 sectors
+  mode:    read/write
+[OK] Encrypted mapper is active with LUKS2 and AES-XTS-512
+
+--- [data_encryption] Read LUKS2 header (keyslots and vTPM token) ---
+$ cryptsetup luksDump /dev/vdb
+Version:       	2
+UUID:          	3e93ced2-6938-4273-b626-0b4e9db10e4d
+Keyslots:
+  0: luks2
+	Cipher:     aes-xts-plain64
+	PBKDF:      argon2id
+  1: luks2
+	Cipher:     aes-xts-plain64
+	PBKDF:      pbkdf2
+Tokens:
+  0: systemd-tpm2
+	tpm2-pcr-bank:    sha256
+	tpm2-pcrlock:     false
+	tpm2-pcrlock-nv:  false
+# (filtered: 14/89 lines matching /Version:|UUID:|Keyslots:|luks2|Cipher:|PBKDF:|Tokens:|systemd-tpm2|tpm2-pcr/)
+[OK] LUKS2 header holds both the Argon2id recovery keyslot and the systemd-tpm2 token (measure 13)
+[OK] The recovery key kept out of Git opens the volume
+
+--- [data_encryption] Read the mount source of /srv/partages ---
+$ findmnt -n -o TARGET,SOURCE,FSTYPE,OPTIONS /srv/partages
+/srv/partages /dev/mapper/partages ext4 rw,relatime
+[OK] /srv/partages is mounted from the encrypted LUKS2 mapper (measure 13)
+
+--- [data_encryption] Read /etc/crypttab and smbd mount dependency ---
+$ cat /etc/crypttab
+# <target name>	<source device>		<key file>	<options>
+partages UUID=3e93ced2-6938-4273-b626-0b4e9db10e4d none luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
+
+$ cat /etc/systemd/system/smbd.service.d/10-encrypted-shares.conf
+# Managed by Ansible: wait for LUKS2 vTPM unlock and mount before starting Samba
+[Unit]
+RequiresMountsFor=/srv/partages
+[OK] Boot configuration unlocks the volume via vTPM 2.0 before starting Samba
+
 --- [file_server] Check the membership of the domain ---
 $ net ads testjoin
 Join is OK
@@ -65,7 +124,7 @@ Join is OK
 $ chronyc -n sources
 MS Name/IP address         Stratum Poll Reach LastRx Last sample               
 ===============================================================================
-^* 10.50.20.10                   4  10   377   856    +82us[ +202us] +/- 5882us
+^* 10.50.20.10                   4   6    17     2    +22us[  -17us] +/- 6921us
 [OK] The time comes from DC01
 
 --- [file_server] Read the domain accounts seen by winbind ---
@@ -362,5 +421,5 @@ users                Accounts                                 /usr/share/cockpit
 
 ========================================================================
 SUMMARY
-  fs01             PASS  (15 checks, 14 assertions, 0 failed)
+  fs01             PASS  (21 checks, 21 assertions, 0 failed)
 ========================================================================

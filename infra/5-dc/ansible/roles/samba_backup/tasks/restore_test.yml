@@ -1,0 +1,96 @@
+# Isolated restore drill of the latest Samba AD archive (Measure 9 / R8, M4 T9).
+# Restores into a temporary directory without touching the running domain controller, then
+# verifies OUs, accounts, groups, Domain Admins and SYSVOL in the restored database.
+
+- name: Run a fresh offline backup of Samba AD
+  ansible.builtin.command: /usr/local/sbin/samba-ad-backup {{ samba_backup_dir }} {{ samba_backup_keep_days }}
+  register: samba_backup_run
+  changed_when: false
+
+- name: Verify the fresh archive checksum
+  ansible.builtin.shell: |
+    set -euo pipefail
+    cd "{{ samba_backup_dir }}"
+    latest=$(ls -1t samba-backup-*.tar.bz2 | head -n 1)
+    ls -lh "$latest"
+    sha256sum -c "${latest}.sha256"
+  args:
+    executable: /bin/bash
+  register: samba_backup_latest
+  changed_when: false
+
+- name: Archive created and checksum verified
+  ansible.builtin.assert:
+    that: "': OK' in samba_backup_latest.stdout"
+    fail_msg: "{{ samba_backup_latest.stdout }}"
+    quiet: true
+
+- name: Restore the archive into an isolated directory and inspect the restored AD database
+  vars:
+    # Under the root-only backup directory: a restored database holds every secret of the domain
+    restore_dir: "{{ samba_backup_dir }}/restore-test"
+  block:
+    - name: Remove any leftover temporary restore directory
+      ansible.builtin.file:
+        path: "{{ restore_dir }}"
+        state: absent
+      changed_when: false
+      no_log: true
+
+    - name: Restore the latest Samba AD archive into an isolated directory
+      ansible.builtin.shell: |
+        set -euo pipefail
+        latest=$(ls -1t "{{ samba_backup_dir }}"/samba-backup-*.tar.bz2 | head -n 1)
+        samba-tool domain backup restore \
+          --backup-file="$latest" \
+          --newservername=DC01-RESTORE \
+          --targetdir="{{ restore_dir }}"
+      args:
+        executable: /bin/bash
+      register: samba_restore_exec
+      changed_when: false
+      vars:
+        proof_max_lines: 20
+
+    - name: Inspect restored OUs, accounts, Domain Admins and SYSVOL in the restored sam.ldb
+      ansible.builtin.shell: |
+        set -euo pipefail
+        ldb="{{ restore_dir }}/private/sam.ldb"
+        echo "=== OUs ==="
+        ldbsearch -H "$ldb" -b "{{ lab_base_dn }}" '(objectClass=organizationalUnit)' dn | grep '^dn:' | sort
+        echo "=== Work & admin accounts ==="
+        ldbsearch -H "$ldb" -b "OU=Utilisateurs,{{ lab_base_dn }}" '(objectClass=user)' sAMAccountName | awk '/^sAMAccountName:/ {print $2}' | sort
+        ldbsearch -H "$ldb" -b "OU=Administrateurs,{{ lab_base_dn }}" '(objectClass=user)' sAMAccountName | awk '/^sAMAccountName:/ {print $2}' | sort
+        echo "=== Domain Admins ==="
+        ldbsearch -H "$ldb" -b "{{ lab_base_dn }}" '(cn=Domain Admins)' member | grep '^member:' | sort
+        echo "=== SYSVOL ==="
+        ls -1 "{{ restore_dir }}/state/sysvol/{{ lab_domain }}"
+      args:
+        executable: /bin/bash
+      register: samba_restore_check
+      changed_when: false
+
+    - name: Restored Samba AD database contains all OUs, accounts, Domain Admins and SYSVOL (measure 9)
+      ansible.builtin.assert:
+        that:
+          - samba_restore_exec.rc == 0
+          - "('OU=Utilisateurs,' ~ lab_base_dn) in samba_restore_check.stdout"
+          - "('OU=Administrateurs,' ~ lab_base_dn) in samba_restore_check.stdout"
+          - "('OU=Groupes,' ~ lab_base_dn) in samba_restore_check.stdout"
+          - "('OU=Postes,' ~ lab_base_dn) in samba_restore_check.stdout"
+          - "'camille.petit' in samba_restore_check.stdout_lines"
+          - "'helene.garnier' in samba_restore_check.stdout_lines"
+          - "'thomas.bernard' in samba_restore_check.stdout_lines"
+          - "'adm-thomas.bernard' in samba_restore_check.stdout_lines"
+          - "'adm-lea.girard' in samba_restore_check.stdout_lines"
+          - "'Policies' in samba_restore_check.stdout_lines"
+        fail_msg: "{{ samba_restore_check.stdout }}"
+        quiet: true
+
+  always:
+    - name: Remove temporary restore directory
+      ansible.builtin.file:
+        path: "{{ restore_dir }}"
+        state: absent
+      changed_when: false
+      no_log: true

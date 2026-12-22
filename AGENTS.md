@@ -19,8 +19,8 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 | `infra/2-network/` | Étape 2 : réseaux libvirt (`nat`, segments isolés) et VM Open vSwitch (`tofu/`, `ansible/`) |
 | `infra/3-firewall/` | Étape 3 : FW01, pare-feu et routeur Debian 13 (`tofu/` : VM, réseau et VLAN par cloud-init ; `ansible/` : nftables, Kea, Unbound, chrony, rsyslog) |
 | `infra/4-admin/` | Étape 4 : ADMIN01, poste d'administration Debian 13 hors domaine |
-| `infra/5-dc/` | Étape 5 : DC01, Samba AD DC sur Debian 13 (domaine, DNS, NTP, OU, comptes, groupes) |
-| `infra/6-files/` | Étape 6 : FS01, Samba membre du domaine sur Debian 13 (partages, ACL, chiffrement, audit) |
+| `infra/5-dc/` | Étape 5 : DC01, Samba AD DC sur Debian 13 (domaine, DNS, NTP, OU, comptes, groupes, sauvegarde) |
+| `infra/6-files/` | Étape 6 : FS01, Samba membre du domaine sur Debian 13 (partages, ACL, volume LUKS2, audit) |
 | `infra/7-client/` | Étape 7 : CLIENT01, Ubuntu Desktop joint au domaine (realmd, SSSD) |
 | `infra/8-supervision/` | Étape 8 : SUPERVISION01, Zabbix 7.0 LTS sur Debian 13, et agents des autres machines |
 | `infra/9-siem/` | Étape 9 : SIEM01, Wazuh 4.14 sur Debian 13, agents et règles de détection |
@@ -40,7 +40,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 - **Migration progressive** : ne reprendre des anciens dépôts que l'étape demandée. Ne pas copier en bloc ; réécrire proprement ce qui est repris.
 - **Langues** : documentation (README, rapport) en français ; code, noms de ressources, variables, commentaires et messages de commit en anglais. Exception : le rapport Typst, commentaires compris, est en français.
 - **Ne rien inventer** sur l'environnement réel (plage IP de l'école, réglages GCP…) : poser la question, ou laisser le point visible comme « à compléter ».
-- **Rien de sensible versionné** : `*.tfvars`, état OpenTofu, secrets Ansible (`infra/ansible/secrets/` : mot de passe d'`Administrator`, secrets de Zabbix et Wazuh) restent hors Git (voir `.gitignore`). Exception voulue : les mots de passe initiaux des comptes du domaine se déduisent du login (`ad_initial_password_suffix`).
+- **Rien de sensible versionné** : `*.tfvars`, état OpenTofu, secrets Ansible (`infra/ansible/secrets/` : mot de passe d'`Administrator`, clé de secours LUKS de FS01, secrets de Zabbix et Wazuh) restent hors Git (voir `.gitignore`). Exception voulue : les mots de passe initiaux des comptes du domaine se déduisent du login (`ad_initial_password_suffix`).
 - **Code peu commenté** : un commentaire seulement quand le code ne dit pas le pourquoi.
 
 ## Git, versions et pull requests

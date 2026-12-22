@@ -1,0 +1,50 @@
+# Read-only checks of Samba AD backup on DC01 (Measure 9 / R8)
+
+- name: Read the state of the backup timer
+  ansible.builtin.systemd_service:
+    name: samba-ad-backup.timer
+  register: samba_backup_timer
+
+- name: The daily Samba AD backup timer is active and enabled
+  ansible.builtin.assert:
+    that:
+      - samba_backup_timer.status.ActiveState == 'active'
+      - samba_backup_timer.status.UnitFileState == 'enabled'
+    fail_msg: "{{ samba_backup_timer.status.ActiveState }} / {{ samba_backup_timer.status.UnitFileState }}"
+    quiet: true
+
+- name: Read the permissions of the backup directory
+  ansible.builtin.stat:
+    path: "{{ samba_backup_dir }}"
+  register: samba_backup_dir_stat
+
+- name: Only root can access the Samba AD backup directory
+  ansible.builtin.assert:
+    that:
+      - samba_backup_dir_stat.stat.exists
+      - samba_backup_dir_stat.stat.isdir
+      - samba_backup_dir_stat.stat.mode == '0700'
+      - samba_backup_dir_stat.stat.pw_name == 'root'
+    quiet: true
+
+- name: Verify the latest Samba AD archive checksum and contents
+  ansible.builtin.shell: |
+    set -euo pipefail
+    cd "{{ samba_backup_dir }}"
+    latest=$(ls -1t samba-backup-*.tar.bz2 | head -n 1)
+    sha256sum -c "${latest}.sha256"
+    python3 -m tarfile -l "$latest" | tr -d ' ' | grep -E '^(private/sam\.ldb|etc/smb\.conf|sysvol\.tar\.gz)$' | sort -u
+  args:
+    executable: /bin/bash
+  register: samba_backup_archive
+  changed_when: false
+
+- name: A valid Samba AD archive exists with sam.ldb and smb.conf (measure 9)
+  ansible.builtin.assert:
+    that:
+      - samba_backup_archive.rc == 0
+      - "': OK' in samba_backup_archive.stdout"
+      - "'sam.ldb' in samba_backup_archive.stdout"
+      - "'smb.conf' in samba_backup_archive.stdout"
+    fail_msg: "{{ samba_backup_archive.stdout }}{{ samba_backup_archive.stderr }}"
+    quiet: true

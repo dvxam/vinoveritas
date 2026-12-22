@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Offline Samba AD domain backup (Measure 9 / R8)
+After=samba-ad-dc.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/samba-ad-backup {{ samba_backup_dir }} {{ samba_backup_keep_days }}

@@ -25,6 +25,7 @@ import re
 import shlex
 from typing import Any
 
+from ansible import context
 from ansible.plugins.callback import CallbackBase
 
 PLUMBING_ACTIONS = frozenset({
@@ -452,7 +453,7 @@ class CallbackModule(CallbackBase):
         self._emit(BAR)
         self._emit(f"PROOF : {play_name}")
         if self._playbook_name:
-            self._emit(f"Source: {self._playbook_name} (--tags verify)")
+            self._emit(f"Source: {self._playbook_name} (--tags {','.join(context.CLIARGS.get('tags') or ['all'])})")
         self._emit(f"Target: {hosts_label}")
         self._emit(f"Date  : {self._started_at}")
         self._emit(BAR)

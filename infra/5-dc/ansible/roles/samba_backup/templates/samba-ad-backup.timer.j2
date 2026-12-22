@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Daily Samba AD domain backup timer
+
+[Timer]
+OnCalendar=*-*-* {{ samba_backup_time }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

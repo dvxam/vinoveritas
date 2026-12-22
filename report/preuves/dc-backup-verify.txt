@@ -1,0 +1,187 @@
+========================================================================
+PROOF : Test Samba AD backup and isolated restore on DC01
+Source: dc.yml (--tags restore-test)
+Target: dc01
+Date  : 2026-12-22 17:48:39 UTC
+========================================================================
+
+--- [samba_backup] Run a fresh offline backup of Samba AD ---
+$ /usr/local/sbin/samba-ad-backup /var/backups/samba 7
+running backup on dirs: /var/lib/samba/private /var/lib/samba /etc/samba
+Starting transaction on /var/lib/samba/private/secrets
+Starting transaction on /var/lib/samba/private/sam.ldb
+   backing up /var/lib/samba/private/sam.ldb
+   backing up locked/related file /var/lib/samba/private/sam.ldb.d/DC=VINOVERITAS,DC=LOCAL.ldb
+   backing up locked/related file /var/lib/samba/private/sam.ldb.d/DC=FORESTDNSZONES,DC=VINOVERITAS,DC=LOCAL.ldb
+   backing up locked/related file /var/lib/samba/private/sam.ldb.d/CN=SCHEMA,CN=CONFIGURATION,DC=VINOVERITAS,DC=LOCAL.ldb
+   backing up locked/related file /var/lib/samba/private/sam.ldb.d/CN=CONFIGURATION,DC=VINOVERITAS,DC=LOCAL.ldb
+   backing up locked/related file /var/lib/samba/private/sam.ldb.d/DC=DOMAINDNSZONES,DC=VINOVERITAS,DC=LOCAL.ldb
+   tdbbackup of locked/related file /var/lib/samba/private/sam.ldb.d/metadata.tdb
+Starting transaction on solo db: /var/lib/samba/private/hklm.ldb
+   running tdbbackup on the same file
+running tdbbackup on lone tdb file /var/lib/samba/private/passdb.tdb
+Starting transaction on solo db: /var/lib/samba/private/privilege.ldb
+   running tdbbackup on the same file
+Starting transaction on solo db: /var/lib/samba/private/share.ldb
+   running tdbbackup on the same file
+Starting transaction on solo db: /var/lib/samba/private/idmap.ldb
+   running tdbbackup on the same file
+running tdbbackup on lone tdb file /var/lib/samba/private/schannel_store.tdb
+running tdbbackup on lone tdb file /var/lib/samba/private/netlogon_creds_cli.tdb
+tdb_mutex_open_ok[/var/lib/samba/private/netlogon_creds_cli.tdb]: Can use mutexes only with MUTEX_LOCKING or NOLOCK
+Failed to open /var/lib/samba/private/netlogon_creds_cli.tdb
+running tdbbackup on lone tdb file /var/lib/samba/private/smbd.tmp/bad_password.tdb
+running tdbbackup on lone tdb file /var/lib/samba/group_mapping.tdb
+running tdbbackup on lone tdb file /var/lib/samba/share_info.tdb
+running tdbbackup on lone tdb file /var/lib/samba/winbindd_cache.tdb
+running tdbbackup on lone tdb file /var/lib/samba/registry.tdb
+running tdbbackup on lone tdb file /var/lib/samba/account_policy.tdb
+running offline ntacl backup of sysvol
+building backup tar
+   adding backup private/secrets.tdb.bak-offline to tar and deleting file
+   adding misc file private/dns_update_cache
+   adding backup private/sam.ldb.bak-offline to tar and deleting file
+   adding backup private/hklm.ldb.bak-offline to tar and deleting file
+   adding backup private/passdb.tdb.bak-offline to tar and deleting file
+   adding backup private/privilege.ldb.bak-offline to tar and deleting file
+   adding backup private/share.ldb.bak-offline to tar and deleting file
+   adding misc file private/dns_update_list
+   adding backup private/idmap.ldb.bak-offline to tar and deleting file
+   adding backup private/schannel_store.tdb.bak-offline to tar and deleting file
+   adding misc file private/secrets.keytab
+   adding misc file private/spn_update_list
+   adding backup private/secrets.ldb.bak-offline to tar and deleting file
+   adding misc file private/encrypted_secrets.key
+   skipping private/netlogon_creds_cli.tdb
+   adding misc file private/krb5.conf
+   adding backup private/sam.ldb.d/DC=VINOVERITAS,DC=LOCAL.ldb.bak-offline to tar and deleting file
+   adding backup private/sam.ldb.d/DC=FORESTDNSZONES,DC=VINOVERITAS,DC=LOCAL.ldb.bak-offline to tar and deleting file
+   adding backup private/sam.ldb.d/CN=SCHEMA,CN=CONFIGURATION,DC=VINOVERITAS,DC=LOCAL.ldb.bak-offline to tar and deleting file
+   adding backup private/sam.ldb.d/CN=CONFIGURATION,DC=VINOVERITAS,DC=LOCAL.ldb.bak-offline to tar and deleting file
+   adding backup private/sam.ldb.d/DC=DOMAINDNSZONES,DC=VINOVERITAS,DC=LOCAL.ldb.bak-offline to tar and deleting file
+   adding backup private/sam.ldb.d/metadata.tdb.bak-offline to tar and deleting file
+   adding misc file private/tls/ca.pem
+   adding misc file private/tls/cert.pem
+   adding misc file private/tls/key.pem
+   adding backup private/smbd.tmp/bad_password.tdb.bak-offline to tar and deleting file
+   adding backup state/group_mapping.tdb.bak-offline to tar and deleting file
+   adding backup state/share_info.tdb.bak-offline to tar and deleting file
+   adding backup state/winbindd_cache.tdb.bak-offline to tar and deleting file
+   adding backup state/registry.tdb.bak-offline to tar and deleting file
+   adding backup state/account_policy.tdb.bak-offline to tar and deleting file
+   adding misc file etc/smb.conf
+   adding misc file etc/gdbcommands
+Backup succeeded.
+
+--- [samba_backup] Verify the fresh archive checksum ---
+$ set -euo pipefail
+  cd "/var/backups/samba"
+  latest=$(ls -1t samba-backup-*.tar.bz2 | head -n 1)
+  ls -lh "$latest"
+  sha256sum -c "${latest}.sha256"
+-rw------- 1 root root 1.8M Dec 22 17:48 samba-backup-2026-12-22T17-48-40.191720.tar.bz2
+samba-backup-2026-12-22T17-48-40.191720.tar.bz2: OK
+[OK] Archive created and checksum verified
+
+--- [samba_backup] Restore the latest Samba AD archive into an isolated directory ---
+$ set -euo pipefail
+  latest=$(ls -1t "/var/backups/samba"/samba-backup-*.tar.bz2 | head -n 1)
+  samba-tool domain backup restore  --backup-file="$latest"  --newservername=DC01-RESTORE  --targetdir="/var/backups/samba/restore-test"
+Adding new DC to site 'Default-First-Site-Name'
+Updating basic smb.conf settings...
+Creating account with SID: S-1-5-21-3042200689-3156538608-2442732828-1140
+Adding CN=DC01-RESTORE,OU=Domain Controllers,DC=vinoveritas,DC=local
+Adding CN=DC01-RESTORE,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=vinoveritas,DC=local
+Adding CN=NTDS Settings,CN=DC01-RESTORE,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=vinoveritas,DC=local
+Adding SPNs to CN=DC01-RESTORE,OU=Domain Controllers,DC=vinoveritas,DC=local
+Setting account password for DC01-RESTORE$
+Enabling account
+Seizing domaindns FSMO role...
+FSMO seize of 'domaindns' role successful
+Seizing forestdns FSMO role...
+FSMO seize of 'forestdns' role successful
+Seizing rid FSMO role...
+FSMO seize of 'rid' role successful
+Seizing pdc FSMO role...
+FSMO seize of 'pdc' role successful
+Seizing naming FSMO role...
+FSMO seize of 'naming' role successful
+Seizing infrastructure FSMO role...
+... (+46 lines truncated; see full output in annex)
+{"timestamp": "2026-12-22T17:48:43.855874+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "DC=vinoveritas,DC=local", "transactionId": "a1961cba-fd5d-4073-b179-4a649260e86e", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"replUpToDateVector": {"actions": [{"action": "replace", "values": [{"base64": true, "value": "AgAAAAAAAAABAAAAAAAAAIiA4otUXXRKvAfta8ccCINaEQAAAAAAAACAPtXesZ0B"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:43.870500+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=Configuration,DC=vinoveritas,DC=local", "transactionId": "df530dee-e003-4b9f-a6bb-c6a85f0ef9d2", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"replUpToDateVector": {"actions": [{"action": "replace", "values": [{"base64": true, "value": "AgAAAAAAAAABAAAAAAAAAIiA4otUXXRKvAfta8ccCINaEQAAAAAAAACAPtXesZ0B"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:43.888634+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=Schema,CN=Configuration,DC=vinoveritas,DC=local", "transactionId": "f09fb115-a1bc-41fd-845e-728ee24d4c13", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"replUpToDateVector": {"actions": [{"action": "replace", "values": [{"base64": true, "value": "AgAAAAAAAAABAAAAAAAAAIiA4otUXXRKvAfta8ccCINaEQAAAAAAAACAPtXesZ0B"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:43.910500+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "DC=DomainDnsZones,DC=vinoveritas,DC=local", "transactionId": "3ad804f8-057a-40ee-b9d0-5525c2ab9bbb", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"replUpToDateVector": {"actions": [{"action": "replace", "values": [{"base64": true, "value": "AgAAAAAAAAABAAAAAAAAAIiA4otUXXRKvAfta8ccCINaEQAAAAAAAACAPtXesZ0B"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:43.920868+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "DC=ForestDnsZones,DC=vinoveritas,DC=local", "transactionId": "ebf90690-51df-4913-aad6-7cc467a42451", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"replUpToDateVector": {"actions": [{"action": "replace", "values": [{"base64": true, "value": "AgAAAAAAAAABAAAAAAAAAIiA4otUXXRKvAfta8ccCINaEQAAAAAAAACAPtXesZ0B"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:43.938110+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Add", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=DC01-RESTORE,OU=Domain Controllers,DC=vinoveritas,DC=local", "transactionId": "5d96dc0e-3e77-4677-9692-7ec9d62ebfdd", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"displayname": {"actions": [{"action": "add", "values": [{"value": "DC01-RESTORE$"}]}]}, "dnshostname": {"actions": [{"action": "add", "values": [{"value": "dc01-restore.vinoveritas.local"}]}]}, "msDS-SupportedEncryptionTypes": {"actions": [{"action": "add", "values": [{"value": "28"}]}]}, "objectClass": {"actions": [{"action": "add", "values": [{"value": "computer"}]}]}, "objectSid": {"actions": [{"action": "add", "values": [{"base64": true, "value": "AQUAAAAAAAUVAAAAcUxUtfD0JLwcJZmRdAQAAA=="}]}]}, "samaccountname": {"actions": [{"action": "add", "values": [{"value": "DC01-RESTORE$"}]}]}, "userAccountControl": {"actions": [{"action": "add", "values": [{"value": "532482"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:44.023457+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Add", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=DC01-RESTORE,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=vinoveritas,DC=local", "transactionId": "471974e1-c5b4-4209-9fe9-1596bfe25146", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"dnsHostName": {"actions": [{"action": "add", "values": [{"value": "dc01-restore.vinoveritas.local"}]}]}, "objectclass": {"actions": [{"action": "add", "values": [{"value": "server"}]}]}, "serverReference": {"actions": [{"action": "add", "values": [{"value": "<GUID=5425b822-477e-4831-844d-e1734bf4278e>;<SID=S-1-5-21-3042200689-3156538608-2442732828-1140>;CN=DC01-RESTORE,OU=Domain Controllers,DC=vinoveritas,DC=local"}]}]}, "systemFlags": {"actions": [{"action": "add", "values": [{"value": "1375731712"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:44.041264+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Add", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=NTDS Settings,CN=DC01-RESTORE,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=vinoveritas,DC=local", "transactionId": "68112953-d124-4324-9196-14ca07ccfde5", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"dMDLocation": {"actions": [{"action": "add", "values": [{"value": "<GUID=1e86ce44-e0e2-471f-9597-5d05892f630a>;CN=Schema,CN=Configuration,DC=vinoveritas,DC=local"}]}]}, "HasMasterNCs": {"actions": [{"action": "add", "values": [{"value": "<GUID=7752aa08-d540-43d2-a8d8-e02c7d5834b6>;<SID=S-1-5-21-3042200689-3156538608-2442732828>;DC=vinoveritas,DC=local"}, {"value": "<GUID=9088feeb-24f9-413d-8564-bc3a32d4d305>;CN=Configuration,DC=vinoveritas,DC=local"}, {"value": "<GUID=1e86ce44-e0e2-471f-9597-5d05892f630a>;CN=Schema,CN=Configuration,DC=vinoveritas,DC=local"}]}]}, "invocationId": {"actions": [{"action": "add", "values": [{"base64": true, "value": "d0/svgppg068ICF4smg6YA=="}]}]}, "msDS-Behavior-Version": {"actions": [{"action": "add", "values": [{"value": "4"}]}]}, "msDS-HasDomainNCs": {"actions": [{"action": "add", "values": [{"value": "<GUID=7752aa08-d540-43d2-a8d8-e02c7d5834b6>;<SID=S-1-5-21-3042200689-3156538608-2442732828>;DC=vinoveritas,DC=local"}]}]}, "msDS-HasMasterNCs": {"actions": [{"action": "add", "values": [{"value": "<GUID=7752aa08-d540-43d2-a8d8-e02c7d5834b6>;<SID=S-1-5-21-3042200689-3156538608-2442732828>;DC=vinoveritas,DC=local"}, {"value": "<GUID=9088feeb-24f9-413d-8564-bc3a32d4d305>;CN=Configuration,DC=vinoveritas,DC=local"}, {"value": "<GUID=1e86ce44-e0e2-471f-9597-5d05892f630a>;CN=Schema,CN=Configuration,DC=vinoveritas,DC=local"}, {"value": "<GUID=99475538-d29a-4f05-ab82-e0f4d04aa9e0>;DC=DomainDnsZones,DC=vinoveritas,DC=local"}, {"value": "<GUID=aa826af2-a3a4-4259-9326-696e6139fb1d>;DC=ForestDnsZones,DC=vinoveritas,DC=local"}]}]}, "objectCategory": {"actions": [{"action": "add", "values": [{"value": "<GUID=0dd20c11-2683-4faf-ace3-ae6a79b245cd>;CN=NTDS-DSA,CN=Schema,CN=Configuration,DC=vinoveritas,DC=local"}]}]}, "objectclass": {"actions": [{"action": "add", "values": [{"value": "nTDSDSA"}]}]}, "options": {"actions": [{"action": "add", "values": [{"value": "1"}]}]}, "systemFlags": {"actions": [{"action": "add", "values": [{"value": "33554432"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:44.068610+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=be4e7209-d78d-4f17-abc3-5bbebfc8ebcf,CN=Partitions,CN=Configuration,DC=vinoveritas,DC=local", "transactionId": "7d365abe-88b6-43c5-abe7-2b2a90897c6c", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"msDS-NC-Replica-Locations": {"actions": [{"action": "add", "values": [{"value": "<GUID=c2ed3762-651e-4676-b3fc-37b92bb64e73>;CN=NTDS Settings,CN=DC01-RESTORE,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=vinoveritas,DC=local"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:44.077334+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=4b113cf0-9126-42c5-8cfd-edd32f3e0f67,CN=Partitions,CN=Configuration,DC=vinoveritas,DC=local", "transactionId": "cf3cd2bd-0568-415f-804f-497ed340dc02", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"msDS-NC-Replica-Locations": {"actions": [{"action": "add", "values": [{"value": "<GUID=c2ed3762-651e-4676-b3fc-37b92bb64e73>;CN=NTDS Settings,CN=DC01-RESTORE,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=vinoveritas,DC=local"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:44.089063+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=DC01-RESTORE,OU=Domain Controllers,DC=vinoveritas,DC=local", "transactionId": "b9e02b8c-984d-45f9-b4bc-9df0249b57be", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"servicePrincipalName": {"actions": [{"action": "replace", "values": [{"value": "HOST/DC01-RESTORE"}, {"value": "HOST/dc01-restore.vinoveritas.local"}, {"value": "GC/dc01-restore.vinoveritas.local/vinoveritas.local"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:44.145425+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=DC01-RESTORE,OU=Domain Controllers,DC=vinoveritas,DC=local", "transactionId": "2ab81ff2-dc77-4530-b046-ab3052d614c2", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"unicodePwd": {"actions": [{"action": "replace", "redacted": true}]}}}}
+{"timestamp": "2026-12-22T17:48:44.146273+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=DC01-RESTORE,OU=Domain Controllers,DC=vinoveritas,DC=local", "transactionId": "2ab81ff2-dc77-4530-b046-ab3052d614c2", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"userAccountControl": {"actions": [{"action": "delete", "values": [{"value": "532482"}]}, {"action": "add", "values": [{"value": "532480"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:44.154932+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=DC01-RESTORE,OU=Domain Controllers,DC=vinoveritas,DC=local", "transactionId": "09d6edf9-0dbe-4e32-86f8-d46d31004f8c", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"userAccountControl": {"actions": [{"action": "replace", "values": [{"value": "532480"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:44.159340+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "@ROOTDSE", "transactionId": "fb7f52d8-45ef-41e3-afc7-be2425f94815", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"dsServiceName": {"actions": [{"action": "replace", "values": [{"value": "<GUID=c2ed3762-651e-4676-b3fc-37b92bb64e73>"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:44.316014+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=Infrastructure,DC=DomainDnsZones,DC=vinoveritas,DC=local", "transactionId": "f22dba57-d8e0-487c-bf20-527c8899014a", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"fSMORoleOwner": {"actions": [{"action": "replace", "values": [{"value": "<GUID=c2ed3762-651e-4676-b3fc-37b92bb64e73>;CN=NTDS Settings,CN=DC01-RESTORE,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=vinoveritas,DC=local"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:44.327177+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=Infrastructure,DC=ForestDnsZones,DC=vinoveritas,DC=local", "transactionId": "da0dfa12-827e-49a9-a9da-359084731147", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"fSMORoleOwner": {"actions": [{"action": "replace", "values": [{"value": "<GUID=c2ed3762-651e-4676-b3fc-37b92bb64e73>;CN=NTDS Settings,CN=DC01-RESTORE,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=vinoveritas,DC=local"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:44.339777+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=RID Manager$,CN=System,DC=vinoveritas,DC=local", "transactionId": "72302751-8477-4529-80ce-cdd5b616931a", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"fSMORoleOwner": {"actions": [{"action": "replace", "values": [{"value": "<GUID=c2ed3762-651e-4676-b3fc-37b92bb64e73>;CN=NTDS Settings,CN=DC01-RESTORE,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=vinoveritas,DC=local"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:44.341087+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Add", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "CN=RID Set,CN=DC01-RESTORE,OU=Domain Controllers,DC=vinoveritas,DC=local", "transactionId": "72302751-8477-4529-80ce-cdd5b616931a", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"objectClass": {"actions": [{"action": "add", "values": [{"value": "rIDSet"}]}]}, "rIDAllocationPool": {"actions": [{"action": "add", "values": [{"value": "9015136355904"}]}]}, "rIDNextRID": {"actions": [{"action": "add", "values": [{"value": "0"}]}]}, "rIDPreviousAllocationPool": {"actions": [{"action": "add", "values": [{"value": "0"}]}]}, "rIDUsedPool": {"actions": [{"action": "add", "values": [{"value": "0"}]}]}}}}
+{"timestamp": "2026-12-22T17:48:44.353496+0000", "type": "dsdbChange", "dsdbChange": {"version": {"major": 1, "minor": 0}, "statusCode": 0, "status": "Success", "operation": "Modify", "remoteAddress": null, "performedAsSystem": false, "userSid": "S-1-5-18", "dn": "DC=vinoveritas,DC=local", "transactionId": "91e48a88-ed6b-4bb8-bf2a-bc2a41bd1be8", "sessionId": "f447f7b7-ac4b-4e98-997e-41aa6fb5b270", "attributes": {"fSMORoleOwner": {"actions": [{"action": "replace", "values": [{"value": "<GUID=c2ed3762-651e-4676-b3fc-37b92bb64e73>;CN=NTDS Settings,CN=DC01-RESTORE,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=vinoveritas,DC=local"}]}]}}}}
+... (+79 stderr lines truncated)
+
+--- [samba_backup] Inspect restored OUs, accounts, Domain Admins and SYSVOL in the restored sam.ldb ---
+$ set -euo pipefail
+  ldb="/var/backups/samba/restore-test/private/sam.ldb"
+  echo "=== OUs ==="
+  ldbsearch -H "$ldb" -b "DC=vinoveritas,DC=local" '(objectClass=organizationalUnit)' dn | grep '^dn:' | sort
+  echo "=== Work & admin accounts ==="
+  ldbsearch -H "$ldb" -b "OU=Utilisateurs,DC=vinoveritas,DC=local" '(objectClass=user)' sAMAccountName | awk '/^sAMAccountName:/ {print $2}' | sort
+  ldbsearch -H "$ldb" -b "OU=Administrateurs,DC=vinoveritas,DC=local" '(objectClass=user)' sAMAccountName | awk '/^sAMAccountName:/ {print $2}' | sort
+  echo "=== Domain Admins ==="
+  ldbsearch -H "$ldb" -b "DC=vinoveritas,DC=local" '(cn=Domain Admins)' member | grep '^member:' | sort
+  echo "=== SYSVOL ==="
+  ls -1 "/var/backups/samba/restore-test/state/sysvol/vinoveritas.local"
+=== OUs ===
+dn: OU=Administrateurs,DC=vinoveritas,DC=local
+dn: OU=Commercial,OU=Utilisateurs,DC=vinoveritas,DC=local
+dn: OU=Comptabilite,OU=Utilisateurs,DC=vinoveritas,DC=local
+dn: OU=Direction,OU=Utilisateurs,DC=vinoveritas,DC=local
+dn: OU=Domain Controllers,DC=vinoveritas,DC=local
+dn: OU=Groupes,DC=vinoveritas,DC=local
+dn: OU=Informatique,OU=Utilisateurs,DC=vinoveritas,DC=local
+dn: OU=Logistique,OU=Utilisateurs,DC=vinoveritas,DC=local
+dn: OU=Postes,DC=vinoveritas,DC=local
+dn: OU=RH,OU=Utilisateurs,DC=vinoveritas,DC=local
+dn: OU=Utilisateurs,DC=vinoveritas,DC=local
+=== Work & admin accounts ===
+antoine.durand
+camille.petit
+claire.martin
+emilie.faure
+helene.garnier
+hugo.lambert
+ines.robin
+julien.fabre
+lea.girard
+lucas.chevalier
+marc.blanc
+nicolas.roux
+paul.lefevre
+sophie.morel
+thomas.bernard
+adm-lea.girard
+adm-thomas.bernard
+=== Domain Admins ===
+member: CN=Administrator,CN=Users,DC=vinoveritas,DC=local
+member: CN=adm-lea.girard,OU=Administrateurs,DC=vinoveritas,DC=local
+member: CN=adm-thomas.bernard,OU=Administrateurs,DC=vinoveritas,DC=local
+=== SYSVOL ===
+Policies
+scripts
+[OK] Restored Samba AD database contains all OUs, accounts, Domain Admins and SYSVOL (measure 9)
+
+========================================================================
+SUMMARY
+  dc01             PASS  (4 checks, 2 assertions, 0 failed)
+========================================================================

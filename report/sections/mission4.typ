@@ -212,6 +212,26 @@ durcissement du poste (mission~6)]
 
 
 // ------------------------------------------------------------------
+== Sauvegarde et restauration de l'annuaire <m4-sauvegarde>
+// ------------------------------------------------------------------
+Sans DC01, plus personne n'ouvre de session (R8). Chaque nuit,
+`samba-tool domain backup offline` produit une archive de l'annuaire, des
+secrets du domaine et de SYSVOL, avec sa somme SHA-256. Elle est conservée
+7~jours, dans un dossier réservé à `root` (mesure~9).
+
+Le test T9 restaure une archive neuve dans un dossier isolé, sans toucher
+au domaine en service, et y retrouve les OU, les comptes, `Domain Admins` et
+SYSVOL.
+
+*Limites :*
+- les archives restent pour l'instant sur DC01, non chiffrées : elles ne
+  protègent pas de la perte de sa machine tant que BACKUP01 ne vient pas les
+  chercher (mesure~3) ;
+- le test valide le contenu de l'archive, pas la remise en service complète
+  d'un contrôleur sur une machine neuve.
+
+
+// ------------------------------------------------------------------
 == Étude MFA <m4-mfa>
 // ------------------------------------------------------------------
 #todo[étude MFA]

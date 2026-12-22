@@ -3,7 +3,7 @@
 Toutes les commandes du projet (infrastructure, accès SSH, tunnels web, recette, rapport Typst et documentation) sont regroupées dans `mise.toml` et s'exécutent depuis n'importe quel dossier du dépôt.
 
 ```bash
-# Afficher la liste interactive des 34 tâches avec leur description
+# Afficher la liste interactive des 35 tâches avec leur description
 mise tasks
 ```
 
@@ -73,6 +73,7 @@ mise run proof dc                      # Régénérer report/preuves/dc-verify.t
 | `mise run firewall:open-f21` | Active la règle temporaire F21 (SSH d'ADMIN vers POSTES) sur FW01 |
 | `mise run firewall:close` | Retire toutes les règles temporaires de FW01 |
 | `mise run firewall:rebuild-proof` | Détruit puis reconstruit FW01 depuis l'IaC, rattache Zabbix, vérifie et enregistre le RTO (`report/preuves/firewall-rebuild.txt`) |
+| `mise run dc:backup-proof` | Sauvegarde l'annuaire, le restaure à part sur DC01 et enregistre la preuve (`report/preuves/dc-backup-verify.txt`) |
 | `mise run supervision:client` | Ouvre F21, installe l'agent Zabbix sur `CLIENT01`, puis referme F21 même en cas d'échec |
 | `mise run siem:client` | Ouvre F21, installe l'agent Wazuh sur `CLIENT01`, puis referme F21 même en cas d'échec |
 | `mise run cockpit` | Tunnel vers Cockpit sur l'hôte : `https://localhost:9090` (`Ctrl-C` pour fermer) |

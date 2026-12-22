@@ -1,0 +1,99 @@
+# Read-only checks of LUKS2 encryption at rest and vTPM 2.0 on FS01 (Measure 13 / R11)
+
+- name: Check the vTPM 2.0 device
+  ansible.builtin.stat:
+    path: /dev/tpmrm0
+  register: data_encryption_tpm_check
+
+- name: vTPM 2.0 device is present
+  ansible.builtin.assert:
+    that:
+      - data_encryption_tpm_check.stat.exists
+      - data_encryption_tpm_check.stat.ischr
+    quiet: true
+
+- name: Read block device metadata of the data disk
+  ansible.builtin.command: blkid {{ data_encryption_device }}
+  register: data_encryption_blkid
+  changed_when: false
+
+- name: Data disk is encrypted with LUKS
+  ansible.builtin.assert:
+    that: "'TYPE=\"crypto_LUKS\"' in data_encryption_blkid.stdout"
+    fail_msg: "{{ data_encryption_blkid.stdout }}"
+    quiet: true
+
+- name: Read active LUKS2 mapper status
+  ansible.builtin.command: cryptsetup status {{ data_encryption_mapper }}
+  register: data_encryption_status
+  changed_when: false
+
+- name: Encrypted mapper is active with LUKS2 and AES-XTS-512
+  ansible.builtin.assert:
+    that:
+      - "'is active and is in use' in data_encryption_status.stdout"
+      - "'type:    LUKS2' in data_encryption_status.stdout"
+      - "'cipher:  aes-xts-plain64' in data_encryption_status.stdout"
+      - "'keysize: 512' in data_encryption_status.stdout"
+    fail_msg: "{{ data_encryption_status.stdout }}"
+    quiet: true
+
+- name: Read LUKS2 header (keyslots and vTPM token)
+  ansible.builtin.command: cryptsetup luksDump {{ data_encryption_device }}
+  register: data_encryption_header
+  changed_when: false
+  vars:
+    proof_filter: 'Version:|UUID:|Keyslots:|luks2|Cipher:|PBKDF:|Tokens:|systemd-tpm2|tpm2-pcr'
+
+- name: LUKS2 header holds both the Argon2id recovery keyslot and the systemd-tpm2 token (measure 13)
+  ansible.builtin.assert:
+    that:
+      - "'Version:       \t2' in data_encryption_header.stdout or 'Version:        2' in data_encryption_header.stdout"
+      - "'argon2id' in data_encryption_header.stdout"
+      - "'systemd-tpm2' in data_encryption_header.stdout"
+    fail_msg: "{{ data_encryption_header.stdout }}"
+    quiet: true
+
+- name: Test the recovery key without opening the volume
+  ansible.builtin.command:
+    argv: [cryptsetup, open, --test-passphrase, --key-file, "-", "{{ data_encryption_device }}"]
+    stdin: "{{ lookup('ansible.builtin.file', fs01_luks_password_file) }}"
+    stdin_add_newline: false
+  register: data_encryption_recovery
+  changed_when: false
+  failed_when: false
+  no_log: true
+
+- name: The recovery key kept out of Git opens the volume
+  ansible.builtin.assert:
+    that: data_encryption_recovery.rc == 0
+    quiet: true
+
+- name: Read the mount source of /srv/partages
+  ansible.builtin.command: findmnt -n -o TARGET,SOURCE,FSTYPE,OPTIONS {{ data_encryption_mount }}
+  register: data_encryption_findmnt
+  changed_when: false
+
+- name: /srv/partages is mounted from the encrypted LUKS2 mapper (measure 13)
+  ansible.builtin.assert:
+    that:
+      - "('/dev/mapper/' ~ data_encryption_mapper) in data_encryption_findmnt.stdout"
+      - "'ext4' in data_encryption_findmnt.stdout"
+    fail_msg: "{{ data_encryption_findmnt.stdout }}"
+    quiet: true
+
+- name: Read /etc/crypttab and smbd mount dependency
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - cat /etc/crypttab
+    - cat /etc/systemd/system/smbd.service.d/10-encrypted-shares.conf
+  register: data_encryption_boot_cfg
+  changed_when: false
+
+- name: Boot configuration unlocks the volume via vTPM 2.0 before starting Samba
+  ansible.builtin.assert:
+    that:
+      - "'tpm2-device=auto' in data_encryption_boot_cfg.results[0].stdout"
+      - "('RequiresMountsFor=' ~ data_encryption_mount) in data_encryption_boot_cfg.results[1].stdout"
+    fail_msg: "{{ data_encryption_boot_cfg.results | map(attribute='stdout') | join('\n') }}"
+    quiet: true

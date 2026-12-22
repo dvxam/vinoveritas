@@ -61,6 +61,18 @@ description = "Disable every temporary rule on FW01"
 dir = "infra/3-firewall/ansible"
 run = "ansible-playbook firewall.yml --tags rules"
 
+[tasks."dc:backup-proof"]
+description = "Back up Samba AD, restore it in isolation on DC01 and save the report proof"
+dir = "infra/5-dc/ansible"
+env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
+run = '''
+proof={{config_root}}/report/preuves/dc-backup-verify.txt
+ansible-playbook dc.yml --tags restore-test > "$proof" 2>&1
+status=$?
+cat "$proof"
+exit $status
+'''
+
 # CLIENT01 is reached through the temporary rule F21, closed again whatever happens
 [tasks."supervision:client"]
 description = "Open F21, install the Zabbix agent on CLIENT01, close F21"
