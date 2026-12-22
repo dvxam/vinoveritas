@@ -66,6 +66,7 @@
 - {mission: 6, id: T2, test: "`ufw status verbose` sur CLIENT01 (`verify.yml` du rôle `client`)", attendu: "Pare-feu actif, refus par défaut entrant, SSH ouvert à `10.50.10.0/24` (ADMIN) uniquement", statut: ok, preuve: client-verify.txt, mesures: [1]}
 - {mission: 6, id: T3, test: "`apt-config dump APT::Periodic` sur CLIENT01 (`verify.yml` du rôle `client`)", attendu: "Mises à jour de sécurité automatiques activées (`Unattended-Upgrade \"1\"`)", statut: ok, preuve: client-verify.txt, mesures: [6]}
 - {mission: 6, id: T4, test: "`realm list`, compte machine dans `OU=Postes`, NTP sur DC01 et filtrage SSSD (`verify.yml` du rôle `client`)", attendu: "Poste joint au domaine dans `OU=Postes`, heure de DC01, `Domain Admins` refusés", statut: ok, preuve: client-verify.txt, mesures: [7]}
+- {mission: 6, id: T5, test: "`camille.petit` : lister le dossier personnel d'un autre utilisateur de CLIENT01 (`verify.yml` du rôle `client`)", attendu: "Refusé (`Permission denied`), tous les dossiers de `/home` en `0700`", statut: a-faire, note: "contrôle prêt, à lancer sur le labo", mesures: [5]}
 
 # --- Mission 7 : supervision et détection ----------------------------------
 - {mission: 7, id: T1, test: "`verify.yml` du rôle `zabbix_server` et de `debian_base` sur SUPERVISION01", attendu: "Services Zabbix/PostgreSQL/Apache actifs, console HTTPS seule (F29), base locale, mot de passe par défaut d'`Admin` refusé, mises à jour automatiques", statut: ok, preuve: supervision-verify.txt, mesures: [6]}

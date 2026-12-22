@@ -91,6 +91,27 @@
     mode: "0600"
   notify: Restart sssd
 
+# Every domain account has "domain users" as primary group: Ubuntu's default mode (0750) would let
+# them all read each other's files. pam_mkhomedir and useradd both follow HOME_MODE.
+- name: Create the home directories closed to the other users (measure 5)
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: '^HOME_MODE\s'
+    line: "HOME_MODE\t0700"
+
+- name: Find the home directories open to other users
+  ansible.builtin.command: find /home -mindepth 1 -maxdepth 1 -type d -perm /077
+  register: client_open_homes
+  changed_when: false
+  check_mode: false
+
+- name: Close the existing home directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0700"
+  loop: "{{ client_open_homes.stdout_lines }}"
+
 - name: Read the PAM session modules
   ansible.builtin.command: grep -c pam_mkhomedir /etc/pam.d/common-session
   register: client_mkhomedir
