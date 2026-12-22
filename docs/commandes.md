@@ -135,6 +135,7 @@ mise tasks
 | `mise run lab:proof` | Régénère les preuves des étapes 1 à 6 et 8 (`host:proof`, `network:proof`, `firewall:proof`, `admin:proof`, `dc:proof`, `files:proof`, `supervision:proof`) ; celle de CLIENT01 demande F21 ouverte (`client:up`) |
 | `mise run ssh` | Session SSH sur `lab-vm-host` (avec un argument : exécute la commande à distance) |
 | `mise run cockpit` | Ouvre le tunnel SSH vers Cockpit (`https://localhost:9090`, `Ctrl-C` pour fermer) |
+| `mise run passwords` | Affiche en clair les comptes et leurs mots de passe : domaine, Zabbix, Cockpit (lecture locale, sans connexion au labo) |
 | `mise run start` | Démarre la VM hôte GCP (`lab-vm-host`) |
 | `mise run stop` | Arrête la VM hôte GCP (le disque reste facturé) |
 

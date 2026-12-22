@@ -437,6 +437,10 @@ run = [
   "ssh {{vars.ssh_args}} -N -L 9090:127.0.0.1:9090 lab-vm-host",
 ]
 
+[tasks.passwords]
+description = "List the accounts of the lab and their passwords (domain, Zabbix, Cockpit)"
+run = "infra/bin/lab-passwords"
+
 [tasks.start]
 description = "Start the host VM"
 run = "gcloud compute instances start lab-vm-host"
