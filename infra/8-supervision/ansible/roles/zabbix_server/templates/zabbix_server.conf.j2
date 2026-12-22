@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+PidFile=/run/zabbix/zabbix_server.pid
+SocketDir=/run/zabbix
+LogType=system
+ListenPort={{ zabbix_server_port }}
+
+DBHost=127.0.0.1
+DBName={{ zabbix_server_db }}
+DBUser={{ zabbix_server_db }}
+DBPassword={{ zabbix_server_db_password }}
+
+# Agents are active: no need to poll them
+StartPollers=2
+StatsAllowedIP=127.0.0.1

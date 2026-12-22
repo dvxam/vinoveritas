@@ -1,0 +1,35 @@
+# Read-only checks of the agent
+
+- name: Read the state of the agent
+  ansible.builtin.systemd_service:
+    name: zabbix-agent
+  register: zabbix_agent_state
+
+- name: The agent is running
+  ansible.builtin.assert:
+    that: zabbix_agent_state.status.ActiveState == 'active'
+    fail_msg: "zabbix-agent is {{ zabbix_agent_state.status.ActiveState }}"
+    quiet: true
+
+- name: Read the listening ports
+  ansible.builtin.command: ss -Hltnp
+  register: zabbix_agent_ports
+  changed_when: false
+
+- name: The agent listens on no port
+  ansible.builtin.assert:
+    that: "'zabbix_agentd' not in zabbix_agent_ports.stdout"
+    fail_msg: "{{ zabbix_agent_ports.stdout }}"
+    quiet: true
+
+- name: Read the permissions of the pre-shared key
+  ansible.builtin.stat:
+    path: /etc/zabbix/agent.psk
+  register: zabbix_agent_psk
+
+- name: Only root and the agent read the pre-shared key
+  ansible.builtin.assert:
+    that:
+      - zabbix_agent_psk.stat.mode == '0640'
+      - zabbix_agent_psk.stat.gr_name == 'zabbix'
+    quiet: true

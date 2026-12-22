@@ -1,0 +1,105 @@
+# Read-only checks of the Zabbix server
+
+- name: Read the state of the services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+  loop: [zabbix-server, postgresql, apache2, chrony]
+  register: zabbix_server_state
+
+- name: The services are running
+  ansible.builtin.assert:
+    that: item.status.ActiveState == 'active'
+    fail_msg: "{{ item.item }} is {{ item.status.ActiveState }}"
+    quiet: true
+  loop: "{{ zabbix_server_state.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the listening ports
+  ansible.builtin.command: ss -Hltn
+  register: zabbix_server_ports
+  changed_when: false
+
+- name: The console is on HTTPS only, and the database is local
+  ansible.builtin.assert:
+    that:
+      - zabbix_server_ports.stdout is search(':443\s')
+      - zabbix_server_ports.stdout is not search(':80\s')
+      - zabbix_server_ports.stdout is not search('(0\.0\.0\.0|\*|\[::\]):5432\s')
+    fail_msg: "{{ zabbix_server_ports.stdout }}"
+    quiet: true
+
+- name: Try the default password of Admin
+  ansible.builtin.include_tasks: api.yml
+  vars:
+    api_method: user.login
+    api_params: { username: Admin, password: zabbix }
+    api_may_fail: true
+    zabbix_server_token: ""
+
+- name: The default password of Admin is refused
+  ansible.builtin.assert:
+    that: "'error' in zabbix_server_reply.json"
+    quiet: true
+
+- name: Read the password of Admin
+  ansible.builtin.set_fact:
+    zabbix_server_admin_password: "{{ lookup('ansible.builtin.file', zabbix_admin_password_file) }}"
+  no_log: true
+
+- name: Log in
+  ansible.builtin.include_tasks: login.yml
+
+# CLIENT01 is a workstation: it may be switched off. The first contact of an agent takes up to
+# two minutes.
+- name: Wait for the agents to report
+  ansible.builtin.uri:
+    url: "{{ zabbix_server_api }}"
+    method: POST
+    body_format: json
+    headers: { Authorization: "Bearer {{ zabbix_server_token }}" }
+    body: { jsonrpc: "2.0", id: 1, method: host.get, params: { output: [host, status, tls_accept, active_available] } }
+    ca_path: "{{ zabbix_server_tls_cert }}"
+  register: zabbix_server_machines
+  until: >-
+    zabbix_server_machines.json.result | default([]) | rejectattr('host', 'eq', 'CLIENT01')
+    | rejectattr('active_available', 'eq', '1') | list | length == 0
+  retries: 18
+  delay: 10
+  changed_when: false
+  failed_when: false
+
+- name: Each machine is declared, encrypted, and its agent reports
+  ansible.builtin.assert:
+    that:
+      - machine.status | default('') == '0'
+      - machine.tls_accept | default('') == '2'
+      - machine.active_available | default('') == '1' or item.name == 'CLIENT01'
+    fail_msg: "{{ item.name }}: {{ machine | default('not declared', true) }}"
+    quiet: true
+  vars:
+    machine: "{{ zabbix_server_machines.json.result | selectattr('host', 'eq', item.name) | first | default({}) }}"
+  loop: "{{ zabbix_server_hosts }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Read the service checks
+  ansible.builtin.include_tasks: api.yml
+  vars:
+    api_method: item.get
+    api_params:
+      output: [key_, state, error, lastvalue]
+      selectHosts: [host]
+      search: { key_: [service.active, net.tcp.port] }
+      searchByAny: true
+      group: Vino Veritas
+      filter: { type: 7 }
+
+- name: No service check is in error
+  ansible.builtin.assert:
+    that: item.state == '0'
+    fail_msg: "{{ item.hosts[0].host }} {{ item.key_ }}: {{ item.error }}"
+    quiet: true
+  loop: "{{ zabbix_server_reply.json.result }}"
+  loop_control:
+    label: "{{ item.hosts[0].host }} {{ item.key_ }} = {{ item.lastvalue }}"

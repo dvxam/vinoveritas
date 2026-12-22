@@ -91,6 +91,7 @@ ovs_cards:
   - { link: seg-dc,     mac: "02:50:00:00:01:20", vlan: 20 } # DC01
   - { link: seg-fs,     mac: "02:50:00:00:01:21", vlan: 20 } # FS01
   - { link: seg-siem,   mac: "02:50:00:00:01:22", vlan: 20 } # SIEM01
+  - { link: seg-supervision, mac: "02:50:00:00:01:23", vlan: 20 } # SUPERVISION01
   - { link: seg-cli,    mac: "02:50:00:00:01:30", vlan: 30 } # CLIENT01
   - { link: seg-backup, mac: "02:50:00:00:01:40", vlan: 40 } # BACKUP01
 ```
@@ -102,6 +103,7 @@ ovs-vsctl add-port br0 seg-admin tag=10                # ADMIN01
 ovs-vsctl add-port br0 seg-dc tag=20                   # DC01
 ovs-vsctl add-port br0 seg-fs tag=20                   # FS01
 ovs-vsctl add-port br0 seg-siem tag=20                 # SIEM01
+ovs-vsctl add-port br0 seg-supervision tag=20          # SUPERVISION01
 ovs-vsctl add-port br0 seg-cli tag=30                  # CLIENT01
 ovs-vsctl add-port br0 seg-backup tag=40               # BACKUP01
 ovs-vsctl add-port br0 mgmt tag=10 -- set interface mgmt type=internal
@@ -480,7 +482,7 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
 // ------------------------------------------------------------------
 == Matrice détaillée des flux réseau (mission 2) <annexe-flux>
 // ------------------------------------------------------------------
-=== Flux autorisés (`F1`–`F27`) <tab-flux-ouverts>
+=== Flux autorisés (`F1`–`F29`) <tab-flux-ouverts>
 
 #tableau(
   (auto, 2cm, 2.3cm, 3.6cm, 1fr, 1.6cm),
@@ -515,6 +517,8 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [F25], [ADMIN],    [SIEM01],   [HTTPS (443), SSH (22), Wazuh (1514, 1515)], [Console Wazuh, admin SIEM01, agents ADMIN/OVS], [R5, R7, R12],
   [F26], [FW01],     [SIEM01],   [Syslog (514 UDP)], [Envoi journaux pare-feu], [R7],
   [F27], [FS01],     [DC01],     [RPC (135 + 49152–65535 TCP)], [Échanges de winbind avec le contrôleur de domaine ; interne au VLAN~20, ouvert à FS01 seul par le pare-feu local de DC01], [R2],
+  [F28], [ADMIN, POSTES, BACKUP01, FW01], [SUPERVISION01], [Zabbix (10051 TCP)], [Mesures des agents (initiées par les agents, chiffrées)], [—],
+  [F29], [ADMIN],    [SUPERVISION01], [HTTPS (443 TCP)], [Console de supervision], [—],
 )
 
 === Flux explicitement refusés (`X1`–`X8`) <tab-flux-refuses>

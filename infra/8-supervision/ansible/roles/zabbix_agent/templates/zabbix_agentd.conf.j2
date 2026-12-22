@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+PidFile=/run/zabbix/zabbix_agentd.pid
+LogType=system
+Hostname={{ inventory_hostname | upper }}
+
+# Active checks only: no listening port
+StartAgents=0
+ServerActive={{ ips.supervision01 }}:{{ zabbix_server_port }}
+
+TLSConnect=psk
+TLSPSKIdentity={{ zabbix_psk_identity }}
+TLSPSKFile=/etc/zabbix/agent.psk
+
+# 1 when the systemd service is running, else 0
+UserParameter=service.active[*],systemctl is-active --quiet "$1" && echo 1 || echo 0

@@ -19,6 +19,7 @@ infra/
   5-dc/          Étape 5 : DC01, Samba AD DC
   6-files/       Étape 6 : FS01, serveur de fichiers Samba
   7-client/      Étape 7 : CLIENT01, Ubuntu Desktop joint au domaine
+  8-supervision/ Étape 8 : SUPERVISION01, supervision Zabbix
   ansible/       Inventaire, variables (adressage, comptes, partages) et rôles partagés
   modules/       Modules OpenTofu communs (debian_vm)
   bin/lab-ssh    Accès SSH par IAP basé sur mise.toml
@@ -32,14 +33,14 @@ Prérequis sur Mac : [mise](https://mise.jdx.dev), le [SDK gcloud](https://cloud
 
 ```bash
 mise install          # Installe opentofu, uv, ansible-core, typst et pandoc
-mise run lab:up       # Déploie les étapes 1 à 7 dans l'ordre et génère les preuves
+mise run lab:up       # Déploie les étapes 1 à 8 dans l'ordre et génère les preuves
 mise run report:pdf   # Compile report/build/rapport.pdf
 mise run docs:serve   # Prévisualise la documentation en local
 ```
 
 ## Documentation détaillée
 
-Pour comprendre une étape en deux minutes, lire le `README.md` de son dossier : ce que fait OpenTofu, ce que fait Ansible, avec un schéma pour chacun ([1](infra/1-host/README.md), [2](infra/2-network/README.md), [3](infra/3-firewall/README.md), [4](infra/4-admin/README.md), [5](infra/5-dc/README.md), [6](infra/6-files/README.md), [7](infra/7-client/README.md), [module `debian_vm`](infra/modules/debian_vm/README.md), [Ansible partagé](infra/ansible/README.md)). Les pages ci-dessous donnent les détails.
+Pour comprendre une étape en deux minutes, lire le `README.md` de son dossier : ce que fait OpenTofu, ce que fait Ansible, avec un schéma pour chacun ([1](infra/1-host/README.md), [2](infra/2-network/README.md), [3](infra/3-firewall/README.md), [4](infra/4-admin/README.md), [5](infra/5-dc/README.md), [6](infra/6-files/README.md), [7](infra/7-client/README.md), [8](infra/8-supervision/README.md), [module `debian_vm`](infra/modules/debian_vm/README.md), [Ansible partagé](infra/ansible/README.md)). Les pages ci-dessous donnent les détails.
 
 | Page | Contenu |
 |---|---|
@@ -52,6 +53,7 @@ Pour comprendre une étape en deux minutes, lire le `README.md` de son dossier :
 | [Étape 5 — DC01](docs/labo/etape-5-dc.md) | Samba AD DC, DNS, NTP, OU, comptes et groupes, secrets (`dc:*`) |
 | [Étape 6 — FS01](docs/labo/etape-6-files.md) | Samba membre du domaine, partages, ACL, SMB 3 chiffré, audit (`files:*`) |
 | [Étape 7 — CLIENT01](docs/labo/etape-7-client.md) | Ubuntu Desktop, realmd/SSSD, administrateurs locaux, F21 (`client:*`) |
+| [Étape 8 — SUPERVISION01](docs/labo/etape-8-supervision.md) | Zabbix, agents actifs chiffrés, alertes de disponibilité (`supervision:*`) |
 | [Mots de passe et accès](docs/labo/mots-de-passe.md) | Où trouver les mots de passe, compte à utiliser sur chaque machine, réinitialisation |
 | [Plan de migration](docs/plan-migration-linux.md) | Remplacement de pfSense et de Windows : décisions, état et points ouverts |
 | [Commandes](docs/commandes.md) | Référence complète des tâches `mise` |

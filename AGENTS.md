@@ -21,6 +21,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 | `infra/5-dc/` | Étape 5 : DC01, Samba AD DC sur Debian 13 (domaine, DNS, NTP, OU, comptes, groupes) |
 | `infra/6-files/` | Étape 6 : FS01, Samba membre du domaine sur Debian 13 (partages, ACL, chiffrement, audit) |
 | `infra/7-client/` | Étape 7 : CLIENT01, Ubuntu Desktop joint au domaine (realmd, SSSD) |
+| `infra/8-supervision/` | Étape 8 : SUPERVISION01, Zabbix 7.0 LTS sur Debian 13, et agents des autres machines |
 | `infra/ansible/` | Ansible partagé par les étapes : `inventory.yml`, `group_vars/all.yml` (adressage, comptes `ad_users`, matrice `shares`, chemins des secrets), `roles/` (`debian_base`), `secrets/` (hors Git) |
 | `infra/modules/` | Modules OpenTofu communs aux étapes (`debian_vm` : VM cloud-init, Debian ou Ubuntu, cartes nommées, VLAN) |
 | `infra/bin/lab-ssh` | ssh par IAP avec les options de `mise.toml`, pour le provider libvirt et en `ProxyCommand` vers les VM |
@@ -33,7 +34,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 - **Migration progressive** : ne reprendre des anciens dépôts que l'étape demandée. Ne pas copier en bloc ; réécrire proprement ce qui est repris.
 - **Langues** : documentation (README, rapport) en français ; code, noms de ressources, variables, commentaires et messages de commit en anglais. Exception : le rapport Typst, commentaires compris, est en français.
 - **Ne rien inventer** sur l'environnement réel (plage IP de l'école, réglages GCP…) : poser la question, ou laisser le point visible comme « à compléter ».
-- **Rien de sensible versionné** : `*.tfvars`, état OpenTofu, secrets Ansible (`infra/ansible/secrets/` : mot de passe d'`Administrator`) restent hors Git (voir `.gitignore`). Exception voulue : les mots de passe initiaux des comptes du domaine se déduisent du login (`ad_initial_password_suffix`).
+- **Rien de sensible versionné** : `*.tfvars`, état OpenTofu, secrets Ansible (`infra/ansible/secrets/` : mot de passe d'`Administrator`, secrets de Zabbix) restent hors Git (voir `.gitignore`). Exception voulue : les mots de passe initiaux des comptes du domaine se déduisent du login (`ad_initial_password_suffix`).
 - **Code peu commenté** : un commentaire seulement quand le code ne dit pas le pourquoi.
 
 ## Git, versions et pull requests
@@ -68,7 +69,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 - Point de départ : un **audit défavorable** (comptes partagés, utilisateurs admins, NAS ouvert à tous, sauvegarde USB jamais testée).
 - Hors périmètre : VPN des commerciaux itinérants (phase 2).
 - Domaine AD `vinoveritas.local` ; adressage `10.50.0.0/16` ; VLAN 10 ADMIN, 20 SERVEURS, 30 POSTES, 40 SAUVEGARDE.
-- Machines : FW01 (pare-feu, Debian 13, nftables) ; DC01 (Samba AD DC) et FS01 (Samba, membre du domaine) sous **Debian 13** ; CLIENT01 sous **Ubuntu Desktop** ; ADMIN01, BACKUP01, SIEM01 (Wazuh) et la VM Open vSwitch sous **Debian 13**, hors domaine.
+- Machines : FW01 (pare-feu, Debian 13, nftables) ; DC01 (Samba AD DC) et FS01 (Samba, membre du domaine) sous **Debian 13** ; CLIENT01 sous **Ubuntu Desktop** ; ADMIN01, BACKUP01, SIEM01 (Wazuh), SUPERVISION01 (Zabbix) et la VM Open vSwitch sous **Debian 13**, hors domaine.
 - **Écart au sujet** : le sujet prévoit pfSense, Windows Server 2022 (DC01, FS01) et Windows 11 (CLIENT01) ; l'auteur les a remplacés par choix (FW01, Samba, Ubuntu). L'écart est documenté dans le rapport (contexte et mission 2) ; suivi dans `docs/plan-migration-linux.md`.
 
 ### Identifiants (stables, ne pas renuméroter sans tout mettre à jour)

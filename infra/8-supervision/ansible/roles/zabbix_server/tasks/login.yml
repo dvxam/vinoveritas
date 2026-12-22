@@ -1,0 +1,13 @@
+- name: Log in to the API
+  ansible.builtin.include_tasks: api.yml
+  vars:
+    api_method: user.login
+    api_params: { username: Admin, password: "{{ zabbix_server_admin_password }}" }
+    api_may_fail: true
+    api_secret: true
+    zabbix_server_token: ""
+
+- name: Keep the session
+  ansible.builtin.set_fact:
+    zabbix_server_token: "{{ zabbix_server_reply.json.result | default('') }}"
+  no_log: true

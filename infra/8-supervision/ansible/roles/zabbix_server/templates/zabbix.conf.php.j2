@@ -1,0 +1,12 @@
+<?php
+// {{ ansible_managed }}
+$DB['TYPE'] = 'POSTGRESQL';
+$DB['SERVER'] = '127.0.0.1';
+$DB['PORT'] = '5432';
+$DB['DATABASE'] = '{{ zabbix_server_db }}';
+$DB['USER'] = '{{ zabbix_server_db }}';
+$DB['PASSWORD'] = '{{ zabbix_server_db_password }}';
+$DB['SCHEMA'] = '';
+$DB['ENCRYPTION'] = false;
+$ZBX_SERVER_NAME = 'Vino Veritas';
+$IMAGE_FORMAT_DEFAULT = IMAGE_FORMAT_PNG;

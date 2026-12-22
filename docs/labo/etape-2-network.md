@@ -12,7 +12,7 @@ flowchart TB
         nat["réseau nat 192.168.206.0/24<br/>(le réseau de l'école : NAT vers Internet)"]
         ovs["VM OVS (Debian 13)<br/>pont br0, mgmt 10.50.10.2 (VLAN 10)"]
         trunk["seg-trunk<br/>(vers FW01, étape suivante)"]
-        segs["seg-admin · seg-dc · seg-fs · seg-siem<br/>seg-cli · seg-backup"]
+        segs["seg-admin · seg-dc · seg-fs · seg-siem<br/>seg-supervision · seg-cli · seg-backup"]
     end
 
     mac -- "IAP, puis SSH (ProxyCommand)" --> host
@@ -26,7 +26,7 @@ flowchart TB
 ### Ressources libvirt (`infra/2-network/tofu/`)
 
 - **Réseau `nat`** (`192.168.206.0/24`, hôte en `.1`, DHCP `.100`–`.199`, MTU `1460` alignée sur le réseau GCP) : représente le réseau de l'école du sujet. libvirt le traduit derrière l'adresse de l'hôte via `nftables`, qui sort par Cloud NAT.
-- **Segments isolés** (`seg-admin`, `seg-dc`, `seg-fs`, `seg-siem`, `seg-cli`, `seg-backup`, plus `seg-trunk` vers FW01) : ponts sans adresse sur l'hôte, sans DHCP ni routage — l'équivalent des *LAN Segments* VMware. Le pont hôte ne filtre pas les étiquettes VLAN, ce qui laisse `seg-trunk` transporter les trames 802.1Q.
+- **Segments isolés** (`seg-admin`, `seg-dc`, `seg-fs`, `seg-siem`, `seg-supervision`, `seg-cli`, `seg-backup`, plus `seg-trunk` vers FW01) : ponts sans adresse sur l'hôte, sans DHCP ni routage — l'équivalent des *LAN Segments* VMware. Le pont hôte ne filtre pas les étiquettes VLAN, ce qui laisse `seg-trunk` transporter les trames 802.1Q.
 - **Pool `lab`** (`/var/lib/libvirt/images/lab`) : héberge les disques des VM du labo.
 - **VM OVS** (module partagé `infra/modules/debian_vm`, 1 vCPU, 1 Gio de RAM, disque de 8 Gio) : compte `debian` avec la clé SSH du Mac, une carte par segment aux adresses MAC fixes et une carte temporaire sur `nat` en `192.168.206.2` pour l'administration initiale par Ansible et le téléchargement des paquets.
 
@@ -39,6 +39,7 @@ flowchart TB
 | `seg-dc` | `02:50:00:00:01:20` | Accès — VLAN 20 | `DC01` |
 | `seg-fs` | `02:50:00:00:01:21` | Accès — VLAN 20 | `FS01` |
 | `seg-siem` | `02:50:00:00:01:22` | Accès — VLAN 20 | `SIEM01` |
+| `seg-supervision` | `02:50:00:00:01:23` | Accès — VLAN 20 | `SUPERVISION01` |
 | `seg-cli` | `02:50:00:00:01:30` | Accès — VLAN 30 | `CLIENT01` |
 | `seg-backup` | `02:50:00:00:01:40` | Accès — VLAN 40 | `BACKUP01` |
 | `mgmt` (port interne `br0`) | — | Accès — VLAN 10 | Administration OVS (`10.50.10.2/24`, passerelle `10.50.10.1`, flux F14) |

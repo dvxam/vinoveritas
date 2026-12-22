@@ -1,0 +1,52 @@
+- name: Start PostgreSQL
+  ansible.builtin.systemd_service:
+    name: postgresql
+    state: started
+
+- name: Read the roles and databases
+  ansible.builtin.command: >-
+    runuser -u postgres -- psql -tAc
+    "SELECT 'role' FROM pg_roles WHERE rolname = '{{ zabbix_server_db }}'
+    UNION ALL SELECT 'db' FROM pg_database WHERE datname = '{{ zabbix_server_db }}'"
+  args:
+    chdir: /
+  register: zabbix_server_db_state
+  changed_when: false
+  check_mode: false
+
+- name: Create the database role
+  ansible.builtin.command:
+    argv: [runuser, -u, postgres, --, psql, -v, ON_ERROR_STOP=1]
+    chdir: /
+    stdin: "CREATE ROLE {{ zabbix_server_db }} LOGIN PASSWORD '{{ zabbix_server_db_password }}';"
+  when: "'role' not in zabbix_server_db_state.stdout_lines"
+  changed_when: true
+  no_log: true
+
+- name: Create the database
+  ansible.builtin.command:
+    argv: [runuser, -u, postgres, --, createdb, -O, "{{ zabbix_server_db }}", -E, UTF8, -T, template0, "{{ zabbix_server_db }}"]
+    chdir: /
+  when: "'db' not in zabbix_server_db_state.stdout_lines"
+  changed_when: true
+
+- name: Look for the Zabbix schema
+  ansible.builtin.command:
+    argv: [runuser, -u, postgres, --, psql, -d, "{{ zabbix_server_db }}", -tAc, "SELECT to_regclass('public.dbversion')"]
+    chdir: /
+  register: zabbix_server_schema
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Import the Zabbix schema, templates included
+  ansible.builtin.shell:
+    cmd: >-
+      set -o pipefail;
+      (echo 'SET ROLE {{ zabbix_server_db }};'; zcat /usr/share/zabbix-sql-scripts/postgresql/server.sql.gz)
+      | runuser -u postgres -- psql -q -v ON_ERROR_STOP=1 -d {{ zabbix_server_db }}
+    executable: /bin/bash
+    chdir: /
+  when:
+    - not ansible_check_mode
+    - zabbix_server_schema.stdout | trim | length == 0
+  changed_when: true

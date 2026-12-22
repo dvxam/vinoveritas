@@ -1,0 +1,71 @@
+- name: Create the certificate of the console (self-signed)
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - req
+      - -x509
+      - -newkey
+      - rsa:2048
+      - -nodes
+      - -days
+      - "825"
+      - -subj
+      - /CN={{ zabbix_server_fqdn }}
+      - -addext
+      - subjectAltName=DNS:{{ zabbix_server_fqdn }},DNS:localhost,IP:{{ ips.supervision01 }}
+      - -keyout
+      - "{{ zabbix_server_tls_key }}"
+      - -out
+      - "{{ zabbix_server_tls_cert }}"
+    creates: "{{ zabbix_server_tls_cert }}"
+  notify: Restart apache
+
+- name: Only root reads the key of the certificate
+  ansible.builtin.file:
+    path: "{{ zabbix_server_tls_key }}"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Listen on HTTPS only
+  ansible.builtin.copy:
+    dest: /etc/apache2/ports.conf
+    mode: "0644"
+    content: |
+      Listen 443
+  notify: Restart apache
+
+- name: Site of the console
+  ansible.builtin.template:
+    src: zabbix-web.conf.j2
+    dest: /etc/apache2/sites-available/zabbix-web.conf
+    mode: "0644"
+  notify: Restart apache
+
+- name: Enable the TLS module
+  ansible.builtin.command: a2enmod ssl
+  args:
+    creates: /etc/apache2/mods-enabled/ssl.load
+  notify: Restart apache
+
+- name: Enable the site of the console
+  ansible.builtin.command: a2ensite zabbix-web
+  args:
+    creates: /etc/apache2/sites-enabled/zabbix-web.conf
+  notify: Restart apache
+
+- name: Disable the default site
+  ansible.builtin.command: a2dissite 000-default
+  args:
+    removes: /etc/apache2/sites-enabled/000-default.conf
+  notify: Restart apache
+
+# Replaces the setup wizard
+- name: Configure the console
+  ansible.builtin.template:
+    src: zabbix.conf.php.j2
+    dest: /etc/zabbix/web/zabbix.conf.php
+    owner: root
+    group: www-data
+    mode: "0640"
+  no_log: true

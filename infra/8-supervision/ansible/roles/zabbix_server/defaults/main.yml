@@ -1,0 +1,8 @@
+zabbix_server_db: zabbix
+zabbix_server_fqdn: "supervision01.{{ lab_domain }}"
+zabbix_server_tls_cert: /etc/ssl/certs/zabbix-web.pem
+zabbix_server_tls_key: /etc/ssl/private/zabbix-web.key
+zabbix_server_api: https://localhost/zabbix/api_jsonrpc.php
+
+# An agent silent for this long raises an alert
+zabbix_server_silence: 2m

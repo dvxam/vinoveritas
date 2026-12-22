@@ -1,0 +1,104 @@
+- name: Log in with the generated password
+  ansible.builtin.include_tasks: login.yml
+
+# Kept apart from the token: a condition on a block is evaluated again before each of its tasks
+- name: Remember whether this is the first run
+  ansible.builtin.set_fact:
+    zabbix_server_first_run: "{{ zabbix_server_token | length == 0 }}"
+
+# First run: the account Admin still has the password published in the documentation
+- name: Replace the default password of Admin
+  when: zabbix_server_first_run
+  block:
+    - name: Log in with the default password
+      ansible.builtin.include_tasks: api.yml
+      vars:
+        api_method: user.login
+        api_params: { username: Admin, password: zabbix, userData: true }
+        api_secret: true
+
+    - name: Keep the first session
+      ansible.builtin.set_fact:
+        zabbix_server_token: "{{ zabbix_server_reply.json.result.sessionid }}"
+        zabbix_server_admin_id: "{{ zabbix_server_reply.json.result.userid }}"
+      no_log: true
+
+    - name: Change the password of Admin
+      ansible.builtin.include_tasks: api.yml
+      vars:
+        api_method: user.update
+        api_params:
+          userid: "{{ zabbix_server_admin_id }}"
+          current_passwd: zabbix
+          passwd: "{{ zabbix_server_admin_password }}"
+        api_changed: true
+        api_secret: true
+
+    - name: Log in again (the change closes the sessions)
+      ansible.builtin.include_tasks: login.yml
+
+- name: Write the monitoring configuration
+  ansible.builtin.template:
+    src: monitoring.json.j2
+    dest: /etc/zabbix/monitoring.json
+    mode: "0644"
+  register: zabbix_server_monitoring
+
+- name: Read the declared machines
+  ansible.builtin.include_tasks: api.yml
+  vars:
+    api_method: host.get
+    api_params: { output: [host, tls_accept] }
+
+- name: Keep the declared machines
+  ansible.builtin.set_fact:
+    zabbix_server_declared: "{{ zabbix_server_reply.json.result }}"
+
+# Example machine of a new installation: watched through a passive agent that does not exist here
+- name: Remove the example machine
+  ansible.builtin.include_tasks: api.yml
+  vars:
+    api_method: host.delete
+    api_params: "{{ zabbix_server_declared | selectattr('host', 'eq', 'Zabbix server') | map(attribute='hostid') | list }}"
+    api_changed: true
+  when: "'Zabbix server' in zabbix_server_declared | map(attribute='host')"
+
+- name: Import the machines, their items and their triggers
+  ansible.builtin.include_tasks: api.yml
+  vars:
+    api_method: configuration.import
+    api_params:
+      format: json
+      source: "{{ lookup('ansible.builtin.template', 'monitoring.json.j2') | string }}"
+      rules:
+        host_groups: { createMissing: true, updateExisting: true }
+        hosts: { createMissing: true, updateExisting: true }
+        templateLinkage: { createMissing: true, deleteMissing: true }
+        items: { createMissing: true, updateExisting: true, deleteMissing: true }
+        triggers: { createMissing: true, updateExisting: true, deleteMissing: true }
+    api_changed: true
+  when: >-
+    zabbix_server_monitoring is changed
+    or zabbix_server_hosts | map(attribute='name') | difference(zabbix_server_declared | map(attribute='host')) | length > 0
+
+- name: Read the encryption of the machines
+  ansible.builtin.include_tasks: api.yml
+  vars:
+    api_method: host.get
+    api_params: { output: [host, tls_accept] }
+
+# The import format has no field for the pre-shared key. 2 = PSK only.
+- name: Accept only agents that know the pre-shared key
+  ansible.builtin.include_tasks: api.yml
+  vars:
+    api_method: host.massupdate
+    api_params:
+      hosts: "{{ zabbix_server_plain | map('dict2items') | map('selectattr', 'key', 'eq', 'hostid') | map('items2dict') | list }}"
+      tls_connect: 2
+      tls_accept: 2
+      tls_psk_identity: "{{ zabbix_psk_identity }}"
+      tls_psk: "{{ zabbix_psk }}"
+    api_changed: true
+    api_secret: true
+    zabbix_server_plain: "{{ zabbix_server_reply.json.result | rejectattr('tls_accept', 'eq', '2') }}"
+  when: zabbix_server_reply.json.result | rejectattr('tls_accept', 'eq', '2') | list | length > 0

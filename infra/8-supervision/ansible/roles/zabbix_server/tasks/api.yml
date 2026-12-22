@@ -1,0 +1,18 @@
+# One call to the Zabbix API. Input: api_method, api_params, and zabbix_server_token once
+# logged in. Output: zabbix_server_reply.json.result.
+- name: Call {{ api_method }}
+  ansible.builtin.uri:
+    url: "{{ zabbix_server_api }}"
+    method: POST
+    body_format: json
+    headers: "{{ {'Authorization': 'Bearer ' ~ zabbix_server_token} if zabbix_server_token | default('') else {} }}"
+    body: { jsonrpc: "2.0", id: 1, method: "{{ api_method }}", params: "{{ api_params }}" }
+    ca_path: "{{ zabbix_server_tls_cert }}"
+    return_content: true
+  register: zabbix_server_reply
+  changed_when: api_changed | default(false)
+  failed_when: >-
+    zabbix_server_reply.status != 200
+    or ('error' in zabbix_server_reply.json and not api_may_fail | default(false))
+  check_mode: false
+  no_log: "{{ api_secret | default(false) }}"

@@ -25,6 +25,7 @@ ips:
   dc01: 10.50.20.10
   fs01: 10.50.20.20
   siem01: 10.50.20.30
+  supervision01: 10.50.20.40
   backup01: 10.50.40.10
 
 # CLIENT01 only: a DHCP reservation, so that Ansible knows where to find it before it is in
@@ -49,6 +50,15 @@ ad_admin_password_file: "{{ inventory_dir }}/secrets/ad-administrator-password"
 # Initial password of an account = its login with capitals, then this suffix: sophie.morel gets
 # Sophie.Morel-2026. Easy to guess, for the lab only: it must be changed at the first logon.
 ad_initial_password_suffix: "-2026"
+
+# --- Monitoring (Zabbix): server and agents of step 8 ------------------------------
+zabbix_server_port: 10051
+zabbix_admin_password_file: "{{ inventory_dir }}/secrets/zabbix-admin-password"
+zabbix_db_password_file: "{{ inventory_dir }}/secrets/zabbix-db-password"
+# Pre-shared key of the agents: Zabbix wants hexadecimal, hence the hash of the random secret
+zabbix_psk_file: "{{ inventory_dir }}/secrets/zabbix-psk-seed"
+zabbix_psk_identity: vinoveritas-agents
+zabbix_psk: "{{ lookup('ansible.builtin.file', zabbix_psk_file) | hash('sha256') }}"
 
 # --- Domain: services, accounts, shares (Mission 4, Mission 5) ----------------------
 # One OU and one global group GG_<service> per service

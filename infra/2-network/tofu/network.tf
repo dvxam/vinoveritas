@@ -54,12 +54,13 @@ locals {
 
   # Segment => MAC of its card on OVS. Same table in ../ansible/group_vars/all.yml, with the VLANs.
   ovs_ports = {
-    "seg-trunk"  = "02:50:00:00:01:01"
-    "seg-admin"  = "02:50:00:00:01:10"
-    "seg-dc"     = "02:50:00:00:01:20"
-    "seg-fs"     = "02:50:00:00:01:21"
-    "seg-siem"   = "02:50:00:00:01:22"
-    "seg-cli"    = "02:50:00:00:01:30"
-    "seg-backup" = "02:50:00:00:01:40"
+    "seg-trunk"       = "02:50:00:00:01:01"
+    "seg-admin"       = "02:50:00:00:01:10"
+    "seg-dc"          = "02:50:00:00:01:20"
+    "seg-fs"          = "02:50:00:00:01:21"
+    "seg-siem"        = "02:50:00:00:01:22"
+    "seg-supervision" = "02:50:00:00:01:23"
+    "seg-cli"         = "02:50:00:00:01:30"
+    "seg-backup"      = "02:50:00:00:01:40"
   }
 }
