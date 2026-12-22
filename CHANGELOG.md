@@ -1,3 +1,9 @@
+## [1.19.0](https://github.com/dvxam/vinoveritas/compare/v1.18.1...v1.19.0) (2026-12-22)
+
+### Features
+
+* **nextcloud:** add external access to the sales shares through a DMZ ([#44](https://github.com/dvxam/vinoveritas/issues/44)) ([27d0018](https://github.com/dvxam/vinoveritas/commit/27d0018b80d81a8554c4659b63d98565c88552f0))
+
 ## [1.18.1](https://github.com/dvxam/vinoveritas/compare/v1.18.0...v1.18.1) (2026-12-22)
 
 ### Bug Fixes
