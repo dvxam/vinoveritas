@@ -143,12 +143,13 @@ resource "libvirt_domain" "vm" {
   devices = {
     # Disks by path, not as pool volumes: libvirt leaves pool volumes out of the AppArmor
     # profile it writes for the VM, and QEMU then gets "Permission denied"
+    # discard: fstrim in the VM gives the freed blocks back to the host
     disks = concat(
       [
         {
           source = { file = { file = libvirt_volume.system.path } }
           target = { bus = "virtio", dev = "vda" }
-          driver = { name = "qemu", type = "qcow2" }
+          driver = { name = "qemu", type = "qcow2", discard = "unmap" }
         },
         {
           device = "cdrom"
@@ -159,7 +160,7 @@ resource "libvirt_domain" "vm" {
       var.data_disk == null ? [] : [{
         source = { file = { file = libvirt_volume.data[0].path } }
         target = { bus = "virtio", dev = "vdb" }
-        driver = { name = "qemu", type = "qcow2" }
+        driver = { name = "qemu", type = "qcow2", discard = "unmap" }
       }],
     )
 
