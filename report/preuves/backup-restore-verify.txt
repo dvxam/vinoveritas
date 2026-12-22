@@ -1,0 +1,85 @@
+========================================================================
+PROOF : Lose a file on FS01, then restore it from BACKUP01
+Source: backup.yml (--tags restore-test)
+Target: backup01
+Date  : 2026-12-22 19:59:23 UTC
+========================================================================
+
+--- [restic_backup] Create the witness file in the share Commun of FS01 ---
+$ set -euo pipefail
+  { date -u; head -c 32 /dev/urandom | base64; } > /srv/partages/Commun/test-restauration-restic.txt
+  sha256sum < /srv/partages/Commun/test-restauration-restic.txt
+c83ba72b4fce50b4f76392d0514229ff92ee11847aad31842b907f5c5f243a93  -
+
+--- [restic_backup] Back up FS01 and DC01 ---
+$ systemctl start restic-backup.service
+(no output)
+
+--- [restic_backup] Lose the witness file on FS01 ---
+$ rm -v /srv/partages/Commun/test-restauration-restic.txt
+removed '/srv/partages/Commun/test-restauration-restic.txt'
+
+--- [restic_backup] Restore the latest snapshot of each source, apart, and check every file read back ---
+$ /usr/local/sbin/restic-repo restore latest --host fs01 --target /srv/restic/restore-test/fs01 --verify
+restoring snapshot a183c81d of [/mnt/sources/fs01] at 2026-12-22 19:59:25.112385308 +0000 UTC by root@fs01 to /srv/restic/restore-test/fs01
+Summary: Restored 13 files/dirs (105 B) in 0:00
+verifying files in /srv/restic/restore-test/fs01
+finished verifying 3 files in /srv/restic/restore-test/fs01 (took 0s)
+
+$ /usr/local/sbin/restic-repo restore latest --host dc01 --target /srv/restic/restore-test/dc01 --verify
+restoring snapshot 02522b30 of [/mnt/sources/dc01] at 2026-12-22 19:59:25.985656625 +0000 UTC by root@dc01 to /srv/restic/restore-test/dc01
+Summary: Restored 9 files/dirs (5.115 MiB) in 0:00
+verifying files in /srv/restic/restore-test/dc01
+finished verifying 6 files in /srv/restic/restore-test/dc01 (took 16ms)
+
+--- [restic_backup] Look at the restored shares and at the witness file ---
+$ set -euo pipefail
+  ls -1 /srv/restic/restore-test/fs01/mnt/sources/fs01
+  sha256sum < /srv/restic/restore-test/fs01/mnt/sources/fs01/Commun/test-restauration-restic.txt
+Commercial
+Commun
+Comptabilite
+Direction
+Informatique
+Logistique
+RH
+c83ba72b4fce50b4f76392d0514229ff92ee11847aad31842b907f5c5f243a93  -
+[OK] Every share is restored and the witness file is identical (measures 3 and 11)
+
+--- [restic_backup] Check the restored archive of the directory against its checksum ---
+$ set -euo pipefail
+  cd /srv/restic/restore-test/dc01/mnt/sources/dc01
+  latest=$(ls -1t samba-backup-*.tar.bz2 | head -n 1)
+  sha256sum -c "${latest}.sha256"
+samba-backup-2026-12-22T17-48-40.191720.tar.bz2: OK
+[OK] The archive of the directory survives the loss of DC01 (measure 9)
+
+--- [restic_backup] Put the file back in its share ---
+$ set -euo pipefail
+  base64 -d > /srv/partages/Commun/test-restauration-restic.txt
+  sha256sum < /srv/partages/Commun/test-restauration-restic.txt
+  getfacl --omit-header --absolute-names /srv/partages/Commun/test-restauration-restic.txt
+c83ba72b4fce50b4f76392d0514229ff92ee11847aad31842b907f5c5f243a93  -
+user::rw-
+group::---
+group:domain\040admins:rwx	#effective:rw-
+group:dl_commun_rw:rwx	#effective:rw-
+mask::rw-
+other::---
+[OK] The file is back on FS01, with the access rights of its share (measure 3)
+
+--- [restic_backup] Try to write to FS01 with the backup account ---
+$ dir=$(mktemp -d)
+  mount -t cifs '//10.50.20.20/Sauvegarde$' "$dir"  -o rw,vers=3.1.1,seal,sec=ntlmssp,credentials=/etc/restic/smb-credentials || exit 3
+  touch "$dir/Commun/essai-ecriture"
+  status=$?
+  umount "$dir"
+  rmdir "$dir"
+  exit "$status"   # rc=1
+touch: cannot touch '/tmp/tmp.v6LaaHGnzU/Commun/essai-ecriture': Permission denied
+[OK] The backup account cannot change the shares (measure 3)
+
+========================================================================
+SUMMARY
+  backup01         PASS  (8 checks, 4 assertions, 0 failed)
+========================================================================

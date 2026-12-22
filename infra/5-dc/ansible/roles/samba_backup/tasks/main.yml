@@ -83,8 +83,7 @@
 # 0x10000 = DONT_EXPIRE_PASSWORD: nobody is there to change it every 42 days
 - name: Keep the password of the backup account from expiring
   ansible.builtin.command: samba-tool user setexpiry {{ backup_smb_user }} --noexpiry
-  when: >-
-    (samba_backup_uac.stdout | regex_search('userAccountControl: (\d+)', '\1') | first | int) // 65536 % 2 == 0
+  when: samba_backup_uac.stdout | regex_search('(?<=userAccountControl. )[0-9]+') | int // 65536 % 2 == 0
   changed_when: true
 
 # The archives hold every secret of the domain: one account, from one address, encrypted

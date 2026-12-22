@@ -226,8 +226,7 @@ SYSVOL.
 
 *Limites :*
 - les archives restent sur DC01, non chiffrées, jusqu'à leur copie par
-  BACKUP01 (mesure~3, #section(<m5-dispo>)) : cette étape est écrite, mais
-  reste à déployer sur le labo ;
+  BACKUP01 (mesure~3, #section(<m5-dispo>)), chaque nuit ;
 - le test valide le contenu de l'archive, pas la remise en service complète
   d'un contrôleur sur une machine neuve.
 
