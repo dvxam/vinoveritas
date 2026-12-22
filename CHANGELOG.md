@@ -1,3 +1,9 @@
+## [1.9.0](https://github.com/dvxam/vinoveritas/compare/v1.8.0...v1.9.0) (2026-12-22)
+
+### Features
+
+* **supervision:** add SUPERVISION01 with Zabbix and its agents ([#20](https://github.com/dvxam/vinoveritas/issues/20)) ([ad5290e](https://github.com/dvxam/vinoveritas/commit/ad5290ec410f64e5943b4a3a1d18585b4fad2217))
+
 ## [1.8.0](https://github.com/dvxam/vinoveritas/compare/v1.7.1...v1.8.0) (2026-12-22)
 
 ### Features
