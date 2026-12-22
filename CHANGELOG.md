@@ -1,3 +1,9 @@
+## [1.16.0](https://github.com/dvxam/vinoveritas/compare/v1.15.0...v1.16.0) (2026-12-22)
+
+### Features
+
+* **infra:** back up the Samba AD directory and encrypt the file shares at rest ([#35](https://github.com/dvxam/vinoveritas/issues/35)) ([40afdc6](https://github.com/dvxam/vinoveritas/commit/40afdc692dc94415b549aa657881cd705093e2de))
+
 ## [1.15.0](https://github.com/dvxam/vinoveritas/compare/v1.14.0...v1.15.0) (2026-12-22)
 
 ### Features
