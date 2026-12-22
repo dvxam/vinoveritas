@@ -1,3 +1,9 @@
+## [1.21.0](https://github.com/dvxam/vinoveritas/compare/v1.20.0...v1.21.0) (2026-12-22)
+
+### Features
+
+* **nextcloud:** make the external access read-only, monitored and covered by the report ([#46](https://github.com/dvxam/vinoveritas/issues/46)) ([cce69ac](https://github.com/dvxam/vinoveritas/commit/cce69acf9640f1d06d16e9f1f507a6e15eb04e7f))
+
 ## [1.20.0](https://github.com/dvxam/vinoveritas/compare/v1.19.0...v1.20.0) (2026-12-22)
 
 ### Features
