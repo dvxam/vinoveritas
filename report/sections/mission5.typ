@@ -284,6 +284,9 @@ s'ouvre par un tunnel SSH depuis ADMIN01 (F22). Le système lui interdit
 d'écrire dans le dépôt : même un compte volé sur cette console ne peut pas
 supprimer de sauvegarde. Elle donne en revanche accès à leur contenu.
 
+#capture("m5-backrest-fs01.png", [Console Backrest de BACKUP01 : sauvegarde de
+  FS01 et règle de conservation])
+
 Le test T10 supprime un fichier de FS01, le restaure et le remet en place
 avec les droits de son partage. Il restaure aussi à part la dernière
 sauvegarde complète.

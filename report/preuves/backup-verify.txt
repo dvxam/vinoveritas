@@ -2,7 +2,7 @@
 PROOF : Check BACKUP01
 Source: backup.yml (--tags verify)
 Target: backup01
-Date  : 2026-12-22 19:58:46 UTC
+Date  : 2026-12-22 20:04:43 UTC
 ========================================================================
 
 --- [debian_base] Read the APT sources ---
@@ -63,9 +63,9 @@ Connection to 10.50.20.10 445 port [tcp/microsoft-ds] succeeded!
 
 --- [restic_backup] M3 T18 — Run apt-get update over HTTPS from BACKUP01 (F17, F19) ---
 $ apt-get update
-Hit:1 https://deb.debian.org/debian trixie InRelease
-Hit:2 https://deb.debian.org/debian trixie-updates InRelease
-Hit:3 https://security.debian.org/debian-security trixie-security InRelease
+Hit:1 https://security.debian.org/debian-security trixie-security InRelease
+Hit:2 https://deb.debian.org/debian trixie InRelease
+Hit:3 https://deb.debian.org/debian trixie-updates InRelease
 Reading package lists...
 [OK] M3 T18 — BACKUP01 updates its package lists (F17, measure 6)
 
@@ -89,7 +89,7 @@ $ stat -c '%a %U %n' /srv/restic /etc/restic /etc/restic/password /etc/restic/sm
 --- [restic_backup] Read the result of the last backup ---
 $ systemctl show restic-backup.service -p Result -p ExecMainStatus -p ExecMainExitTimestamp
 Result=success
-ExecMainExitTimestamp=Tue 2026-12-22 19:58:32 UTC
+ExecMainExitTimestamp=Tue 2026-12-22 19:59:28 UTC
 ExecMainStatus=0
 [OK] The last backup succeeded
 
@@ -99,8 +99,10 @@ ID        Time                 Host        Tags        Paths              Size
 -----------------------------------------------------------------------------------
 bac75b18  2026-12-22 19:58:29  fs01                    /mnt/sources/fs01  31 B
 6e86d452  2026-12-22 19:58:30  dc01                    /mnt/sources/dc01  5.115 MiB
+a183c81d  2026-12-22 19:59:25  fs01                    /mnt/sources/fs01  105 B
+02522b30  2026-12-22 19:59:25  dc01                    /mnt/sources/dc01  5.115 MiB
 -----------------------------------------------------------------------------------
-2 snapshots
+4 snapshots
 
 --- [restic_backup] List the recent snapshots ---
 $ set -euo pipefail
@@ -118,12 +120,12 @@ fs01
 
 --- [restic_backup] Check the integrity of the repository ---
 $ /usr/local/sbin/restic-repo check
-using temporary cache in /var/cache/restic/restic-check-cache-2849201048
+using temporary cache in /var/cache/restic/restic-check-cache-2632479351
 create exclusive lock for repository
 load indexes
 check all packs
 check snapshots, trees and blobs
-[0:00] 100.00%  2 / 2 snapshots
+[0:00] 100.00%  4 / 4 snapshots
 no errors were found
 [OK] The repository has no error
 
@@ -133,8 +135,25 @@ Fatal: wrong password or no key found
 [OK] The repository is encrypted, unreadable without its key (measure 13)
 [OK] The key kept out of Git opens the repository
 
+--- [backrest] Read the listening address of Backrest ---
+$ ss -Hltn sport = :9898
+LISTEN 0      4096   127.0.0.1:9898 0.0.0.0:*
+[OK] The interface only listens on the machine itself
+
+--- [backrest] Read the configuration without logging in ---
+[http] GET http://127.0.0.1:9898/v1.Backrest/GetConfig -> HTTP 401
+
+--- [backrest] Log in with a wrong password ---
+[http] GET http://127.0.0.1:9898/v1.Authentication/Login -> HTTP 401
+[OK] The interface shows the backups of each source (fs01, dc01)
+
+--- [backrest] Try to write to the repository as Backrest ---
+$ nsenter --mount --target "$(systemctl show -p MainPID --value backrest)" touch /srv/restic/repo/snapshots/essai   # rc=1
+touch: cannot touch '/srv/restic/repo/snapshots/essai': Read-only file system
+[OK] Backrest cannot change nor delete a backup
+
 
 ========================================================================
 SUMMARY
-  backup01         PASS  (14 checks, 14 assertions, 0 failed)
+  backup01         PASS  (18 checks, 17 assertions, 0 failed)
 ========================================================================
