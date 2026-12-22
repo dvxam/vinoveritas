@@ -57,6 +57,7 @@
       - zabbix-apache-conf
       - libapache2-mod-php
       - php-pgsql
+      - locales
       - chrony
     cache_valid_time: 3600
 
