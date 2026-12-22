@@ -12,6 +12,7 @@
       ansible.builtin.setup:
   roles:
     - debian_base
+    - data_encryption
     - file_server
     - cockpit
     - share_rights
@@ -25,6 +26,11 @@
     - name: Check the base of FS01
       ansible.builtin.include_role:
         name: debian_base
+        tasks_from: verify
+
+    - name: Check LUKS2 data encryption
+      ansible.builtin.include_role:
+        name: data_encryption
         tasks_from: verify
 
     - name: Check the file server

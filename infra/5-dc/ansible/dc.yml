@@ -14,6 +14,7 @@
     - debian_base
     - samba_dc
     - ad_directory
+    - samba_backup
 
 # Second play: handlers (sshd, nftables, chrony) have run
 - name: Check DC01
@@ -35,3 +36,20 @@
       ansible.builtin.include_role:
         name: ad_directory
         tasks_from: verify
+
+    - name: Check Samba AD backup
+      ansible.builtin.include_role:
+        name: samba_backup
+        tasks_from: verify
+
+# Optional isolated restore drill (mise run dc:backup-proof, Measure 9 / R8)
+- name: Test Samba AD backup and isolated restore on DC01
+  hosts: dc01
+  become: true
+  gather_facts: false
+  tags: [never, restore-test]
+  tasks:
+    - name: Run backup and isolated restore check
+      ansible.builtin.include_role:
+        name: samba_backup
+        tasks_from: restore_test

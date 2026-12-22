@@ -94,8 +94,9 @@
     fail_msg: "{{ samba_dc_chrony.stdout }}"
     quiet: true
 
-- name: Read the Samba AD configuration
-  ansible.builtin.command: testparm -s --parameter-name="log level"
+# Not testparm --parameter-name: it prints the default level only, without the classes
+- name: Read the audit settings of Samba AD
+  ansible.builtin.command: grep -E '^\s*log level' /etc/samba/smb.conf
   register: samba_dc_log_level
   changed_when: false
 

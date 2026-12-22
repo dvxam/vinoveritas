@@ -17,6 +17,18 @@ variable "disk" {
   type        = number
 }
 
+variable "data_disk" {
+  description = "Optional dedicated data disk (vdb), in GiB; null attaches none"
+  type        = number
+  default     = null
+}
+
+variable "tpm" {
+  description = "Attach an emulated TPM 2.0 device (swtpm, persistent state) for LUKS unlocking"
+  type        = bool
+  default     = false
+}
+
 variable "cards" {
   description = <<-EOT
     Network cards, in order. Without ip nor dhcp the card is left unconfigured (OVS ports).

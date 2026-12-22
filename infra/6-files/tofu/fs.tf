@@ -3,10 +3,12 @@
 module "fs01" {
   source = "../../modules/debian_vm"
 
-  name = "fs01"
-  vcpu = 2
-  ram  = 2048
-  disk = 20
+  name      = "fs01"
+  vcpu      = 2
+  ram       = 2048
+  disk      = 20
+  data_disk = 10 # dedicated LUKS2 encrypted volume for /srv/partages (Measure 13 / R11)
+  tpm       = true
   cards = [{
     network    = "seg-fs"
     mac        = "02:50:00:00:20:20"

@@ -4,8 +4,6 @@
 // Questions encore ouvertes (à trancher avant le rendu) :
 //   - valider la matrice des droits
 //   - sous-dossier Comptabilite\Fournisseurs (R12)
-//   - chiffrement au repos (LUKS) sur une VM : clé saisie à la console,
-//     TPM virtuelle ou mesure non réalisée avec compensation ?
 //   - clichés instantanés : volume LVM ou Btrfs pour shadow_copy2 ?
 //
 // Captures à faire (pas encore d'emplacement dans le brouillon) :
@@ -38,9 +36,9 @@ par FS01, serveur Samba (Debian~13) membre du domaine :
 // ------------------------------------------------------------------
 == Arborescence
 // ------------------------------------------------------------------
-Tous les partages sont dans `/srv/partages` sur FS01. Pour qu'un partage
-plein ne sature pas le disque système, il faudra un volume de données à
-part ou des quotas (#section(<m5-dispo>)).
+Tous les partages sont dans `/srv/partages` sur FS01, un volume de données
+à part (#section(<m5-luks>)) : un partage plein ne sature pas le disque
+système.
 
 #tableau(
   (auto, auto, 1fr, auto),
@@ -226,13 +224,34 @@ réservé à l'administration ; les utilisateurs passent par SMB.
 
 
 // ------------------------------------------------------------------
-== Chiffrement au repos (LUKS)
+== Chiffrement au repos (LUKS) <m5-luks>
 // ------------------------------------------------------------------
 BitLocker n'existe pas sous Linux ; l'équivalent est LUKS, sur un volume
 de données dédié aux partages.
 
-#todo[LUKS sur le volume des partages : clé saisie à la console, TPM
-virtuelle, ou mesure non réalisée avec compensation (à décider)]
+`/srv/partages` est donc un volume LUKS2 (AES-XTS, clé de 512~bits) sur un
+second disque de FS01 (mesure~13, R11). Deux clés l'ouvrent :
+- *le TPM~2.0* de la machine, virtuel dans le labo : il déverrouille le
+  volume au démarrage, sans saisie, comme BitLocker avec un TPM ;
+- *une clé de secours* aléatoire, conservée hors du serveur et hors du
+  dépôt Git, si le TPM est perdu ou remplacé.
+
+Le disque volé seul est illisible. Samba attend le montage du volume pour
+démarrer : si le déverrouillage échoue, les partages sont indisponibles,
+mais aucun fichier n'est écrit en clair sur le disque système.
+
+*Limites :*
+- le chiffrement protège un disque volé ou mis au rebut, pas un serveur
+  allumé : les droits et l'audit restent nécessaires ;
+- le vol du serveur entier, TPM compris, n'est pas couvert : le volume
+  s'ouvrirait au démarrage. Un code à saisir à chaque démarrage le
+  couvrirait, mais bloquerait les partages après une coupure ;
+- le chiffrement des sauvegardes, prévu par la même mesure, viendra avec
+  BACKUP01.
+
+Le test T8 redémarre FS01 à froid, puis contrôle le volume. Le remplacement
+du TPM a aussi été essayé : TPM effacé, le volume reste fermé, puis Ansible
+le rouvre avec la clé de secours et enrôle le nouveau TPM.
 
 
 // ------------------------------------------------------------------

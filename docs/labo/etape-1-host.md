@@ -119,7 +119,7 @@ mise run start   # Redémarre lab-vm-host avant de reprendre
         libvirt --> images --> cockpit --> verify
     ```
 
-    - **`libvirt`** : installe QEMU, libvirt, UEFI (`ovmf`), TPM 2.0 émulé (`swtpm-tools`), `xorriso` et `nftables` (NAT du réseau `nat` à l'étape 2) ; ajoute `debian` aux groupes `libvirt` et `kvm`.
+    - **`libvirt`** : installe QEMU, libvirt, UEFI (`ovmf`), TPM 2.0 émulé (`swtpm-tools`, déverrouille le volume LUKS de `FS01`), `xorriso` et `nftables` (NAT du réseau `nat` à l'étape 2) ; ajoute `debian` aux groupes `libvirt` et `kvm`.
     - **`images`** : télécharge les images cloud directement depuis l'hôte (sans passer par le tunnel IAP) dans `/var/lib/libvirt/images/base/` avec contrôle d'empreinte (SHA-512 pour Debian 13, SHA-256 pour Ubuntu 26.04). Téléchargées une seule fois : les disques qcow2 des VM s'appuient dessus comme *backing file*.
     - **`cockpit`** : installé depuis les backports Debian sans paquets recommandés (évite NetworkManager), lié strictement à `127.0.0.1:9090`.
     - **Clé SSH** : `infra/ssh_config` utilise `StrictHostKeyChecking accept-new` (accepte la clé d'une nouvelle VM tout en bloquant un changement inattendu).

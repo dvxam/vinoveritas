@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BACKUP_DIR="${1:-/var/backups/samba}"
+KEEP_DAYS="${2:-7}"
+
+umask 077
+mkdir -p "$BACKUP_DIR"
+
+samba-tool domain backup offline --targetdir="$BACKUP_DIR"
+
+latest=$(ls -1t "$BACKUP_DIR"/samba-backup-*.tar.bz2 | head -n 1)
+chmod 0600 "$latest"
+(cd "$BACKUP_DIR" && sha256sum "$(basename "$latest")" > "$(basename "$latest").sha256")
+chmod 0600 "${latest}.sha256"
+
+# Keep at least the newest archive even if KEEP_DAYS=0
+find "$BACKUP_DIR" -maxdepth 1 -type f \( -name 'samba-backup-*.tar.bz2' -o -name 'samba-backup-*.tar.bz2.sha256' \) \
+  ! -path "$latest" ! -path "${latest}.sha256" -mtime "+$KEEP_DAYS" -delete

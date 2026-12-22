@@ -308,18 +308,26 @@ rôle #gh-fichier("infra/4-admin/ansible/roles/admin01/tasks/verify.yml", texte:
 == Étape 5 — DC01
 
 Playbook #gh-fichier("infra/5-dc/ansible/dc.yml") (`--tags verify`), rôles
-`debian_base`, `samba_dc` et `ad_directory`.
+`debian_base`, `samba_dc`, `ad_directory` et `samba_backup`.
 
 #preuve("dc-verify.txt", [Contrôles de DC01 : domaine, DNS, heure, OU,
-  comptes et groupes]) <preuve-dc>
+  comptes, groupes et sauvegarde]) <preuve-dc>
+
+Test de restauration (`mise run dc:backup-proof`) : nouvelle sauvegarde, puis
+restauration dans un dossier isolé
+(#gh-fichier("infra/5-dc/ansible/roles/samba_backup/tasks/restore_test.yml")).
+
+#preuve("dc-backup-verify.txt", [Sauvegarde de Samba AD et restauration
+  isolée]) <preuve-dc-sauvegarde>
 
 == Étape 6 — FS01
 
 Playbook #gh-fichier("infra/6-files/ansible/files.yml") (`--tags verify`),
-rôles `debian_base`, `file_server`, `cockpit` et `share_rights`.
+rôles `debian_base`, `data_encryption`, `file_server`, `cockpit` et
+`share_rights`.
 
-#preuve("files-verify.txt", [Contrôles de FS01 : jonction, partages, ACL,
-  chiffrement]) <preuve-fs>
+#preuve("files-verify.txt", [Contrôles de FS01 : volume chiffré, jonction,
+  partages, ACL, chiffrement SMB]) <preuve-fs>
 
 == Étape 7 — CLIENT01
 

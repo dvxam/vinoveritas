@@ -48,6 +48,19 @@ mise run forget-key dc01
 - Le mot de passe aléatoire d'`Administrator` est généré au premier lancement dans `infra/ansible/secrets/ad-administrator-password` (hors Git). Il sert automatiquement aux étapes 6 et 7 pour joindre `FS01` et `CLIENT01` au domaine.
 - Les comptes nominatifs reçoivent un mot de passe initial déduit du login (`Claire.Martin-2026`), à changer à la première connexion. Pour tout consulter ou réinitialiser un compte : [Mots de passe et accès](mots-de-passe.md) ou `mise run passwords`.
 
+### Sauvegarde et restauration de l'annuaire
+
+Chaque nuit à 2 h, `DC01` archive son annuaire (comptes, secrets du domaine, SYSVOL) dans `/var/backups/samba`, lisible par `root` seul. Pour tester une restauration :
+
+```bash
+mise run dc:backup-proof   # Nouvelle sauvegarde, restauration à part et preuve
+```
+
+La restauration se fait dans un dossier temporaire de `DC01`, supprimé à la fin, sans toucher au domaine en service. Elle vérifie le contenu de l'archive, sans démarrer de second contrôleur : après un vrai sinistre, il faut recréer `DC01`, puis restaurer l'archive avec `samba-tool domain backup restore`.
+
+!!! warning "Archives encore sur DC01"
+    Elles ne sont pas chiffrées et ne quittent pas la machine : leur copie sur `BACKUP01` est à venir.
+
 ### Ce qui est vérifié automatiquement
 
 `mise run verify dc` (et `mise run proof dc`, enregistrée en [Annexe B](../rapport/annexe-b.md)) contrôle en lecture seule :
@@ -56,7 +69,8 @@ mise run forget-key dc01
 - la présence de toutes les unités d'organisation (services, administrateurs, groupes, postes) ;
 - l'existence de tous les comptes nominatifs et leur appartenance exacte aux groupes ;
 - le contenu strict de `Domain Admins` (uniquement `Administrator` et les comptes `adm-*`) ;
-- les enregistrements DNS fixes des machines hors domaine (`FW01`, `OVS`, `ADMIN01`, `SIEM01`, `SUPERVISION01`, `BACKUP01`).
+- les enregistrements DNS fixes des machines hors domaine (`FW01`, `OVS`, `ADMIN01`, `SIEM01`, `SUPERVISION01`, `BACKUP01`) ;
+- la planification de la sauvegarde et l'intégrité de la dernière archive.
 
 ---
 
@@ -67,16 +81,17 @@ mise run forget-key dc01
     - **Réseau** : une carte sur `seg-dc` (VLAN 20), IP `10.50.20.10/24`, passerelle `FW01` (`10.50.20.1`). Avant le provisionnement Samba, `DC01` résout les noms via `FW01` (flux F9) ; il utilise ensuite son propre DNS interne.
 
 ??? info "Provisionnement Samba AD et annuaire — Ansible (`infra/5-dc/ansible/`)"
-    Trois rôles partagés (`infra/ansible/roles/`) s'enchaînent avant les contrôles :
+    Trois rôles partagés (`infra/ansible/roles/`), puis `samba_backup` (`infra/5-dc/ansible/roles/`), s'enchaînent avant les contrôles :
 
     ```mermaid
     flowchart LR
         base["1. debian_base<br/>APT HTTPS, SSH par clé,<br/>pare-feu local"]
         samba["2. samba_dc<br/>domaine, DNS, NTP,<br/>politique mots de passe"]
         dir["3. ad_directory<br/>OU, comptes, groupes,<br/>DNS fixes"]
-        verify["4. verify<br/>contrôles lecture seule"]
+        backup["4. samba_backup<br/>sauvegarde chaque nuit"]
+        verify["5. verify<br/>contrôles lecture seule"]
 
-        base --> samba --> dir --> verify
+        base --> samba --> dir --> backup --> verify
     ```
 
     - **Accès Ansible** : via `infra/ssh_config` (zone `ADMIN` → `FW01`, flux **F11**).
@@ -90,8 +105,9 @@ mise run forget-key dc01
       - applique la politique de mots de passe (12 caractères min., complexité, historique 12, verrouillage après 5 échecs / 15 min, expiration 42 jours) ;
       - active l'audit JSON des authentifications (`auth_json_audit`) et des changements d'annuaire (`dsdb_json_audit`), avec rotation `logrotate`, pour la collecte par `SIEM01` (étape 9) ;
       - publie les enregistrements DNS fixes des machines hors domaine (`fw01`, `ovs`, `admin01`, `siem01`, `supervision01`, `backup01`).
+    - **`samba_backup`** : minuterie systemd lançant `samba-tool domain backup offline`, somme SHA-256 par archive, archives de plus de 7 jours supprimées sauf la dernière.
 
 ??? note "Code source et correspondance dans le rapport"
-    - Dossier IaC : `infra/5-dc/` (`tofu/dc.tf`, `ansible/dc.yml`)
+    - Dossier IaC : `infra/5-dc/` (`tofu/dc.tf`, `ansible/dc.yml`, rôle `samba_backup`)
     - Rôles partagés : `infra/ansible/roles/{debian_base,samba_dc,ad_directory,ad_passwords}/`
     - Rapport : [Mission 4 — Active Directory](../rapport/mission-4.md) · [Annexe A](../rapport/annexe-a.md#annexe-ad) · [Annexe B](../rapport/annexe-b.md) · [Annexe C — Comptes](../rapport/annexe-c.md#annexe-comptes)

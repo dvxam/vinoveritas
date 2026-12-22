@@ -26,6 +26,18 @@ resource "libvirt_volume" "system" {
   }
 }
 
+resource "libvirt_volume" "data" {
+  count         = var.data_disk == null ? 0 : 1
+  name          = "${var.name}-data.qcow2"
+  pool          = var.pool
+  capacity      = var.data_disk
+  capacity_unit = "GiB"
+
+  target = {
+    format = { type = "qcow2" }
+  }
+}
+
 locals {
   vlan_parents = distinct([for vlan in values(var.vlans) : vlan.card])
   card_names   = { for i, card in var.cards : "card${i}" => card.name if card.name != null }
@@ -119,6 +131,9 @@ resource "libvirt_domain" "vm" {
 
   cpu = { mode = "host-passthrough" }
 
+  # TPM 2.0 (tpm-crb) is discovered by Linux through the ACPI TPM2 table
+  features = var.tpm ? { acpi = true } : null
+
   os = {
     type         = "hvm"
     type_arch    = "x86_64"
@@ -128,18 +143,25 @@ resource "libvirt_domain" "vm" {
   devices = {
     # Disks by path, not as pool volumes: libvirt leaves pool volumes out of the AppArmor
     # profile it writes for the VM, and QEMU then gets "Permission denied"
-    disks = [
-      {
-        source = { file = { file = libvirt_volume.system.path } }
-        target = { bus = "virtio", dev = "vda" }
+    disks = concat(
+      [
+        {
+          source = { file = { file = libvirt_volume.system.path } }
+          target = { bus = "virtio", dev = "vda" }
+          driver = { name = "qemu", type = "qcow2" }
+        },
+        {
+          device = "cdrom"
+          source = { file = { file = libvirt_volume.cloudinit.path } }
+          target = { bus = "sata", dev = "sda" }
+        },
+      ],
+      var.data_disk == null ? [] : [{
+        source = { file = { file = libvirt_volume.data[0].path } }
+        target = { bus = "virtio", dev = "vdb" }
         driver = { name = "qemu", type = "qcow2" }
-      },
-      {
-        device = "cdrom"
-        source = { file = { file = libvirt_volume.cloudinit.path } }
-        target = { bus = "sata", dev = "sda" }
-      },
-    ]
+      }],
+    )
 
     interfaces = [for card in var.cards : {
       model  = { type = "virtio" }
@@ -149,6 +171,17 @@ resource "libvirt_domain" "vm" {
       # Only libvirt's own DHCP (the nat network) gives a lease that libvirt can read
       wait_for_ip = card.dhcp && card.wait ? { timeout = 300, source = "lease" } : null
     }]
+
+    # Emulated TPM 2.0 (swtpm on host) for automatic LUKS2 unlocking at boot
+    tpms = var.tpm ? [{
+      model = "tpm-crb"
+      backend = {
+        emulator = {
+          version          = "2.0"
+          persistent_state = "yes"
+        }
+      }
+    }] : null
 
     # Console in Cockpit (Machines page)
     graphics = [{ vnc = { auto_port = true, listen = "127.0.0.1" } }]

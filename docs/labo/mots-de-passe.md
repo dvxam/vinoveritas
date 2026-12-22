@@ -141,4 +141,4 @@ mise run ssh fs01 sudo passwd debian
     SSH refuse de toute façon la connexion par mot de passe sur toutes les VM Debian.
 
 ??? info "Sauvegarder le dossier `infra/ansible/secrets/`"
-    `infra/ansible/secrets/` n'existe que sur le poste qui exécute Ansible (ignoré par Git). Conserver une sauvegarde de `ad-administrator-password` et des fichiers `zabbix-*` et `wazuh-*` dans un gestionnaire de mots de passe ; ne jamais les committer ni les partager dans une capture d'écran.
+    `infra/ansible/secrets/` n'existe que sur le poste qui exécute Ansible (ignoré par Git). Conserver une sauvegarde de `ad-administrator-password`, de `fs01-luks-recovery-key` (clé de secours du volume chiffré de `FS01`) et des fichiers `zabbix-*` et `wazuh-*` dans un gestionnaire de mots de passe ; ne jamais les committer ni les partager dans une capture d'écran.

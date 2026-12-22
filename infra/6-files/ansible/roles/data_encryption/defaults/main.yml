@@ -1,0 +1,5 @@
+data_encryption_device: /dev/vdb
+data_encryption_mapper: partages
+data_encryption_mount: /srv/partages
+# PCR 0 measures the VM firmware; stable across kernel updates on SeaBIOS/q35
+data_encryption_tpm2_pcrs: "0"
