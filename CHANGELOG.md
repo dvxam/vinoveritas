@@ -1,3 +1,9 @@
+## [1.15.0](https://github.com/dvxam/vinoveritas/compare/v1.14.0...v1.15.0) (2026-12-22)
+
+### Features
+
+* **lab:** centralize SSH, simplify mise tasks, rewrite docs and update report ([#34](https://github.com/dvxam/vinoveritas/issues/34)) ([5de8768](https://github.com/dvxam/vinoveritas/commit/5de8768bc84bdd48a9f23660b44ecee6d8ce5a8a))
+
 ## [1.14.0](https://github.com/dvxam/vinoveritas/compare/v1.13.0...v1.14.0) (2026-12-22)
 
 ### Features
