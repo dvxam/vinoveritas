@@ -32,7 +32,7 @@ La table `zabbix_server_hosts` (`ansible/host_vars/supervision01.yml`) dit quoi 
 
 | Alerte | Déclenchement |
 |---|---|
-| Machine muette | L'agent ne donne plus signe de vie : environ 2 minutes après que Zabbix l'a jugé indisponible |
+| Machine muette | L'agent ne donne plus signe de vie : compter 4 à 5 minutes au total |
 | Service arrêté, port fermé | Deux contrôles de suite en échec (toutes les 30 secondes) |
 | Disque presque plein | Plus de 80 % pendant 5 minutes (alerte), plus de 90 % (critique) |
 
@@ -66,7 +66,7 @@ Puis ouvrir `https://localhost:8443` : compte `Admin`, mot de passe dans `infra/
 | Essai | Commande | Résultat attendu |
 |---|---|---|
 | Service arrêté | `sudo systemctl stop smbd` sur FS01, puis `start` | Alertes « Service smbd arrêté » et « SMB (445) ne répond plus », refermées au redémarrage |
-| Machine éteinte | Arrêter CLIENT01 dans Cockpit | Alerte « Active checks are not available » |
+| Machine éteinte | Arrêter CLIENT01 dans Cockpit | Alerte « Active checks are not available » après 4 à 5 minutes |
 | Disque plein | `sudo fallocate -l <taille> /var/tmp/essai` sur FS01, puis supprimer le fichier | Alerte « Space is low » après 5 minutes |
 
 ## Contrôles et preuves
