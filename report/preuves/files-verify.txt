@@ -2,7 +2,7 @@
 PROOF : Check FS01
 Source: files.yml (--tags verify)
 Target: fs01
-Date  : 2026-12-22 17:51:19 UTC
+Date  : 2026-12-22 18:15:41 UTC
 ========================================================================
 
 --- [debian_base] Read the APT sources ---
@@ -124,7 +124,7 @@ Join is OK
 $ chronyc -n sources
 MS Name/IP address         Stratum Poll Reach LastRx Last sample               
 ===============================================================================
-^* 10.50.20.10                   4   6    17     2    +22us[  -17us] +/- 6921us
+^* 10.50.20.10                   4   7   377    39    -23us[  -31us] +/- 6315us
 [OK] The time comes from DC01
 
 --- [file_server] Read the domain accounts seen by winbind ---

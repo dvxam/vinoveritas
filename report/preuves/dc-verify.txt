@@ -2,7 +2,7 @@
 PROOF : Check DC01
 Source: dc.yml (--tags verify)
 Target: dc01
-Date  : 2026-12-22 17:50:25 UTC
+Date  : 2026-12-22 18:14:08 UTC
 ========================================================================
 
 --- [debian_base] Read the APT sources ---
@@ -161,7 +161,7 @@ Reset account lockout after (mins): 15
 $ chronyc -n sources
 MS Name/IP address         Stratum Poll Reach LastRx Last sample               
 ===============================================================================
-^* 10.50.20.1                    3  10   377   698    -13us[  +70us] +/- 5672us
+^* 10.50.20.1                    3  10   377    52   -211us[ -273us] +/- 6030us
 
 --- [samba_dc] Read the time settings of chrony ---
 $ cat /etc/chrony/conf.d/samba-dc.conf
