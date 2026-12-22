@@ -1,3 +1,9 @@
+## [1.12.0](https://github.com/dvxam/vinoveritas/compare/v1.11.0...v1.12.0) (2026-12-22)
+
+### Features
+
+* **infra:** record verification commands and outputs in report proofs ([#30](https://github.com/dvxam/vinoveritas/issues/30)) ([9f9a10d](https://github.com/dvxam/vinoveritas/commit/9f9a10ddea70c6847f943427ef0dd4f307c9b1c1))
+
 ## [1.11.0](https://github.com/dvxam/vinoveritas/compare/v1.10.0...v1.11.0) (2026-12-22)
 
 ### Features
