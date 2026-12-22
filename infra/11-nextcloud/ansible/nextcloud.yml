@@ -65,3 +65,15 @@
       ansible.builtin.include_role:
         name: portal
         tasks_from: verify
+
+# Optional walk through Nextcloud, from the outside (mise run nextcloud:test-proof, measure 16):
+# hugo.lambert must not have registered a phone, nor changed the initial password
+- name: Use Nextcloud like a visitor, through FW01's WAN
+  hosts: lab-vm-host
+  gather_facts: false
+  tags: [never, visitor-test]
+  tasks:
+    - name: Run the visitor test
+      ansible.builtin.include_role:
+        name: nextcloud
+        tasks_from: visitor_test

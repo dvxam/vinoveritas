@@ -50,6 +50,8 @@ all:
         fs01:
         client01:
         supervision01:
+        portail01:
+        nextcloud01:
     # Machines with a Wazuh agent (step 9). FW01 sends syslog directly (F26); SIEM01 is the manager.
     siem_agents:
       hosts:
@@ -59,3 +61,5 @@ all:
         fs01:
         supervision01:
         client01:
+        portail01:
+        nextcloud01:

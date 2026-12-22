@@ -20,6 +20,12 @@ $CONFIG = [
   'memcache.locking' => '\OC\Memcache\Redis',
   'redis' => ['host' => '127.0.0.1', 'port' => 6379],
 
+  // To the journal, collected by SIEM01. Not named Nextcloud: Wazuh's own decoder for that name
+  // expects an older format, and loses the address of the visitor
+  'log_type' => 'syslog',
+  'syslog_tag' => 'acces-externe',
+  'loglevel' => 2,
+
   'default_language' => 'fr',
   'default_locale' => 'fr_FR',
   'default_phone_region' => 'FR',

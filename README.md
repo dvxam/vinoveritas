@@ -13,8 +13,8 @@ Prérequis sur Mac : [mise](https://mise.jdx.dev), le [SDK gcloud](https://cloud
 
 ```bash
 mise install          # Installe opentofu, uv, ansible-core, typst et pandoc
-mise run lab:up       # Déploie les étapes 1 à 9 dans l'ordre et génère les preuves
-mise run up firewall  # Déploie une seule étape (host, network, firewall, admin, dc, files, client, supervision, siem)
+mise run lab:up       # Déploie les étapes 1 à 11 dans l'ordre et génère les preuves
+mise run up firewall  # Déploie une seule étape (host, network, firewall, admin, dc, files, client, supervision, siem, backup, nextcloud)
 mise run ssh dc01     # Ouvre une session SSH vers une machine via infra/ssh_config
 mise run lab:test     # Exécute la recette transverse (flux, AD, partages SMB 3)
 mise run report:pdf   # Compile report/build/rapport.pdf
@@ -42,8 +42,10 @@ infra/
   7-client/          Étape 7 : CLIENT01, poste collaborateur Ubuntu Desktop
   8-supervision/     Étape 8 : SUPERVISION01, supervision Zabbix et agents
   9-siem/            Étape 9 : SIEM01, SIEM Wazuh 4.14, agents et règles de détection
+  10-backup/         Étape 10 : BACKUP01, sauvegardes restic chiffrées
+  11-nextcloud/      Étape 11 : PORTAIL01 et NEXTCLOUD01, accès externe des commerciaux
   tests/             Recette transverse (flux M3, annuaire M4, partages M5) et idempotence
-mise.toml            Versions des outils et 35 tâches de pilotage
+mise.toml            Versions des outils et 43 tâches de pilotage
 ```
 
 ## Où lire la suite

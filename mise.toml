@@ -189,6 +189,26 @@ echo 'Tunnel open: https://localhost:8445 (Ctrl-C to close)'
 infra/bin/lab-ssh -N -L "8445:$wan:443" -o ExitOnForwardFailure=yes lab-vm-host
 '''
 
+[tasks."nextcloud:agents"]
+description = "Install the Zabbix and Wazuh agents on PORTAIL01 and NEXTCLOUD01"
+run = '''
+status=0
+(cd infra/8-supervision/ansible && ansible-playbook supervision.yml --limit portail01,nextcloud01) || status=$?
+(cd infra/9-siem/ansible && ansible-playbook siem.yml --limit portail01,nextcloud01) || status=$?
+exit $status
+'''
+
+[tasks."nextcloud:test-proof"]
+description = "Use Nextcloud from FW01's WAN like a visitor and save the report proof"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+proof={{config_root}}/report/preuves/nextcloud-visitor-verify.txt
+status=0
+(cd infra/11-nextcloud/ansible && ANSIBLE_STDOUT_CALLBACK=proof ansible-playbook nextcloud.yml --tags visitor-test) > "$proof" 2>&1 || status=$?
+cat "$proof"
+exit $status
+'''
+
 # The phone then opens the same https://localhost:8445 as the Mac. Lost when the emulator restarts.
 [tasks."nextcloud:android"]
 description = "Give the Android emulator (or a USB phone) access to the tunnel of nextcloud:web"
@@ -217,6 +237,7 @@ run = [
   { task = "siem:client" },
   "infra/bin/lab up backup",
   "infra/bin/lab up nextcloud",
+  { task = "nextcloud:agents" },
 ]
 
 [tasks."lab:proof"]

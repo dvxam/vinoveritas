@@ -16,8 +16,8 @@ resolve_step() {
     dc)          step_dir="5-dc";          step_playbook="dc.yml" ;;
     files)       step_dir="6-files";       step_playbook="files.yml" ;;
     client)      step_dir="7-client";      step_playbook="client.yml"; step_rule="F21" ;;
-    supervision) step_dir="8-supervision"; step_playbook="supervision.yml"; step_limit="!client01" ;;
-    siem)        step_dir="9-siem";        step_playbook="siem.yml";        step_limit="!client01" ;;
+    supervision) step_dir="8-supervision"; step_playbook="supervision.yml"; step_limit="!client01:!portail01:!nextcloud01" ;;
+    siem)        step_dir="9-siem";        step_playbook="siem.yml";        step_limit="!client01:!portail01:!nextcloud01" ;;
     backup)      step_dir="10-backup";     step_playbook="backup.yml"; step_rule="F22" ;;
     nextcloud)   step_dir="11-nextcloud";  step_playbook="nextcloud.yml" ;;
     *)

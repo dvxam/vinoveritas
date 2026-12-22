@@ -48,7 +48,7 @@ flowchart LR
 | 8 | [Supervision (SUPERVISION01)](etape-8-supervision.md) | Serveur Zabbix 7.0 LTS et agents actifs chiffrés | `mise run up supervision` + `supervision:client` |
 | 9 | [Détection SIEM (SIEM01)](etape-9-siem.md) | Serveur Wazuh 4.14, agents et règles de détection | `mise run up siem` + `siem:client` |
 | 10 | [Sauvegardes (BACKUP01)](etape-10-backup.md) | Dépôt restic chiffré, sauvegarde de FS01 et de l'annuaire, restauration | `mise run up backup` |
-| 11 | [Accès externe (Nextcloud)](etape-11-nextcloud.md) | DMZ, portail HTTPS et Nextcloud pour les commerciaux itinérants | `mise run up nextcloud` |
+| 11 | [Accès externe (Nextcloud)](etape-11-nextcloud.md) | DMZ, portail HTTPS et Nextcloud pour les commerciaux itinérants | `mise run up nextcloud` + `nextcloud:agents` |
 
 ---
 

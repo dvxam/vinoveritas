@@ -35,3 +35,8 @@ nextcloud_ldap_config:
   ldapExpertUsernameAttr: samaccountname # Nextcloud stores it in lowercase
   turnOffCertCheck: "0"
   ldapConfigurationActive: "1"
+
+# Visitor test (tasks/visitor_test.yml): one account of the service, one of another department
+nextcloud_test_login: hugo.lambert
+nextcloud_test_other: sophie.morel
+nextcloud_test_file: FC-2026-0412.pdf

@@ -1,12 +1,13 @@
 # Étape 11 — L'accès externe (PORTAIL01 et NEXTCLOUD01)
 
-Les commerciaux en tournée ouvrent leurs dossiers depuis leur téléphone, avec **Nextcloud**. Deux machines s'en chargent, dans une zone à part, la **DMZ** : si l'une d'elles est piratée, l'attaquant n'est pas encore dans l'entreprise.
+Les commerciaux en tournée consultent leurs dossiers et les factures de leurs clients depuis leur téléphone ou un navigateur, avec **Nextcloud**. Deux machines s'en chargent, dans une zone à part, la **DMZ** : si l'une d'elles est piratée, l'attaquant n'est pas encore dans l'entreprise.
 
 !!! abstract "En bref"
-    - **Rôle** : `PORTAIL01` reçoit les connexions venues d'Internet ; `NEXTCLOUD01` donne accès aux partages `Commercial` et `Commun` de `FS01`.
+    - **Rôle** : `PORTAIL01` reçoit les connexions venues d'Internet ; `NEXTCLOUD01` montre les partages `Commercial`, `FacturesClients` et `Commun` de `FS01`, **en lecture seule**.
     - **Emplacement** : zone `DMZ` (VLAN 60, `10.50.60.10` et `10.50.60.20`), hors domaine.
     - **Qui peut entrer** : les comptes du service Commercial, avec leur mot de passe habituel et un code TOTP.
-    - **Déployer** : `mise run up nextcloud` · **Ouvrir** : `mise run nextcloud:web` · **Android** : `mise run nextcloud:android`
+    - **Risque traité** : compte volé utilisé depuis l'extérieur, R16 ([Mission 2 — Accès distant](../rapport/mission-2.md#m2-portail), [Mission 4 — Étude MFA](../rapport/mission-4.md#m4-mfa)).
+    - **Déployer** : `mise run up nextcloud` + `mise run nextcloud:agents` · **Ouvrir** : `mise run nextcloud:web` · **Android** : `mise run nextcloud:android`
 
 ## Le chemin d'une connexion
 
@@ -29,8 +30,9 @@ flowchart LR
 ```
 
 - **Une seule entrée** : `FW01` ne redirige que le port 443, et seulement vers le portail.
-- **Le portail ne voit rien d'autre** : il ne joint que Nextcloud, aucune machine interne.
+- **Le portail ne voit rien d'autre** : hors agents Zabbix et Wazuh, il ne joint que Nextcloud, aucune machine interne.
 - **Les droits restent ceux de `FS01`** : Nextcloud s'y connecte avec le compte de l'utilisateur, donc les ACL et l'audit s'appliquent.
+- **Consulter, pas modifier** : Nextcloud monte les partages en lecture seule et ne stocke aucun fichier.
 - **Pas de compte administrateur dans Nextcloud** : rien à deviner depuis Internet. L'administration se fait en SSH, avec `occ`.
 
 ---
@@ -55,13 +57,19 @@ mise run ansible network
 infra/bin/lab apply firewall -replace=module.fw01.libvirt_volume.system
 mise run forget-key fw01
 mise run ansible firewall
-mise run ansible supervision   # Réinstalle l'agent Zabbix de FW01
+
+# Annuaire, factures, supervision et détection
+mise run ansible dc            # Groupes du partage FacturesClients
+mise run ansible files         # Partage FacturesClients et factures fictives
+mise run ansible supervision   # Réinstalle l'agent Zabbix de FW01, déclare la DMZ
+mise run ansible siem          # Règles de détection de l'accès externe
 ```
 
 ### Créer la DMZ
 
 ```bash
 mise run up nextcloud
+mise run nextcloud:agents   # Agents Zabbix et Wazuh des deux machines
 ```
 
 ### Ouvrir Nextcloud « depuis Internet »
@@ -73,6 +81,17 @@ mise run nextcloud:web
 Puis ouvrir [https://localhost:8445](https://localhost:8445) et accepter le certificat, signé par le labo.
 
 Le tunnel sort sur l'hôte, **du côté extérieur de `FW01`** : la connexion passe ensuite par la règle F30 et le portail, comme celle d'un vrai visiteur. Le labo n'a toujours aucun port ouvert sur le vrai Internet.
+
+!!! danger "Enregistrer le téléphone devant l'informatique"
+    Le premier qui se connecte à un compte enregistre *son* téléphone. Le faire dès la remise du compte.
+
+### Tester comme un visiteur
+
+```bash
+mise run nextcloud:test-proof
+```
+
+Le test passe par le WAN avec `hugo.lambert` (Commercial) et `sophie.morel` (RH) : compte RH refusé, mauvais mot de passe refusé, QR code, mot de passe seul refusé, mauvais code refusé, bon code accepté, facture ouverte et retrouvée dans l'audit de `FS01`, écriture et suppression refusées. Il dure environ une minute, car le portail ralentit les connexions. Les deux comptes doivent encore avoir leur mot de passe initial ; tout est remis en place à la fin.
 
 ### Démonstration sur Android
 
@@ -108,15 +127,16 @@ sudo runuser -u www-data -- php /var/www/nextcloud/occ twofactorauth:disable cam
 - le portail : HTTPS seul, anciennes versions de TLS refusées, Nextcloud servi, aucune machine interne joignable ;
 - Nextcloud : version, code conforme aux signatures de l'éditeur, services actifs ;
 - l'annuaire en LDAPS avec vérification du certificat, et les seuls comptes du service Commercial ;
-- le TOTP obligatoire et les deux partages proposés ;
+- le TOTP obligatoire et les trois partages proposés, tous en lecture seule ;
 - les flux : `FS01` joignable en SMB, le reste du réseau interne fermé.
 
 !!! warning "Ce qui n'est pas encore couvert"
-    - **Pas de sauvegarde** de `NEXTCLOUD01`. Les fichiers des partages restent sur `FS01`, sauvegardés ; ceux déposés hors des partages ne le sont pas.
-    - **Pas d'agent Zabbix ni Wazuh** sur les deux machines. `FW01` journalise les refus, `FS01` les accès aux fichiers.
+    - **Pas de sauvegarde** de `NEXTCLOUD01`. Les fichiers restent sur `FS01`, sauvegardé. Une perte oblige seulement chacun à enregistrer de nouveau son téléphone.
+    - **Lecture seule appliquée par Nextcloud**, pas par `FS01`, où les commerciaux gardent leurs droits du bureau.
+    - **Phishing en temps réel** : un faux site qui relaie aussitôt mot de passe et code passe encore.
     - **Nextcloud ne se met pas à jour tout seul** : version et somme SHA-256 sont fixées dans le rôle, et le rôle n'effectue pas de montée de version.
     - **Mots de passe conservés** : l'application mobile n'envoie qu'un jeton, Nextcloud garde donc le mot de passe du domaine, chiffré, pour ouvrir les partages. Une prise de contrôle de `NEXTCLOUD01` exposerait les comptes qui s'y sont connectés.
-    - **Verrouillage à distance** : 5 mauvais mots de passe bloquent le compte 15 minutes, y compris au bureau. Le portail ralentit les essais, il ne supprime pas ce risque.
+    - **Verrouillage à distance** : 3 mauvais mots de passe bloquent le compte 15 minutes, y compris au bureau. Le seuil est de 5, mais Nextcloud présente chaque mot de passe deux fois à `DC01`. Le portail ralentit les essais, il ne supprime pas ce risque.
 
 ---
 
@@ -132,6 +152,8 @@ sudo runuser -u www-data -- php /var/www/nextcloud/occ twofactorauth:disable cam
     | **F34** | DMZ | Internet | Mises à jour, HTTPS 443 |
     | **F35** | DMZ | `FW01` | DNS et heure |
     | **F36** | ADMIN | DMZ | SSH 22 |
+    | **F37** | DMZ | `SIEM01` | Agents Wazuh 1514, 1515 |
+    | **F28** | DMZ | `SUPERVISION01` | Agents Zabbix 10051 |
 
     Le VLAN 50 reste libre pour la zone NOMADES (VPN) envisagée dans la [mission 2](../rapport/mission-2.md#m2-limites).
 
@@ -142,6 +164,7 @@ sudo runuser -u www-data -- php /var/www/nextcloud/occ twofactorauth:disable cam
 ??? info "Configuration — Ansible (`infra/11-nextcloud/ansible/`)"
     - **`portal`** : nginx, 10 essais de connexion par minute et par adresse, connexion à Nextcloud chiffrée et vérifiée. Pas de HSTS : par le tunnel, il s'appliquerait à tous les services `localhost` du visiteur.
     - **`nextcloud`** : Apache, PHP 8.4, PostgreSQL et Redis sur la même machine. Le code appartient à `root` : le serveur web ne peut pas le modifier. Les réglages sont dans `config/lab.config.php`.
+    - **Journaux** : dans le journal système sous le nom `acces-externe`, avec un décodeur et les règles `100141` à `100143` sur `SIEM01`.
     - **`svc-nextcloud`** : compte de l'OU `Services`, sans droit particulier, qui lit l'annuaire. Refusé à l'ouverture de session sur `CLIENT01` (au prochain passage de l'étape 7).
-    - **Données partagées** (`group_vars/all.yml`) : `nextcloud_services` (services autorisés) et `nextcloud_shares` (partages proposés).
+    - **Données partagées** (`group_vars/all.yml`) : `nextcloud_services` (services autorisés) et `nextcloud_shares` (partages proposés). Les factures fictives viennent de `infra/6-files/ansible/roles/sample_invoices/`.
     - **Secrets générés** (hors Git, `infra/ansible/secrets/`) : `nextcloud-ldap-password`, `nextcloud-db-password`.
