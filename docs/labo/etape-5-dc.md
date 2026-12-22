@@ -21,6 +21,7 @@ L'étape 5 crée **DC01**, contrôleur du domaine `vinoveritas.local` : une VM *
     - un compte `adm-<login>` pour chaque membre du service Informatique marqué `admin: true`, membre de `Domain Admins` ;
     - les groupes `DL_<partage>_RW` et `DL_<partage>_RO` de la matrice des droits (`shares`, mission 5) ;
     - la politique de mots de passe du domaine ;
+    - l'audit JSON des authentifications (`auth_json_audit`) et des changements d'annuaire (`dsdb_json_audit`), avec rotation `logrotate`, pour la collecte par SIEM01 (étape 9) ;
     - des enregistrements DNS fixes pour les machines hors du domaine (FW01, OVS, ADMIN01, SIEM01, SUPERVISION01, BACKUP01).
 
 ## Secrets

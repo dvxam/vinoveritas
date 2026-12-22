@@ -1,6 +1,6 @@
 # Module `debian_vm`
 
-Ce module OpenTofu fabrique une VM prête à l'emploi. Toutes les VM du labo l'utilisent, de l'étape 2 à l'étape 8. Il sert aussi pour Ubuntu (CLIENT01), malgré son nom : seule l'image de base change.
+Ce module OpenTofu fabrique une VM prête à l'emploi. Toutes les VM du labo l'utilisent, de l'étape 2 à l'étape 9. Il sert aussi pour Ubuntu (CLIENT01), malgré son nom : seule l'image de base change.
 
 ## Ce qu'il crée
 

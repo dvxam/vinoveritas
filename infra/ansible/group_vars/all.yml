@@ -60,6 +60,14 @@ zabbix_psk_file: "{{ inventory_dir }}/secrets/zabbix-psk-seed"
 zabbix_psk_identity: vinoveritas-agents
 zabbix_psk: "{{ lookup('ansible.builtin.file', zabbix_psk_file) | hash('sha256') }}"
 
+# --- SIEM (Wazuh): server and agents of step 9 ------------------------------------
+wazuh_version: "4.14"
+wazuh_agent_port: 1514
+wazuh_enrollment_port: 1515
+wazuh_syslog_port: 514
+wazuh_admin_password_file: "{{ inventory_dir }}/secrets/wazuh-admin-password"
+wazuh_enrollment_password_file: "{{ inventory_dir }}/secrets/wazuh-enrollment-password"
+
 # --- Domain: services, accounts, shares (Mission 4, Mission 5) ----------------------
 # One OU and one global group GG_<service> per service
 ad_services: [Direction, RH, Comptabilite, Informatique, Commercial, Logistique]

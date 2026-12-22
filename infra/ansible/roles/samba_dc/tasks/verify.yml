@@ -93,3 +93,16 @@
       - "'ntpsigndsocket /var/lib/samba/ntp_signd' in samba_dc_chrony_conf.stdout"
     fail_msg: "{{ samba_dc_chrony.stdout }}"
     quiet: true
+
+- name: Read the Samba AD configuration
+  ansible.builtin.command: testparm -s --parameter-name="log level"
+  register: samba_dc_log_level
+  changed_when: false
+
+- name: AD authentication and directory changes are logged in JSON for SIEM01
+  ansible.builtin.assert:
+    that:
+      - "'auth_json_audit:3@/var/log/samba/auth_audit.log' in samba_dc_log_level.stdout"
+      - "'dsdb_json_audit:5@/var/log/samba/dsdb_audit.log' in samba_dc_log_level.stdout"
+    fail_msg: "{{ samba_dc_log_level.stdout }}"
+    quiet: true

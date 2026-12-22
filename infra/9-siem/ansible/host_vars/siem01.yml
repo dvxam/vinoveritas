@@ -1,0 +1,12 @@
+# Local firewall: agents from every zone (F23-F25, VLAN 20), dashboard from ADMIN only (F25),
+# and syslog from FW01's SERVEURS interface (F26).
+debian_base_allowed:
+  - name: F23-F25 Wazuh agents
+    match: ip saddr {{ lab_network }} tcp dport { {{ wazuh_agent_port }}, {{ wazuh_enrollment_port }} }
+  - name: F25 Wazuh dashboard
+    match: ip saddr {{ zones.admin.network }} tcp dport 443
+  - name: F26 FW01 syslog
+    match: ip saddr {{ zones.serveurs.gateway }} udp dport {{ wazuh_syslog_port }}
+
+# Machines expected to enroll an agent (inventory names in capitals; CLIENT01 may be off)
+wazuh_server_expected_agents: [OVS, ADMIN01, DC01, FS01, SUPERVISION01, CLIENT01]

@@ -95,6 +95,7 @@ nav:
       - Étape 6 — FS01 (Samba): labo/etape-6-files.md
       - Étape 7 — CLIENT01 (Ubuntu): labo/etape-7-client.md
       - Étape 8 — SUPERVISION01 (Zabbix): labo/etape-8-supervision.md
+      - Étape 9 — SIEM01 (Wazuh): labo/etape-9-siem.md
       - Mots de passe et accès: labo/mots-de-passe.md
   - Commandes: commandes.md
   - Plan de migration: plan-migration-linux.md

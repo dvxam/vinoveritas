@@ -18,21 +18,24 @@ flowchart LR
         proof["callback_plugins/proof.py<br/>sorties des preuves"]
     end
 
-    all["Étapes 1 à 8"]
+    all["Étapes 1 à 9"]
     host["Étape 1, hôte"]
     dc["Étape 5, DC01"]
     fs["Étape 6, FS01"]
     sup["Étape 8, SUPERVISION01"]
+    siem["Étape 9, SIEM01"]
 
     inv --> all
     vars --> all
     base --> dc
     base --> fs
     base --> sup
+    base --> siem
     samba --> dc
     dir --> dc
     pwd --> samba
     pwd --> sup
+    pwd --> siem
     files --> fs
     cockpit --> host
     cockpit --> fs
@@ -43,7 +46,7 @@ flowchart LR
 | `debian_base` | Mises à jour automatiques, SSH par clé, pare-feu local |
 | `samba_dc` | Crée le domaine, son DNS, son heure et sa politique de mots de passe |
 | `ad_directory` | Crée les OU, les comptes et les groupes |
-| `ad_passwords` | Tire au hasard les secrets manquants (`Administrator`, Zabbix), sur le Mac |
+| `ad_passwords` | Tire au hasard les secrets manquants (`Administrator`, Zabbix, Wazuh), sur le Mac |
 | `file_server` | Joint FS01 au domaine, crée les partages et leurs droits |
 | `cockpit` | Installe Cockpit, en écoute sur `127.0.0.1` seulement ; chaque machine choisit ses pages |
 | `callback_plugins/proof.py` | Callback stdout activé par les tâches `<étape>:proof` : enregistre chaque commande exécutée, sa sortie et le verdict des assertions dans `report/preuves/` |
@@ -59,7 +62,7 @@ flowchart LR
     ovs["VM ovs"]
     admin["FW01, ADMIN01<br/>zone ADMIN"]
     fw["À travers FW01"]
-    others["DC01, FS01, SUPERVISION01<br/>CLIENT01 (règle F21)"]
+    others["DC01, FS01, SIEM01, SUPERVISION01<br/>CLIENT01 (règle F21)"]
 
     mac -- "IAP" --> host -- "réseau nat" --> ovs
     ovs --> admin
@@ -68,4 +71,4 @@ flowchart LR
 
 ## Secrets
 
-`secrets/` reçoit le mot de passe d'`Administrator`, créé au premier lancement de l'étape 5, et les secrets de Zabbix, créés par l'étape 8. Le dossier est ignoré par Git. Un fichier existant n'est jamais modifié. Mots de passe des autres comptes : [Mots de passe et accès](../../docs/labo/mots-de-passe.md).
+`secrets/` reçoit le mot de passe d'`Administrator`, créé au premier lancement de l'étape 5, les secrets de Zabbix (étape 8) et ceux de Wazuh (étape 9). Le dossier est ignoré par Git. Un fichier existant n'est jamais modifié. Mots de passe des autres comptes : [Mots de passe et accès](../../docs/labo/mots-de-passe.md).

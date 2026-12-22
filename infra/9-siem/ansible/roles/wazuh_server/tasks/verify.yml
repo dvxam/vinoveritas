@@ -1,0 +1,183 @@
+# Read-only checks of SIEM01 (Wazuh server, indexer, dashboard, custom rules and agents)
+
+- name: Read the state of the services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+  loop: [wazuh-indexer, wazuh-manager, filebeat, wazuh-dashboard, chrony]
+  register: wazuh_server_state
+
+- name: The services are running
+  ansible.builtin.assert:
+    that: item.status.ActiveState == 'active'
+    fail_msg: "{{ item.item }} is {{ item.status.ActiveState }}"
+    quiet: true
+  loop: "{{ wazuh_server_state.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the listening ports
+  ansible.builtin.command: ss -Hltun
+  register: wazuh_server_ports
+  changed_when: false
+
+- name: The dashboard, agent, syslog and indexer ports match the flow matrix
+  ansible.builtin.assert:
+    that:
+      - wazuh_server_ports.stdout is search(':443\s')
+      - wazuh_server_ports.stdout is not search(':80\s')
+      - wazuh_server_ports.stdout is search(':' ~ wazuh_agent_port ~ '\s')
+      - wazuh_server_ports.stdout is search(':' ~ wazuh_enrollment_port ~ '\s')
+      - wazuh_server_ports.stdout is search(ips.siem01 | regex_escape ~ ':' ~ wazuh_syslog_port ~ '\s')
+      - wazuh_server_ports.stdout is not search('(0\.0\.0\.0|\*|\[::\]):9200\s')
+    fail_msg: "{{ wazuh_server_ports.stdout }}"
+    quiet: true
+
+- name: Read the sources of chrony
+  ansible.builtin.command: chronyc -n sources
+  register: wazuh_server_chrony
+  changed_when: false
+
+- name: SIEM01 takes the time from DC01
+  ansible.builtin.assert:
+    that: ips.dc01 in wazuh_server_chrony.stdout
+    fail_msg: "{{ wazuh_server_chrony.stdout }}"
+    quiet: true
+
+- name: Read the permissions of authd.pass
+  ansible.builtin.stat:
+    path: "{{ wazuh_server_authd_pass_file }}"
+  register: wazuh_server_authd_stat
+
+- name: Read the manager configuration
+  ansible.builtin.slurp:
+    src: /var/ossec/etc/ossec.conf
+  register: wazuh_server_ossec_conf
+
+- name: Agent enrollment requires a password and FW01 syslog is configured
+  vars:
+    ossec_text: "{{ wazuh_server_ossec_conf.content | b64decode }}"
+  ansible.builtin.assert:
+    that:
+      - wazuh_server_authd_stat.stat.exists
+      - wazuh_server_authd_stat.stat.mode == '0640'
+      - wazuh_server_authd_stat.stat.gr_name == 'wazuh'
+      - "'<use_password>yes</use_password>' in ossec_text"
+      - "('<allowed-ips>' ~ wazuh_server_syslog_allowed_ip ~ '</allowed-ips>') in ossec_text"
+    quiet: true
+
+- name: Try the default admin password against the indexer
+  ansible.builtin.uri:
+    url: "{{ wazuh_server_indexer_url }}/"
+    url_username: admin
+    url_password: "{{ item }}"
+    force_basic_auth: true
+    validate_certs: false
+    status_code: [401]
+  loop: [admin, SecretPassword]
+
+- name: Read the admin password
+  ansible.builtin.set_fact:
+    wazuh_server_admin_password: "{{ lookup('ansible.builtin.file', wazuh_admin_password_file) }}"
+  no_log: true
+
+- name: Check the indexer health with the local secret
+  ansible.builtin.uri:
+    url: "{{ wazuh_server_indexer_url }}/_cluster/health"
+    url_username: admin
+    url_password: "{{ wazuh_server_admin_password }}"
+    force_basic_auth: true
+    validate_certs: false
+    status_code: [200]
+  register: wazuh_server_health
+  no_log: true
+
+- name: The indexer cluster is healthy
+  ansible.builtin.assert:
+    that: wazuh_server_health.json.status in ['green', 'yellow']
+    fail_msg: "Indexer status: {{ wazuh_server_health.json.status | default('unknown') }}"
+    quiet: true
+
+- name: Check the dashboard over HTTPS
+  ansible.builtin.uri:
+    url: "{{ wazuh_server_dashboard_url }}/api/status"
+    url_username: admin
+    url_password: "{{ wazuh_server_admin_password }}"
+    force_basic_auth: true
+    headers:
+      osd-xsrf: "true"
+    validate_certs: false
+    status_code: [200]
+  no_log: true
+
+- name: Validate manager configuration, decoders, rules and agent.conf
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - /var/ossec/bin/wazuh-analysisd -t
+    - /var/ossec/bin/verify-agent-conf
+  changed_when: false
+
+- name: Test custom detection rules with wazuh-logtest
+  ansible.builtin.command: /var/ossec/bin/wazuh-logtest
+  args:
+    stdin: "{{ item.log }}\n"
+  loop:
+    - name: FW01 drop forward (F26, R2/R7)
+      rule: "100110"
+      log: "Dec 22 18:00:00 fw01 kernel: [ 123.456] fw01 drop forward: IN=postes OUT=serveurs SRC=10.50.30.100 DST=10.50.20.10 LEN=60 PROTO=TCP SPT=54321 DPT=22 SYN"
+    - name: Local nftables drop intra-VLAN (T21, R2)
+      rule: "100120"
+      log: "Dec 22 18:00:00 dc01 kernel: local-drop: IN=enp1s0 OUT= SRC=10.50.20.20 DST=10.50.20.10 LEN=60 PROTO=TCP SPT=54321 DPT=22 SYN"
+    - name: FS01 Samba refused access (R4/R7)
+      rule: "100101"
+      log: "Dec 22 18:00:00 fs01 smbd_audit[1234]: camille.petit|10.50.30.100|RH|connect|fail (NT_STATUS_ACCESS_DENIED)|RH"
+    - name: FS01 Samba RIB modification (R12)
+      rule: "100102"
+      log: "Dec 22 18:00:00 fs01 smbd_audit[1234]: claire.martin|10.50.30.100|Comptabilite|openat|ok|w|Fournisseurs/RIB.xlsx"
+    - name: DC01 Samba AD failed auth (R3)
+      rule: "100131"
+      log: '  JSON Authentication: {"timestamp": "2026-12-22T18:00:00+0100", "type": "Authentication", "Authentication": {"status": "NT_STATUS_WRONG_PASSWORD", "clientAccount": "sophie.morel", "remoteAddress": "ipv4:10.50.30.100:54321"}}'
+    - name: DC01 Samba AD Domain Admins change (R5)
+      rule: "100136"
+      log: '  JSON dsdbChange: {"timestamp": "2026-12-22T18:00:00+0100", "type": "dsdbChange", "dsdbChange": {"operation": "Modify", "dn": "CN=Domain Admins,CN=Users,DC=vinoveritas,DC=local", "status": "Success"}}'
+  loop_control:
+    label: "{{ item.name }}"
+  register: wazuh_server_logtest
+  changed_when: false
+
+- name: Every custom detection rule triggers as expected
+  ansible.builtin.assert:
+    that: >-
+      ("id: '" ~ item.item.rule ~ "'") in (item.stdout ~ "\n" ~ item.stderr)
+    fail_msg: "{{ item.item.name }} did not trigger rule {{ item.item.rule }}:\n{{ item.stdout }}\n{{ item.stderr }}"
+    quiet: true
+  loop: "{{ wazuh_server_logtest.results }}"
+  loop_control:
+    label: "{{ item.item.name }} -> rule {{ item.item.rule }}"
+
+# CLIENT01 is a workstation: it may be switched off. Newly enrolled agents take a few seconds.
+- name: Wait for the Wazuh agents to connect
+  ansible.builtin.command: /var/ossec/bin/agent_control -l
+  register: wazuh_server_agents
+  until: >-
+    (wazuh_server_expected_agents | reject('equalto', 'CLIENT01')
+     | map('regex_replace', '^(.*)$', 'Name: \\1,')
+     | reject('in', wazuh_server_agents.stdout_lines | select('search', 'Active') | join('\n'))
+     | list | length) == 0
+  retries: 18
+  delay: 10
+  changed_when: false
+  failed_when: false
+
+- name: Every expected machine is enrolled and active
+  ansible.builtin.assert:
+    that: >-
+      (wazuh_server_agents.stdout_lines
+       | select('search', 'Name: ' ~ item ~ ',')
+       | select('search', 'Active')
+       | list | length > 0)
+      or item == 'CLIENT01'
+    fail_msg: "{{ item }} not active in:\n{{ wazuh_server_agents.stdout }}"
+    quiet: true
+  loop: "{{ wazuh_server_expected_agents }}"
+  loop_control:
+    label: "{{ item }}"

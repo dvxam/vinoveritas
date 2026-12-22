@@ -128,18 +128,33 @@ mise tasks
 | `mise run supervision:ssh` | Ouvre une session SSH sur SUPERVISION01 (rebond hôte + OVS) |
 | `mise run supervision:forget-key` | Supprime la clé d'hôte SSH connue de `10.50.20.40` après recréation |
 
+## Étape 9 — SIEM01, Wazuh (`siem:*`)
+
+| Tâche | Description |
+|---|---|
+| `mise run siem:plan` | OpenTofu : affiche les changements prévus dans libvirt |
+| `mise run siem:apply` | OpenTofu : crée ou met à jour la VM `siem01` (Debian, Wazuh) |
+| `mise run siem:ansible` | Ansible : configure le serveur Wazuh et les agents, sauf CLIENT01 |
+| `mise run siem:client` | Ouvre F21, installe l'agent Wazuh de CLIENT01, puis referme F21 même en cas d'échec |
+| `mise run siem:verify` | Contrôles en lecture seule du serveur Wazuh, des règles (`wazuh-logtest`) et des agents, sauf CLIENT01 |
+| `mise run siem:proof` | Contrôles + enregistrement dans `report/preuves/siem-verify.txt` |
+| `mise run siem:up` | Enchaîne `siem:apply`, `siem:ansible` puis `siem:proof` |
+| `mise run siem:web` | Ouvre le tunnel vers la console Wazuh (`https://localhost:8444`, `Ctrl-C` pour fermer) |
+| `mise run siem:ssh` | Ouvre une session SSH sur SIEM01 (rebond hôte + OVS) |
+| `mise run siem:forget-key` | Supprime la clé d'hôte SSH connue de `10.50.20.30` après recréation |
+
 ## Orchestration et exploitation du labo
 
 | Tâche | Description |
 |---|---|
-| `mise run lab:up` | Lance toutes les étapes dans l'ordre (`host:up`, `network:up`, `firewall:up`, `admin:up`, `dc:up`, `files:up`, `client:up`, `supervision:up`, `supervision:client`), en s'arrêtant à la première erreur |
-| `mise run lab:proof` | Régénère les preuves des étapes 1 à 6 et 8 (`host:proof`, `network:proof`, `firewall:proof`, `admin:proof`, `dc:proof`, `files:proof`, `supervision:proof`) ; celle de CLIENT01 demande F21 ouverte (`client:up`) |
+| `mise run lab:up` | Lance toutes les étapes dans l'ordre (`host:up`, `network:up`, `firewall:up`, `admin:up`, `dc:up`, `files:up`, `client:up`, `supervision:up`, `supervision:client`, `siem:up`, `siem:client`), en s'arrêtant à la première erreur |
+| `mise run lab:proof` | Régénère les preuves des étapes 1 à 6, 8 et 9 (`host:proof`, `network:proof`, `firewall:proof`, `admin:proof`, `dc:proof`, `files:proof`, `supervision:proof`, `siem:proof`) ; celle de CLIENT01 demande F21 ouverte (`client:up`) |
 | `mise run lab:test` | Exécute la recette transverse inter-machines (`infra/tests/recette.yml`) en trois phases (`pre-f21`, `F21` ouverte puis refermée) |
 | `mise run lab:test-proof` | Exécute la recette transverse et enregistre la preuve dans `report/preuves/recette-verify.txt` |
 | `mise run lab:idempotence-proof` | Vérifie l'absence de dérive OpenTofu (`2-network`, `3-firewall`) et `changed=0` sur `network.yml`, `firewall.yml`, `dc.yml` et `files.yml` (`report/preuves/idempotence-verify.txt`) |
 | `mise run ssh` | Session SSH sur `lab-vm-host` (avec un argument : exécute la commande à distance) |
 | `mise run cockpit` | Ouvre le tunnel SSH vers Cockpit (`https://localhost:9090`, `Ctrl-C` pour fermer) |
-| `mise run passwords` | Affiche en clair les comptes et leurs mots de passe : domaine, Zabbix, Cockpit (lecture locale, sans connexion au labo) |
+| `mise run passwords` | Affiche en clair les comptes et leurs mots de passe : domaine, Zabbix, Wazuh, Cockpit (lecture locale, sans connexion au labo) |
 | `mise run start` | Démarre la VM hôte GCP (`lab-vm-host`) |
 | `mise run stop` | Arrête la VM hôte GCP (le disque reste facturé) |
 

@@ -1,0 +1,240 @@
+# SIEM01: Wazuh 4.14 all-in-one (indexer, manager, Filebeat, dashboard), on Debian 13.
+
+- name: Create the missing passwords
+  ansible.builtin.include_role:
+    name: ad_passwords
+  vars:
+    ad_passwords_files:
+      - "{{ wazuh_admin_password_file }}"
+      - "{{ wazuh_enrollment_password_file }}"
+
+- name: Read the passwords
+  ansible.builtin.set_fact:
+    wazuh_server_admin_password: "{{ lookup('ansible.builtin.file', wazuh_admin_password_file) }}"
+    wazuh_server_enrollment_password: "{{ lookup('ansible.builtin.file', wazuh_enrollment_password_file) }}"
+  no_log: true
+
+# Keep SIEM01's FQDN mapped to its VLAN 20 address rather than 127.0.1.1
+- name: Stop cloud-init from managing /etc/hosts
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud.cfg.d/99-etc-hosts.cfg
+    mode: "0644"
+    content: |
+      manage_etc_hosts: false
+
+- name: Remove the 127.0.1.1 entry
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s'
+    state: absent
+
+- name: Give SIEM01 its full name in /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^{{ ips.siem01 | regex_escape }}\s'
+    line: "{{ ips.siem01 }} siem01.{{ lab_domain }} siem01"
+
+- name: Install prerequisites and chrony
+  ansible.builtin.apt:
+    name:
+      - adduser
+      - chrony
+      - curl
+      - debconf
+      - gnupg
+      - libcap2-bin
+      - procps
+      - tar
+    update_cache: true
+    cache_valid_time: 3600
+
+# Events are correlated by timestamp: synchronize with DC01 like every other server
+- name: Drop the Debian NTP pool (unreachable from SERVEURS)
+  ansible.builtin.lineinfile:
+    path: /etc/chrony/chrony.conf
+    regexp: '^pool '
+    state: absent
+  notify: Restart chrony
+
+- name: Take the time from DC01
+  ansible.builtin.copy:
+    dest: /etc/chrony/conf.d/domain.conf
+    mode: "0644"
+    content: |
+      server {{ ips.dc01 }} iburst
+  notify: Restart chrony
+
+- name: Check whether Wazuh is already installed
+  ansible.builtin.stat:
+    path: /etc/wazuh-dashboard/opensearch_dashboards.yml
+  register: wazuh_server_installed
+
+- name: Check for leftover installer files from an interrupted run
+  ansible.builtin.stat:
+    path: "{{ wazuh_server_install_files }}"
+  register: wazuh_server_leftover
+  when: not wazuh_server_installed.stat.exists
+
+- name: Install the Wazuh all-in-one stack (indexer, manager, Filebeat, dashboard)
+  when: not wazuh_server_installed.stat.exists
+  block:
+    - name: Download the Wazuh installation assistant
+      ansible.builtin.get_url:
+        url: "{{ wazuh_server_installer_url }}"
+        dest: "{{ wazuh_server_installer_path }}"
+        mode: "0700"
+
+    # Debian 13 removed software-properties-common; the assistant lists it in APT dependencies
+    - name: Remove software-properties-common from the installer dependencies on Debian 13
+      ansible.builtin.replace:
+        path: "{{ wazuh_server_installer_path }}"
+        regexp: '\bsoftware-properties-common\b'
+        replace: ''
+
+    # -a: all-in-one; -i: ignore OS version check (Debian 13); -o: overwrite an interrupted run
+    - name: Run the Wazuh installation assistant
+      ansible.builtin.command:
+        argv: >-
+          {{ ['bash', wazuh_server_installer_path, '-a', '-i']
+             + (['-o'] if wazuh_server_leftover.stat.exists | default(false) else []) }}
+        chdir: /root
+      changed_when: true
+
+- name: Check if the Wazuh installation archive exists
+  ansible.builtin.stat:
+    path: "{{ wazuh_server_install_files }}"
+  register: wazuh_server_archive
+
+- name: Restrict permissions on the installation archive
+  ansible.builtin.file:
+    path: "{{ wazuh_server_install_files }}"
+    owner: root
+    group: root
+    mode: "0400"
+  when: wazuh_server_archive.stat.exists
+
+- name: Ensure the Wazuh indexer is started before checking the admin password
+  ansible.builtin.systemd_service:
+    name: wazuh-indexer
+    enabled: true
+    state: started
+
+# Synchronize the admin password of the indexer/dashboard with our local secret (idempotent)
+- name: Test the admin password against the Wazuh indexer
+  ansible.builtin.uri:
+    url: "{{ wazuh_server_indexer_url }}/"
+    url_username: admin
+    url_password: "{{ wazuh_server_admin_password }}"
+    force_basic_auth: true
+    validate_certs: false
+    status_code: [200, 401]
+  register: wazuh_server_admin_check
+  until: wazuh_server_admin_check.status | default(0) in [200, 401]
+  retries: 18
+  delay: 5
+  no_log: true
+
+- name: Set the admin password from the local secret
+  ansible.builtin.command:
+    argv:
+      - bash
+      - /usr/share/wazuh-indexer/tools/wazuh-passwords-tool.sh
+      - -u
+      - admin
+      - -p
+      - "{{ wazuh_server_admin_password }}"
+  when: wazuh_server_admin_check.status != 200
+  changed_when: true
+  no_log: true
+
+- name: Write the shared agent enrollment password
+  ansible.builtin.copy:
+    dest: "{{ wazuh_server_authd_pass_file }}"
+    content: "{{ wazuh_server_enrollment_password }}\n"
+    owner: root
+    group: wazuh
+    mode: "0640"
+  no_log: true
+  notify: Restart wazuh-manager
+
+- name: Require the shared password for agent enrollment
+  ansible.builtin.replace:
+    path: /var/ossec/etc/ossec.conf
+    regexp: '(<auth>[\s\S]*?<use_password>)no(</use_password>)'
+    replace: '\g<1>yes\g<2>'
+  notify: Restart wazuh-manager
+
+# Allow rebuilt lab VMs to re-enroll immediately with the same name (still guarded by authd.pass)
+- name: Allow immediate re-enrollment of rebuilt VMs
+  ansible.builtin.replace:
+    path: /var/ossec/etc/ossec.conf
+    regexp: '(<disconnected_time enabled=")yes(">)[^<]*(</disconnected_time>)'
+    replace: '\g<1>no\g<2>0\g<3>'
+  notify: Restart wazuh-manager
+
+- name: Remove the re-enrollment cooldown after registration
+  ansible.builtin.replace:
+    path: /var/ossec/etc/ossec.conf
+    regexp: '(<after_registration_time>)[^<]*(</after_registration_time>)'
+    replace: '\g<1>0\g<2>'
+  notify: Restart wazuh-manager
+
+- name: Receive syslog from FW01 on UDP 514 (F26)
+  ansible.builtin.blockinfile:
+    path: /var/ossec/etc/ossec.conf
+    insertbefore: '</ossec_config>'
+    marker: "  <!-- {mark} ANSIBLE MANAGED SYSLOG F26 -->"
+    block: |2
+        <remote>
+          <connection>syslog</connection>
+          <port>{{ wazuh_syslog_port }}</port>
+          <protocol>udp</protocol>
+          <allowed-ips>{{ wazuh_server_syslog_allowed_ip }}</allowed-ips>
+          <local_ip>{{ ips.siem01 }}</local_ip>
+        </remote>
+  notify: Restart wazuh-manager
+
+- name: Deploy custom decoders (Samba full_audit, Samba AD JSON, FW01 and local nftables)
+  ansible.builtin.template:
+    src: local_decoder.xml.j2
+    dest: /var/ossec/etc/decoders/local_decoder.xml
+    owner: root
+    group: wazuh
+    mode: "0640"
+  notify: Restart wazuh-manager
+
+- name: Deploy custom detection rules (Mission 7)
+  ansible.builtin.template:
+    src: local_rules.xml.j2
+    dest: /var/ossec/etc/rules/local_rules.xml
+    owner: root
+    group: wazuh
+    mode: "0640"
+  notify: Restart wazuh-manager
+
+- name: Validate the manager configuration, decoders and rules
+  ansible.builtin.command: /var/ossec/bin/wazuh-analysisd -t
+  changed_when: false
+
+- name: Configure centralized agent settings (FIM and DC01 AD audit logs)
+  ansible.builtin.template:
+    src: agent.conf.j2
+    dest: /var/ossec/etc/shared/default/agent.conf
+    owner: wazuh
+    group: wazuh
+    mode: "0640"
+  notify: Restart wazuh-manager
+
+- name: Validate the centralized agent configuration
+  ansible.builtin.command: /var/ossec/bin/verify-agent-conf
+  changed_when: false
+
+- name: Start the Wazuh services and chrony at boot
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: [chrony, wazuh-indexer, wazuh-manager, filebeat, wazuh-dashboard]
+
+- name: Flush handlers before installing the agents
+  ansible.builtin.meta: flush_handlers

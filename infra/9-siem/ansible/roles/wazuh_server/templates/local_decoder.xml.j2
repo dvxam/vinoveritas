@@ -1,0 +1,42 @@
+<!-- {{ ansible_managed }} -->
+<!-- Custom decoders for Vino Veritas (Mission 7): FS01 Samba full_audit, DC01 Samba AD JSON audit,
+     FW01 nftables syslog drops (F26) and local nftables drops inside VLANs. -->
+
+<!-- FS01: Samba vfs_full_audit (prefix = %u|%I|%S, via journald) -->
+<decoder name="smbd-audit">
+  <program_name>^smbd_audit</program_name>
+</decoder>
+
+<decoder name="smbd-audit-fields">
+  <parent>smbd-audit</parent>
+  <regex type="pcre2">^([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|(.*)$</regex>
+  <order>srcuser, srcip, share, action, status, path</order>
+</decoder>
+
+<!-- FW01: nftables default drops forwarded over syslog UDP 514 (F26) -->
+<decoder name="fw01-drop">
+  <parent>kernel</parent>
+  <type>firewall</type>
+  <prematch type="pcre2">fw01 drop (?:input|forward): </prematch>
+  <regex type="pcre2">fw01 drop (input|forward): IN=(\S*) OUT=(\S*) .*?SRC=(\S+) DST=(\S+) .*?PROTO=(\S+)(?:.*?SPT=(\d+) DPT=(\d+))?</regex>
+  <order>chain, in_if, out_if, srcip, dstip, protocol, srcport, dstport</order>
+</decoder>
+
+<!-- Local nftables drops on servers (debian_base, intra-VLAN traffic unseen by FW01) -->
+<decoder name="local-drop">
+  <parent>kernel</parent>
+  <type>firewall</type>
+  <prematch type="pcre2">local-drop: </prematch>
+  <regex type="pcre2">local-drop: IN=(\S*) OUT=(\S*) .*?SRC=(\S+) DST=(\S+) .*?PROTO=(\S+)(?:.*?SPT=(\d+) DPT=(\d+))?</regex>
+  <order>in_if, out_if, srcip, dstip, protocol, srcport, dstport</order>
+</decoder>
+
+<!-- DC01: Samba AD JSON audit logs (auth_json_audit, dsdb_json_audit) -->
+<decoder name="samba-json-audit">
+  <prematch type="pcre2">^\s*JSON [\w ]+: </prematch>
+</decoder>
+
+<decoder name="samba-json-audit-payload">
+  <parent>samba-json-audit</parent>
+  <plugin_decoder offset="after_prematch">JSON_Decoder</plugin_decoder>
+</decoder>

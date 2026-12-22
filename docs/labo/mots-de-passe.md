@@ -26,9 +26,10 @@ La commande lit `infra/ansible/` sans se connecter au labo : elle donne les mots
 | DC01 | `debian` | Aucun (verrouillé) ; annuaire : `Administrator` | `mise run dc:ssh` |
 | FS01 | `debian` | Aucun en SSH ; pour **Cockpit**, celui choisi avec `passwd` ; partages : comptes du domaine | `mise run files:ssh` |
 | SUPERVISION01 | `debian` | Aucun (verrouillé) ; console Zabbix : `Admin` | `mise run supervision:ssh` |
+| SIEM01 | `debian` | Aucun (verrouillé) ; console Wazuh : `admin` | `mise run siem:ssh` |
 | CLIENT01 | `ubuntu` | Aucun ; session graphique : comptes du domaine | `mise run client:ssh` (F21 ouverte) |
 
-SIEM01 et BACKUP01 ne sont pas encore déployés.
+BACKUP01 n'est pas encore déployé.
 
 ## Comptes du domaine
 
@@ -71,6 +72,16 @@ cat infra/ansible/secrets/zabbix-admin-password; echo
 ```
 
 Si ce mot de passe est changé dans la console, écrire le même dans le fichier : Ansible s'en sert à chaque lancement de l'étape 8.
+
+## Console Wazuh
+
+Ouvrir la console avec `mise run siem:web`, puis `https://localhost:8444`. Le compte est `admin` ; son mot de passe, aléatoire, est créé au premier lancement de l'étape 9 :
+
+```bash
+cat infra/ansible/secrets/wazuh-admin-password; echo
+```
+
+Le secret d'enrôlement des agents est stocké à côté dans `infra/ansible/secrets/wazuh-enrollment-password`. Si le mot de passe d'`admin` est changé à la main, écrire le même dans le fichier : Ansible le vérifie à chaque lancement de l'étape 9.
 
 ## Cockpit
 
@@ -119,4 +130,4 @@ Le mot de passe doit respecter la politique du domaine : 12 caractères au moins
 
 ## Sauvegarder les secrets
 
-`infra/ansible/secrets/` n'existe que sur le poste qui a lancé Ansible. Garder une copie du mot de passe d'`Administrator` et des fichiers `zabbix-*` dans un gestionnaire de mots de passe ; ne jamais les envoyer dans Git, un message ou une capture d'écran du rapport.
+`infra/ansible/secrets/` n'existe que sur le poste qui a lancé Ansible. Garder une copie du mot de passe d'`Administrator` et des fichiers `zabbix-*` et `wazuh-*` dans un gestionnaire de mots de passe ; ne jamais les envoyer dans Git, un message ou une capture d'écran du rapport.

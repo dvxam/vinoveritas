@@ -1,0 +1,9 @@
+wazuh_server_installer_url: "https://packages.wazuh.com/{{ wazuh_version }}/wazuh-install.sh"
+wazuh_server_installer_path: /root/wazuh-install.sh
+wazuh_server_install_files: /root/wazuh-install-files.tar
+wazuh_server_indexer_url: "https://127.0.0.1:9200"
+wazuh_server_dashboard_url: "https://127.0.0.1:443"
+wazuh_server_authd_pass_file: /var/ossec/etc/authd.pass
+
+# FW01 reaches SIEM01 through its SERVEURS interface (10.50.20.1), not its ADMIN address
+wazuh_server_syslog_allowed_ip: "{{ zones.serveurs.gateway }}"

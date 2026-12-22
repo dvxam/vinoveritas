@@ -1,0 +1,71 @@
+# Wazuh agent: connects out to SIEM01 on TCP 1515 (enrollment, guarded by authd.pass) and
+# TCP 1514 (events), listening on no port (F23, F24, F25, VLAN 20).
+
+- name: Ensure the APT keyrings directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Download the GPG key of the Wazuh repository
+  ansible.builtin.get_url:
+    url: https://packages.wazuh.com/key/GPG-KEY-WAZUH
+    dest: /etc/apt/keyrings/wazuh.asc
+    mode: "0644"
+
+- name: Add the Wazuh 4.x APT repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/wazuh.sources
+    mode: "0644"
+    content: |
+      Types: deb
+      URIs: https://packages.wazuh.com/4.x/apt/
+      Suites: stable
+      Components: main
+      Architectures: amd64
+      Signed-By: /etc/apt/keyrings/wazuh.asc
+  register: wazuh_agent_repo
+
+# The index itself, not only the change: a failed download must be retried on the next run
+- name: Look for the index of the Wazuh repository
+  ansible.builtin.find:
+    paths: /var/lib/apt/lists
+    patterns: "packages.wazuh.com_*"
+  register: wazuh_agent_index
+
+- name: Read the packages of the Wazuh repository
+  ansible.builtin.apt:
+    update_cache: true
+  when: wazuh_agent_repo is changed or wazuh_agent_index.matched == 0
+
+- name: Install the Wazuh agent
+  ansible.builtin.apt:
+    name: wazuh-agent
+    cache_valid_time: 3600
+  environment:
+    WAZUH_MANAGER: "{{ ips.siem01 }}"
+
+- name: Write the shared enrollment password
+  ansible.builtin.copy:
+    dest: /var/ossec/etc/authd.pass
+    content: "{{ lookup('ansible.builtin.file', wazuh_enrollment_password_file) }}\n"
+    owner: root
+    group: wazuh
+    mode: "0640"
+  no_log: true
+  notify: Restart wazuh-agent
+
+- name: Configure the Wazuh agent
+  ansible.builtin.template:
+    src: ossec.conf.j2
+    dest: /var/ossec/etc/ossec.conf
+    owner: root
+    group: wazuh
+    mode: "0640"
+  notify: Restart wazuh-agent
+
+- name: Start the Wazuh agent at boot
+  ansible.builtin.systemd_service:
+    name: wazuh-agent
+    enabled: true
+    state: started
