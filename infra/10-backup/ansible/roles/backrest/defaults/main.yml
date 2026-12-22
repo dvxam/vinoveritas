@@ -1,0 +1,11 @@
+# Not packaged by Debian, so not covered by the automatic updates: to upgrade, change both lines
+# (backrest_<version>_checksums.txt in the release, line backrest_Linux_x86_64.tar.gz)
+backrest_version: 1.15.1
+backrest_sha256: d1e651847794bcea746638915a7072b9f2b1284758c3dcbbc5d2e9572a20a565
+
+backrest_port: 9898
+backrest_user: admin
+
+# The only place of the disk where the interface can restore files; emptied after a week
+backrest_restore_dir: "{{ restic_backup_mount }}/restauration"
+backrest_repo_id: vinoveritas

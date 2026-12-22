@@ -30,7 +30,7 @@ mise run passwords
 | `SUPERVISION01` | `debian` | Aucun (verrouillé) ; console Zabbix : `Admin` | `mise run ssh supervision01` |
 | `SIEM01` | `debian` | Aucun (verrouillé) ; console Wazuh : `admin` | `mise run ssh siem01` |
 | `CLIENT01` | `ubuntu` | Aucun ; session graphique : comptes du domaine | `mise run ssh client01` *(F21 ouverte)* |
-| `BACKUP01` | `debian` | Aucun (verrouillé) | `mise run ssh backup01` *(F22 ouverte)* |
+| `BACKUP01` | `debian` | Aucun (verrouillé) ; console Backrest : `admin` | `mise run ssh backup01` *(F22 ouverte)* |
 
 ---
 
@@ -56,7 +56,7 @@ mise run passwords
 
 ---
 
-## Interfaces web (Zabbix, Wazuh et Cockpit)
+## Interfaces web (Zabbix, Wazuh, Backrest et Cockpit)
 
 ### Console Zabbix
 
@@ -85,6 +85,14 @@ cat infra/ansible/secrets/wazuh-admin-password; echo
 ```
 
 Le secret d'enrôlement des agents est stocké à côté dans `infra/ansible/secrets/wazuh-enrollment-password`. Si le mot de passe d'`admin` est changé dans la console, reporter la même valeur dans ce fichier (Ansible le vérifie à chaque passage de l'étape 9).
+
+### Console Backrest (sauvegardes)
+
+```bash
+mise run backup:web   # Ouvre http://localhost:9898
+```
+
+Compte **`admin`**, mot de passe aléatoire généré au premier lancement de l'étape 10 dans `infra/ansible/secrets/backup-web-password`. Il ne se change pas dans la console : modifier ce fichier, puis relancer `mise run up backup`.
 
 ### Cockpit (hôte et FS01)
 

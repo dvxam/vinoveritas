@@ -1,0 +1,30 @@
+{
+  "instance": "backup01",
+  "auth": {
+    "users": [
+      { "name": "{{ backrest_user }}", "passwordBcrypt": "${file:/etc/backrest/user-hash}" }
+    ]
+  },
+  "repos": [
+    {
+      "id": "{{ backrest_repo_id }}",
+      "uri": "{{ restic_backup_repository }}",
+      "password": "${file:/etc/restic/password}",
+      "env": ["RESTIC_CACHE_DIR=/var/cache/backrest"],
+      "flags": ["--no-lock"],
+      "prunePolicy": { "schedule": { "disabled": true } },
+      "checkPolicy": { "schedule": { "disabled": true } }
+    }
+  ],
+  "plans": [
+{% for source in restic_backup_sources %}
+    {
+      "id": "{{ source.name }}",
+      "repo": "{{ backrest_repo_id }}",
+      "paths": ["{{ restic_backup_sources_dir }}/{{ source.name }}"],
+      "schedule": { "disabled": true },
+      "retention": { "policyTimeBucketed": {{ restic_backup_keep | to_json }} }
+    }{{ '' if loop.last else ',' }}
+{% endfor %}
+  ]
+}

@@ -278,6 +278,12 @@ l'annuaire de DC01 :
 - *avec un contrôle du dépôt* à chaque passage. Si une source est absente ou
   vide, la sauvegarde est en échec et aucune ancienne n'est supprimée.
 
+Une console web, *Backrest*, sert à parcourir les sauvegardes et à restaurer
+un fichier. Elle n'écoute que sur BACKUP01, demande un mot de passe et
+s'ouvre par un tunnel SSH depuis ADMIN01 (F22). Le système lui interdit
+d'écrire dans le dépôt : même un compte volé sur cette console ne peut pas
+supprimer de sauvegarde. Elle donne en revanche accès à leur contenu.
+
 Le test T10 supprime un fichier de FS01, le restaure et le remet en place
 avec les droits de son partage. Il restaure aussi à part la dernière
 sauvegarde complète.

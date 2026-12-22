@@ -67,6 +67,7 @@ mise run cockpit           # Consoles des VM sur l'hôte : https://localhost:909
 mise run files:web         # Fichiers et droits sur FS01 : https://localhost:9092
 mise run supervision:web   # Console Zabbix : https://localhost:8443
 mise run siem:web          # Console Wazuh : https://localhost:8444
+mise run backup:web        # Console Backrest : http://localhost:9898
 
 # Afficher tous les comptes et mots de passe (en local, sans connexion)
 mise run passwords

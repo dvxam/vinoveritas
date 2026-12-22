@@ -1,0 +1,121 @@
+# Backrest: web interface to browse the restic repository and restore files. The backups stay
+# with restic-backup.timer; the interface only reads the repository, on 127.0.0.1.
+
+- name: Create the missing password of the interface on the control host
+  ansible.builtin.include_role:
+    name: ad_passwords
+  vars:
+    ad_passwords_files: ["{{ backup_web_password_file }}"]
+
+- name: Install mkpasswd
+  ansible.builtin.apt:
+    name: [whois]
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create the directories of Backrest
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "/opt/backrest/{{ backrest_version }}", mode: "0755" }
+    - { path: /etc/backrest, mode: "0700" }
+    - { path: "{{ backrest_restore_dir }}", mode: "0700" }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Download Backrest
+  ansible.builtin.get_url:
+    url: "https://github.com/garethgeorge/backrest/releases/download/v{{ backrest_version }}/backrest_Linux_x86_64.tar.gz"
+    dest: "/opt/backrest/backrest-{{ backrest_version }}.tar.gz"
+    checksum: "sha256:{{ backrest_sha256 }}"
+    mode: "0644"
+
+- name: Extract Backrest
+  ansible.builtin.unarchive:
+    src: "/opt/backrest/backrest-{{ backrest_version }}.tar.gz"
+    dest: "/opt/backrest/{{ backrest_version }}"
+    remote_src: true
+    include: [backrest]
+    owner: root
+    group: root
+    creates: "/opt/backrest/{{ backrest_version }}/backrest"
+
+# A bcrypt hash has a random salt: only write a new one when the current one does not match
+- name: Write the hash of the password
+  ansible.builtin.shell: |
+    set -euo pipefail
+    umask 077
+    password=$(cat)
+    file=/etc/backrest/user-hash
+    if [ -s "$file" ] && printf '%s' "$password" \
+      | perl -e 'open my $f, "<", $ARGV[0] or exit 1; chomp(my $h = <$f>); my $p = <STDIN>; exit(crypt($p, $h) eq $h ? 0 : 1)' "$file"; then
+      exit 0
+    fi
+    printf '%s' "$password" | mkpasswd --method=bcrypt --rounds=10 --stdin > "$file"
+    echo changed
+  args:
+    executable: /bin/bash
+    stdin: "{{ lookup('ansible.builtin.file', backup_web_password_file) }}"
+    stdin_add_newline: false
+  register: backrest_hash
+  changed_when: "'changed' in backrest_hash.stdout"
+  no_log: true
+  notify: Restart backrest
+
+- name: Write the configuration
+  ansible.builtin.template:
+    src: config.json.j2
+    dest: /etc/backrest/config.json
+    owner: root
+    group: root
+    mode: "0600"
+    validate: "/opt/backrest/{{ backrest_version }}/backrest --validate-config --external-config %s"
+  notify: Restart backrest
+
+- name: Install the service
+  ansible.builtin.template:
+    src: backrest.service.j2
+    dest: /etc/systemd/system/backrest.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: backrest_unit
+  notify: Restart backrest
+
+# Backrest lists the snapshots when it starts: restart it after each backup, failed or not
+- name: Create the drop-in directory of the backup service
+  ansible.builtin.file:
+    path: /etc/systemd/system/restic-backup.service.d
+    state: directory
+    mode: "0755"
+
+- name: Show each new backup in the interface
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/restic-backup.service.d/backrest.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Service]
+      ExecStopPost=-/usr/bin/systemctl --no-block try-restart backrest.service
+  register: backrest_dropin
+
+- name: Remove the restored files after a week
+  ansible.builtin.copy:
+    dest: /etc/tmpfiles.d/backrest-restore.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      d {{ backrest_restore_dir }} 0700 root root 7d
+
+- name: Start Backrest at boot
+  ansible.builtin.systemd_service:
+    name: backrest
+    enabled: true
+    state: started
+    daemon_reload: "{{ backrest_unit is changed or backrest_dropin is changed }}"

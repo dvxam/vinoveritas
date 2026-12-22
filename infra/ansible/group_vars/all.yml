@@ -76,6 +76,7 @@ backup_smb_share: Sauvegarde$
 backup_smb_password_file: "{{ inventory_dir }}/secrets/backup-smb-password"
 # Without this key, the backups cannot be read
 backup_restic_password_file: "{{ inventory_dir }}/secrets/backup-restic-password"
+backup_web_password_file: "{{ inventory_dir }}/secrets/backup-web-password"
 
 # --- Domain: services, accounts, shares (Mission 4, Mission 5) ----------------------
 # One OU and one global group GG_<service> per service

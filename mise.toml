@@ -100,6 +100,30 @@ mise run firewall:close
 exit $status
 '''
 
+# F22 only stays open while the SSH session starts: FW01 then lets the established one live
+[tasks."backup:web"]
+description = "Tunnel to the backup console: http://localhost:9898 (Ctrl-C to close)"
+run = '''
+socket=$(mktemp -d)/ssh
+mise run firewall:open-f22 || exit 1
+infra/bin/lab-ssh -N -M -S "$socket" -L 9898:127.0.0.1:9898 -o ExitOnForwardFailure=yes backup01 &
+tunnel=$!
+trap 'kill "$tunnel" 2>/dev/null; rm -rf "${socket%/ssh}"' EXIT INT TERM
+tries=0
+until ssh -S "$socket" -O check backup01 2>/dev/null; do
+  tries=$((tries + 1))
+  if [ "$tries" -ge 60 ] || ! kill -0 "$tunnel" 2>/dev/null; then
+    echo "Tunnel to BACKUP01 not established" >&2
+    mise run firewall:close
+    exit 1
+  fi
+  sleep 1
+done
+mise run firewall:close || echo "F22 may still be open: mise run firewall:close" >&2
+echo 'Tunnel open: http://localhost:9898 (Ctrl-C to close)'
+wait "$tunnel"
+'''
+
 # BACKUP01 is reached through the temporary rule F22, closed again whatever happens
 [tasks."backup:restore-proof"]
 description = "Open F22, lose a file on FS01, restore it from BACKUP01, save the report proof, close F22"

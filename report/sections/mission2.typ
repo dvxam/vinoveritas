@@ -388,7 +388,8 @@ pas FW01 et relèvent du pare-feu local de la machine jointe.
   (`X7`).
 - *Sorties Internet encadrées (`F8`, `F9`, `F10`, `F17`–`F20`)* : web
   (80/443) pour les postes sans DNS externe (`X5`), HTTPS 443 uniquement
-  pour les mises à jour des serveurs (`X6`), miroirs Debian pour BACKUP01,
+  pour les mises à jour des serveurs (`X6`), miroirs Debian et GitHub pour
+  BACKUP01,
   liste blanche `SORTIE_ADMIN` pour ADMIN. Aucune entrée depuis le WAN
   (`X1`, `X2`).
 - *Administration, sauvegarde et SIEM (`F11`–`F15`, `F21`–`F26`)* :

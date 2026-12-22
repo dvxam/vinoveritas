@@ -15,6 +15,7 @@
   roles:
     - debian_base
     - restic_backup
+    - backrest
 
 # Second play: handlers (sshd, nftables) have run
 - name: Check BACKUP01
@@ -30,6 +31,11 @@
     - name: Check the backups
       ansible.builtin.include_role:
         name: restic_backup
+        tasks_from: verify
+
+    - name: Check the web interface
+      ansible.builtin.include_role:
+        name: backrest
         tasks_from: verify
 
 # Optional restore drill (mise run backup:restore-proof, measures 3, 11 and 13)
