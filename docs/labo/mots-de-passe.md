@@ -1,133 +1,144 @@
 # Mots de passe et accès aux machines
 
-Cette page indique **où trouver les mots de passe** et quel compte utiliser sur chaque machine.
+Cette page indique **quel compte utiliser sur chaque machine** et **où trouver les mots de passe** de la maquette.
 
-Deux règles suffisent dans la plupart des cas :
+Deux règles couvrent presque tous les usages :
 
-- **Administrer une machine** : SSH par clé, sans mot de passe, puis `sudo` sans mot de passe.
-- **Agir comme un utilisateur du domaine** (session sur CLIENT01, partages de FS01) : le mot de passe initial se déduit du login, `Sophie.Morel-2026` pour `sophie.morel`.
+- **Administrer une machine en SSH** : connexion par clé sans mot de passe (`mise run ssh <machine>`), puis `sudo` sans mot de passe.
+- **Agir comme un collaborateur du domaine** (session sur `CLIENT01`, partages de `FS01`) : le mot de passe initial se déduit du login, par exemple `Sophie.Morel-2026` pour `sophie.morel`.
 
-Pour tout afficher d'un coup, sur le poste qui a lancé Ansible :
+Pour tout afficher d'un seul coup depuis le poste qui a lancé Ansible (lecture locale, sans connexion au labo) :
 
 ```bash
 mise run passwords
 ```
 
-La commande lit `infra/ansible/` sans se connecter au labo : elle donne les mots de passe **initiaux** des comptes du domaine, pas ceux choisis ensuite. Ils s'affichent en clair : pas de capture d'écran.
+*(Les mots de passe s'affichent en clair : ne jamais faire de capture d'écran de cette sortie. La commande affiche les mots de passe **initiaux** des utilisateurs, pas ceux qu'ils ont choisis ensuite.)*
 
-## Par machine
+---
+
+## Accès par machine
 
 | Machine | Compte d'administration | Mot de passe | Commande d'accès |
 |---|---|---|---|
-| Hôte `lab-vm-host` | `debian` | Aucun en SSH ; pour **Cockpit**, celui choisi avec `passwd` | `mise run ssh` |
-| OVS | `debian` | Aucun (verrouillé) | `mise run network:ssh` |
-| FW01 | `debian` | Aucun (verrouillé) | `mise run firewall:ssh` |
-| ADMIN01 | `debian` | Aucun (verrouillé) | `mise run admin:ssh` |
-| DC01 | `debian` | Aucun (verrouillé) ; annuaire : `Administrator` | `mise run dc:ssh` |
-| FS01 | `debian` | Aucun en SSH ; pour **Cockpit**, celui choisi avec `passwd` ; partages : comptes du domaine | `mise run files:ssh` |
-| SUPERVISION01 | `debian` | Aucun (verrouillé) ; console Zabbix : `Admin` | `mise run supervision:ssh` |
-| SIEM01 | `debian` | Aucun (verrouillé) ; console Wazuh : `admin` | `mise run siem:ssh` |
-| CLIENT01 | `ubuntu` | Aucun ; session graphique : comptes du domaine | `mise run client:ssh` (F21 ouverte) |
+| Hôte `lab-vm-host` | `debian` | Aucun en SSH ; pour **Cockpit**, celui défini par `passwd` | `mise run ssh` |
+| `OVS` | `debian` | Aucun (verrouillé) | `mise run ssh ovs` |
+| `FW01` | `debian` | Aucun (verrouillé) | `mise run ssh fw01` |
+| `ADMIN01` | `debian` | Aucun (verrouillé) | `mise run ssh admin01` |
+| `DC01` | `debian` | Aucun (verrouillé) ; annuaire : `Administrator` | `mise run ssh dc01` |
+| `FS01` | `debian` | Aucun en SSH ; pour **Cockpit**, celui défini par `passwd` ; partages : comptes du domaine | `mise run ssh fs01` |
+| `SUPERVISION01` | `debian` | Aucun (verrouillé) ; console Zabbix : `Admin` | `mise run ssh supervision01` |
+| `SIEM01` | `debian` | Aucun (verrouillé) ; console Wazuh : `admin` | `mise run ssh siem01` |
+| `CLIENT01` | `ubuntu` | Aucun ; session graphique : comptes du domaine | `mise run ssh client01` *(F21 ouverte)* |
 
-BACKUP01 n'est pas encore déployé.
+`BACKUP01` n'est pas encore déployé.
 
-## Comptes du domaine
+---
 
-| Compte | Mot de passe |
-|---|---|
-| Utilisateur : `sophie.morel` | Initial : `Sophie.Morel-2026` |
-| Administration, service Informatique : `adm-lea.girard` | Initial : `Adm-Lea.Girard-2026` |
-| `Administrator`, administrateur du domaine | Aléatoire, dans `infra/ansible/secrets/ad-administrator-password` |
+## Comptes du domaine (`vinoveritas.local`)
 
-La règle : le login avec une majuscule au début de chaque mot, puis `-2026` (`ad_initial_password_suffix`). La politique du domaine refuse le login seul : il faut 12 caractères au moins, et trois types de caractères. La liste des comptes est dans `ad_users` (`infra/ansible/group_vars/all.yml`).
+| Type de compte | Exemple | Mot de passe |
+|---|---|---|
+| Collaborateur | `sophie.morel` | Initial : `Sophie.Morel-2026` |
+| Administrateur IT | `adm-lea.girard` | Initial : `Adm-Lea.Girard-2026` |
+| Administrateur du domaine | `Administrator` | Aléatoire, dans `infra/ansible/secrets/ad-administrator-password` |
 
-Le mot de passe d'`Administrator` est créé au premier lancement de l'étape 5, sur le poste qui lance Ansible, et ignoré par Git. Depuis la racine du dépôt :
+**Règle des mots de passe initiaux** : le login avec une majuscule à chaque mot, suivi de `-2026` (`ad_initial_password_suffix`). La liste des comptes est dans `ad_users` (`infra/ansible/group_vars/all.yml`).
+
+- **Sur `CLIENT01`** : ouvrir la session avec le nom court (`sophie.morel`). `Administrator` et les comptes `adm-*` y sont refusés.
+- **Sur `FS01`** : ouvrir les partages `\\fs01\<partage>` selon la matrice des droits.
+
+!!! danger "Pour la maquette uniquement"
+    Les mots de passe initiaux suivent une règle publique et se devinent : tant qu'un compte n'a pas été ouvert une première fois, n'importe qui dans le labo peut le prendre, y compris un compte `adm-*`.
+
+!!! warning "Changement obligatoire à la première connexion"
+    Chaque collaborateur doit changer son mot de passe dès sa première ouverture de session. S'il est oublié ensuite, il faut le réinitialiser (voir plus bas).
+
+---
+
+## Interfaces web (Zabbix, Wazuh et Cockpit)
+
+### Console Zabbix
 
 ```bash
-# L'afficher (le fichier n'a pas de retour à la ligne final)
-cat infra/ansible/secrets/ad-administrator-password; echo
-
-# Ou le copier sans l'afficher (macOS)
-pbcopy < infra/ansible/secrets/ad-administrator-password
+mise run supervision:web   # Ouvre https://localhost:8443
 ```
 
-!!! danger "Pour la maquette seulement"
-    Ces mots de passe se devinent, et la règle est publique. Tant qu'un compte n'a pas servi, n'importe qui dans le labo peut le prendre, y compris un compte `adm-`, administrateur du domaine.
-
-!!! warning "Mot de passe initial seulement"
-    Un compte d'utilisateur doit changer son mot de passe à la **première connexion**. Ensuite, le nouveau mot de passe n'est connu que de la personne qui l'a choisi. S'il est perdu, il faut le [réinitialiser](#reinitialiser-un-mot-de-passe).
-
-### Où les utiliser
-
-- **CLIENT01** : ouvrir la session avec le nom court (`sophie.morel`). `Administrator` et les comptes `adm-` y sont refusés (mesure 7).
-- **FS01** : partages `\\fs01\<partage>`, selon la matrice des droits de la mission 5.
-- **`Administrator`** : utilisé par Ansible pour joindre FS01 et CLIENT01 au domaine.
-
-## Console Zabbix
-
-Ouvrir la console avec `mise run supervision:web`, puis `https://localhost:8443`. Le compte est `Admin` ; son mot de passe, aléatoire, est créé au premier lancement de l'étape 8 :
+Compte **`Admin`**, mot de passe aléatoire généré au premier lancement de l'étape 8 dans `infra/ansible/secrets/zabbix-admin-password` :
 
 ```bash
 cat infra/ansible/secrets/zabbix-admin-password; echo
 ```
 
-Si ce mot de passe est changé dans la console, écrire le même dans le fichier : Ansible s'en sert à chaque lancement de l'étape 8.
+Si ce mot de passe est changé depuis l'interface Zabbix, reporter exactement la même valeur dans ce fichier (Ansible l'utilise à chaque passage de l'étape 8).
 
-## Console Wazuh
+### Console Wazuh
 
-Ouvrir la console avec `mise run siem:web`, puis `https://localhost:8444`. Le compte est `admin` ; son mot de passe, aléatoire, est créé au premier lancement de l'étape 9 :
+```bash
+mise run siem:web   # Ouvre https://localhost:8444
+```
+
+Compte **`admin`**, mot de passe aléatoire généré au premier lancement de l'étape 9 dans `infra/ansible/secrets/wazuh-admin-password` :
 
 ```bash
 cat infra/ansible/secrets/wazuh-admin-password; echo
 ```
 
-Le secret d'enrôlement des agents est stocké à côté dans `infra/ansible/secrets/wazuh-enrollment-password`. Si le mot de passe d'`admin` est changé à la main, écrire le même dans le fichier : Ansible le vérifie à chaque lancement de l'étape 9.
+Le secret d'enrôlement des agents est stocké à côté dans `infra/ansible/secrets/wazuh-enrollment-password`. Si le mot de passe d'`admin` est changé dans la console, reporter la même valeur dans ce fichier (Ansible le vérifie à chaque passage de l'étape 9).
 
-## Cockpit
+### Cockpit (hôte et FS01)
 
-Cockpit demande le mot de passe du compte `debian` de l'**hôte**. Il est choisi à la main et n'est enregistré nulle part dans le dépôt. Pour le définir, ou le remplacer s'il est oublié :
-
-```bash
-mise run ssh sudo passwd debian
-```
-
-Celui de **FS01** (`mise run files:web`) suit la même règle, avec son propre mot de passe :
+Cockpit utilise le mot de passe local du compte `debian`, défini manuellement (jamais stocké dans le dépôt) :
 
 ```bash
-mise run files:ssh sudo passwd debian
+# Hôte (mise run cockpit -> https://localhost:9090)
+mise run ssh host sudo passwd debian
+
+# FS01 (mise run files:web -> https://localhost:9092)
+mise run ssh fs01 sudo passwd debian
 ```
 
-## Console d'une VM
+---
 
-Sans mot de passe local, la console de Cockpit affiche une invite de connexion inutilisable avec `debian` ou `ubuntu`. Pour s'en servir, par exemple avant une modification du réseau, donner un mot de passe temporaire au compte tant que SSH répond, puis le verrouiller de nouveau :
+## Procédures avancées (dépannage et secrets)
 
-```bash
-# Dans la VM, après « mise run firewall:ssh » par exemple
-sudo passwd debian      # avant l'intervention
-sudo passwd -l debian   # après
-```
+??? info "Lire ou copier le mot de passe d'Administrator"
+    Créé automatiquement au premier lancement de l'étape 5 dans `infra/ansible/secrets/ad-administrator-password` (hors Git) et utilisé par Ansible pour joindre `FS01` et `CLIENT01`.
 
-SSH refuse les mots de passe dans tous les cas sur les VM Debian.
+    ```bash
+    # L'afficher (le fichier n'a pas de retour à la ligne final)
+    cat infra/ansible/secrets/ad-administrator-password; echo
 
-## Réinitialiser un mot de passe
+    # Le copier dans le presse-papiers sans l'afficher (macOS)
+    pbcopy < infra/ansible/secrets/ad-administrator-password
+    ```
 
-Sur DC01 (`mise run dc:ssh`). Sans mot de passe dans la commande, `samba-tool` le demande, ce qui évite de le laisser dans l'historique :
+    !!! danger "Garder le fichier synchronisé avec DC01"
+        Si vous modifiez le mot de passe d'`Administrator` avec `samba-tool`, reportez la nouvelle valeur dans `infra/ansible/secrets/ad-administrator-password` sans retour à la ligne final. Si le fichier est supprimé alors que le domaine existe déjà, Ansible en génère un nouveau qui ne correspondra plus à `DC01`.
 
-```bash
-# Nouveau mot de passe provisoire, à changer à la prochaine connexion
-sudo samba-tool user setpassword sophie.morel --must-change-at-next-login
+??? info "Réinitialiser ou déverrouiller un compte utilisateur sur DC01"
+    Connectez-vous à `DC01` (`mise run ssh dc01`). Sans mot de passe sur la ligne de commande, `samba-tool` le demande de manière interactive (évite l'historique shell) :
 
-# Compte verrouillé après 5 échecs (sinon, attendre 15 minutes)
-sudo samba-tool user unlock sophie.morel
-```
+    ```bash
+    # Nouveau mot de passe provisoire, à changer à la prochaine connexion
+    sudo samba-tool user setpassword sophie.morel --must-change-at-next-login
 
-Le mot de passe doit respecter la politique du domaine : 12 caractères au moins, complexité exigée, 12 derniers mots de passe refusés. Il expire au bout de 42 jours.
+    # Déverrouiller un compte bloqué après 5 échecs (sinon attendre 15 minutes)
+    sudo samba-tool user unlock sophie.morel
+    ```
 
-!!! danger "`Administrator` : garder le fichier à jour"
-    Ansible lit `ad-administrator-password` à chaque lancement des étapes 5 à 7. Après `samba-tool user setpassword Administrator`, écrire le même mot de passe dans ce fichier, sans retour à la ligne final.
+    Politique du domaine : 12 caractères minimum, 3 types de caractères, 12 derniers mots de passe refusés, expiration après 42 jours.
 
-    Si le fichier est supprimé alors que le domaine existe, Ansible en génère un nouveau **qui ne correspond pas** au mot de passe du domaine : réinitialiser alors `Administrator` avec la valeur du nouveau fichier.
+??? info "Utiliser la console graphique d'une VM en secours"
+    Sans mot de passe local, la console de Cockpit affiche une invite de connexion inutilisable avec `debian` ou `ubuntu`. Avant une modification réseau risquée, posez un mot de passe temporaire tant que SSH répond, puis reverrouillez-le ensuite :
 
-## Sauvegarder les secrets
+    ```bash
+    # Exemple sur FW01 (après « mise run ssh fw01 »)
+    sudo passwd debian      # avant l'intervention
+    sudo passwd -l debian   # après l'intervention
+    ```
 
-`infra/ansible/secrets/` n'existe que sur le poste qui a lancé Ansible. Garder une copie du mot de passe d'`Administrator` et des fichiers `zabbix-*` et `wazuh-*` dans un gestionnaire de mots de passe ; ne jamais les envoyer dans Git, un message ou une capture d'écran du rapport.
+    SSH refuse de toute façon la connexion par mot de passe sur toutes les VM Debian.
+
+??? info "Sauvegarder le dossier `infra/ansible/secrets/`"
+    `infra/ansible/secrets/` n'existe que sur le poste qui exécute Ansible (ignoré par Git). Conserver une sauvegarde de `ad-administrator-password` et des fichiers `zabbix-*` et `wazuh-*` dans un gestionnaire de mots de passe ; ne jamais les committer ni les partager dans une capture d'écran.

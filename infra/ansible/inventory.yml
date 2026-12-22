@@ -1,74 +1,34 @@
 all:
   vars:
-    lab_ssh: "{{ (inventory_dir ~ '/../bin/lab-ssh') | realpath }}"
+    ansible_ssh_common_args: "-F '{{ (inventory_dir ~ '/../ssh_config') | realpath }}'"
   hosts:
     lab-vm-host:
-      ansible_user: debian # same account as in LAB_SSH_ARGS
-      # Set by mise.toml: run Ansible through mise, or in a shell where mise is active
-      ansible_ssh_common_args: "{{ lookup('ansible.builtin.env', 'LAB_SSH_ARGS') }}"
+      ansible_user: debian
     ovs:
       ansible_host: "{{ ovs_nat_ip }}" # temporary nat card, ../2-network/tofu/ovs.tf
       ansible_user: debian
-      # Through the host VM. accept-new: a rebuilt VM has a new host key (mise run network:forget-key)
-      ansible_ssh_common_args: >-
-        -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand="'{{ lab_ssh }}' -W %h:%p lab-vm-host"
     fw01:
-      # ADMIN interface: FW01 is administered from the ADMIN zone only (F13). The host has no
-      # address in the lab, so the last hop is OVS, whose management port is in VLAN 10 (step 2).
       ansible_host: "{{ ips.fw01 }}"
       ansible_user: debian
-      # %%h: left for the inner ssh, to OVS. accept-new: mise run firewall:forget-key after a rebuild.
-      ansible_ssh_common_args: >-
-        -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
     admin01:
-      # ADMIN zone (VLAN 10): the host has no address in the lab, so the last hop is OVS.
       ansible_host: "{{ ips.admin01 }}"
       ansible_user: debian
-      # %%h: left for the inner ssh, to OVS. accept-new: mise run admin:forget-key after a rebuild.
-      ansible_ssh_common_args: >-
-        -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
     dc01:
-      # SERVEURS zone: from OVS (ADMIN zone) through FW01, flow F11 (SSH)
       ansible_host: "{{ ips.dc01 }}"
       ansible_user: debian
-      ansible_ssh_common_args: >-
-        -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
     fs01:
       ansible_host: "{{ ips.fs01 }}"
       ansible_user: debian
-      ansible_ssh_common_args: >-
-        -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
     siem01:
       ansible_host: "{{ ips.siem01 }}"
       ansible_user: debian
-      ansible_ssh_common_args: >-
-        -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
     supervision01:
       ansible_host: "{{ ips.supervision01 }}"
       ansible_user: debian
-      ansible_ssh_common_args: >-
-        -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
     client01:
-      # POSTES zone: only while the temporary rule F21 is enabled on FW01 (mise run client:up)
+      # POSTES zone: only while the temporary rule F21 is enabled on FW01
       ansible_host: "{{ client01_ip }}"
       ansible_user: ubuntu
-      ansible_ssh_common_args: >-
-        -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new
-        -o ProxyCommand='{{ lab_ssh }} -W %%h:%%p lab-vm-host' -W %h:%p debian@{{ ovs_nat_ip }}"
   children:
     # Machines with a Zabbix agent (step 8)
     supervised:

@@ -10,487 +10,140 @@ pandoc = "3.14"
 [env]
 CLOUDSDK_CORE_PROJECT = "vinoveritas-1312"
 CLOUDSDK_COMPUTE_ZONE = "europe-west9-a"
-# SSH options to the host VM through IAP, also read by the Ansible inventory
-LAB_SSH_ARGS = "{{vars.ssh_args}}"
 # Silence cryptography's DSA deprecation warning triggered by ansible-core's ssh_agent import
 PYTHONWARNINGS = "ignore:DSA is deprecated"
 
-# accept-new: IAP already authenticates the instance, and a re-created VM has a new host key
-[vars]
-ssh_args = "-o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand='gcloud compute start-iap-tunnel %h 22 --listen-on-stdin --verbosity=error'"
+# --- Lab steps (host, network, firewall, admin, dc, files, client, supervision, siem) ---
 
-[tasks."host:plan"]
-description = "Step 1: show what tofu would change on GCP"
-dir = "infra/1-host/tofu"
-run = ["tofu init -input=false", "tofu plan"]
+[tasks.plan]
+description = "OpenTofu plan for a step (host|network|firewall|admin|dc|files|client|supervision|siem)"
+run = "infra/bin/lab plan"
 
-[tasks."host:apply"]
-description = "Step 1: create or update the host VM on GCP"
-dir = "infra/1-host/tofu"
-run = ["tofu init -input=false", "tofu apply"]
+[tasks.apply]
+description = "OpenTofu apply for a step"
+run = "infra/bin/lab apply"
 
-[tasks."host:ansible"]
-description = "Step 1: configure the host VM (libvirt, base images, Cockpit)"
-dir = "infra/1-host/ansible"
-run = "ansible-playbook host.yml"
+[tasks.ansible]
+description = "Run Ansible for a step (extra args forwarded to ansible-playbook)"
+run = "infra/bin/lab ansible"
 
-[tasks."host:verify"]
-description = "Step 1: read-only checks of the host VM"
-dir = "infra/1-host/ansible"
-run = "ansible-playbook host.yml --tags verify"
+[tasks.verify]
+description = "Read-only Ansible checks for a step"
+run = "infra/bin/lab verify"
 
-[tasks."host:proof"]
-description = "Step 1: run the host checks and save their output as a report proof"
-dir = "infra/1-host/ansible"
-env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
-run = '''
-proof={{config_root}}/report/preuves/host-verify.txt
-ansible-playbook host.yml --tags verify > "$proof" 2>&1
-status=$?
-cat "$proof"
-exit $status
-'''
+[tasks.proof]
+description = "Run a step's checks and save their output in report/preuves/"
+run = "infra/bin/lab proof"
 
 # Each tofu apply shows its plan and waits for "yes": the stop point to review it
-[tasks."host:up"]
-description = "Step 1: apply, configure, then check and save the proof"
-run = [{ task = "host:apply" }, { task = "host:ansible" }, { task = "host:proof" }]
+[tasks.up]
+description = "Run apply, ansible and proof for a step (handles F21 for client)"
+run = "infra/bin/lab up"
 
-[tasks."host:forget-key"]
-description = "Step 1: forget the host key of the VM, after re-creating it"
-run = "ssh-keygen -R lab-vm-host"
+[tasks.ssh]
+description = "SSH to a lab machine (default: lab-vm-host; accepts host or step name)"
+run = "infra/bin/lab ssh"
 
-[tasks."network:plan"]
-description = "Step 2: show what tofu would change in libvirt"
-dir = "infra/2-network/tofu"
-run = ["tofu init -input=false", "tofu plan"]
+[tasks.forget-key]
+description = "Forget the SSH host key of a recreated machine (host or step name)"
+run = "infra/bin/lab forget-key"
 
-[tasks."network:apply"]
-description = "Step 2: create or update the libvirt networks and the OVS VM"
-dir = "infra/2-network/tofu"
-run = ["tofu init -input=false", "tofu apply"]
-
-[tasks."network:ansible"]
-description = "Step 2: configure Open vSwitch in the OVS VM"
-dir = "infra/2-network/ansible"
-run = "ansible-playbook network.yml"
-
-[tasks."network:verify"]
-description = "Step 2: read-only checks of the libvirt networks and of Open vSwitch"
-dir = "infra/2-network/ansible"
-run = "ansible-playbook network.yml --tags verify"
-
-[tasks."network:proof"]
-description = "Step 2: run the network checks and save their output as a report proof"
-dir = "infra/2-network/ansible"
-env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
-run = '''
-proof={{config_root}}/report/preuves/network-verify.txt
-ansible-playbook network.yml --tags verify > "$proof" 2>&1
-status=$?
-cat "$proof"
-exit $status
-'''
-
-[tasks."network:up"]
-description = "Step 2: apply, configure, then check and save the proof"
-run = [{ task = "network:apply" }, { task = "network:ansible" }, { task = "network:proof" }]
-
-[tasks."network:ssh"]
-description = "Step 2: SSH to the OVS VM, through the host VM"
-run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"'{{config_root}}/infra/bin/lab-ssh' -W %h:%p lab-vm-host\" 192.168.206.2"
-
-[tasks."network:forget-key"]
-description = "Step 2: forget the host key of the OVS VM, after re-creating it"
-run = "ssh-keygen -R 192.168.206.2"
-
-[tasks."firewall:plan"]
-description = "Step 3: show what tofu would change in libvirt"
-dir = "infra/3-firewall/tofu"
-run = ["tofu init -input=false", "tofu plan"]
-
-[tasks."firewall:apply"]
-description = "Step 3: create or update the FW01 VM (Debian, nftables)"
-dir = "infra/3-firewall/tofu"
-run = ["tofu init -input=false", "tofu apply"]
-
-[tasks."firewall:ansible"]
-description = "Step 3: configure FW01 (VLANs, nftables, DHCP, DNS, NTP, logs)"
-dir = "infra/3-firewall/ansible"
-run = "ansible-playbook firewall.yml"
-
-[tasks."firewall:verify"]
-description = "Step 3: read-only checks of FW01"
-dir = "infra/3-firewall/ansible"
-run = "ansible-playbook firewall.yml --tags verify"
-
-[tasks."firewall:proof"]
-description = "Step 3: run the checks of FW01 and save their output as a report proof"
-dir = "infra/3-firewall/ansible"
-env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
-run = '''
-proof={{config_root}}/report/preuves/firewall-verify.txt
-ansible-playbook firewall.yml --tags verify > "$proof" 2>&1
-status=$?
-cat "$proof"
-exit $status
-'''
-
-[tasks."firewall:up"]
-description = "Step 3: apply, configure, then check and save the proof"
-run = [{ task = "firewall:apply" }, { task = "firewall:ansible" }, { task = "firewall:proof" }]
-
-[tasks."firewall:ssh"]
-description = "Step 3: SSH to FW01, through the host and OVS"
-run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.10.1"
-
-[tasks."firewall:forget-key"]
-description = "Step 3: forget the host key of FW01, after re-creating it"
-run = "ssh-keygen -R 10.50.10.1"
+# --- Step-specific operations and web tunnels --------------------------------------
 
 # Temporary rules (F21, F22): enabled only for an intervention, then closed again
 [tasks."firewall:open-f21"]
-description = "Step 3: enable the temporary rule F21 (SSH from ADMIN to POSTES) on FW01"
+description = "Enable the temporary rule F21 (SSH from ADMIN to POSTES) on FW01"
 dir = "infra/3-firewall/ansible"
 run = "ansible-playbook firewall.yml --tags rules -e '{\"firewall_enable\": [\"F21\"]}'"
 
 [tasks."firewall:close"]
-description = "Step 3: disable every temporary rule on FW01"
+description = "Disable every temporary rule on FW01"
 dir = "infra/3-firewall/ansible"
 run = "ansible-playbook firewall.yml --tags rules"
 
-[tasks."admin:plan"]
-description = "Step 4: show what tofu would change in libvirt"
-dir = "infra/4-admin/tofu"
-run = ["tofu init -input=false", "tofu plan"]
-
-[tasks."admin:apply"]
-description = "Step 4: create or update the ADMIN01 VM"
-dir = "infra/4-admin/tofu"
-run = ["tofu init -input=false", "tofu apply"]
-
-[tasks."admin:ansible"]
-description = "Step 4: configure ADMIN01 (HTTPS APT, admin tools, SSH hardening)"
-dir = "infra/4-admin/ansible"
-run = "ansible-playbook admin.yml"
-
-[tasks."admin:verify"]
-description = "Step 4: read-only checks of ADMIN01"
-dir = "infra/4-admin/ansible"
-run = "ansible-playbook admin.yml --tags verify"
-
-[tasks."admin:proof"]
-description = "Step 4: run the ADMIN01 checks and save their output as a report proof"
-dir = "infra/4-admin/ansible"
-env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
-run = '''
-proof={{config_root}}/report/preuves/admin-verify.txt
-ansible-playbook admin.yml --tags verify > "$proof" 2>&1
-status=$?
-cat "$proof"
-exit $status
-'''
-
-[tasks."admin:up"]
-description = "Step 4: apply, configure, then check and save the proof"
-run = [{ task = "admin:apply" }, { task = "admin:ansible" }, { task = "admin:proof" }]
-
-[tasks."admin:ssh"]
-description = "Step 4: SSH to ADMIN01, through the host and OVS"
-run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.10.10"
-
-[tasks."admin:forget-key"]
-description = "Step 4: forget the host key of ADMIN01, after re-creating it"
-run = "ssh-keygen -R 10.50.10.10"
-
-[tasks."dc:plan"]
-description = "Step 5: show what tofu would change in libvirt"
-dir = "infra/5-dc/tofu"
-run = ["tofu init -input=false", "tofu plan"]
-
-[tasks."dc:apply"]
-description = "Step 5: create or update the DC01 VM (Debian, Samba AD)"
-dir = "infra/5-dc/tofu"
-run = ["tofu init -input=false", "tofu apply"]
-
-[tasks."dc:ansible"]
-description = "Step 5: configure DC01 (Samba AD DC, DNS, NTP, OUs, accounts, groups)"
-dir = "infra/5-dc/ansible"
-run = "ansible-playbook dc.yml"
-
-[tasks."dc:verify"]
-description = "Step 5: read-only checks of DC01"
-dir = "infra/5-dc/ansible"
-run = "ansible-playbook dc.yml --tags verify"
-
-[tasks."dc:proof"]
-description = "Step 5: run the checks of DC01 and save their output as a report proof"
-dir = "infra/5-dc/ansible"
-env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
-run = '''
-proof={{config_root}}/report/preuves/dc-verify.txt
-ansible-playbook dc.yml --tags verify > "$proof" 2>&1
-status=$?
-cat "$proof"
-exit $status
-'''
-
-[tasks."dc:up"]
-description = "Step 5: apply, configure, then check and save the proof"
-run = [{ task = "dc:apply" }, { task = "dc:ansible" }, { task = "dc:proof" }]
-
-[tasks."dc:ssh"]
-description = "Step 5: SSH to DC01, through the host and OVS"
-run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.20.10"
-
-[tasks."dc:forget-key"]
-description = "Step 5: forget the host key of DC01, after re-creating it"
-run = "ssh-keygen -R 10.50.20.10"
-
-[tasks."files:plan"]
-description = "Step 6: show what tofu would change in libvirt"
-dir = "infra/6-files/tofu"
-run = ["tofu init -input=false", "tofu plan"]
-
-[tasks."files:apply"]
-description = "Step 6: create or update the FS01 VM (Debian, Samba)"
-dir = "infra/6-files/tofu"
-run = ["tofu init -input=false", "tofu apply"]
-
-[tasks."files:ansible"]
-description = "Step 6: configure FS01 (domain member, shares, ACLs, SMB encryption, audit)"
-dir = "infra/6-files/ansible"
-run = "ansible-playbook files.yml"
-
-[tasks."files:verify"]
-description = "Step 6: read-only checks of FS01"
-dir = "infra/6-files/ansible"
-run = "ansible-playbook files.yml --tags verify"
-
-[tasks."files:proof"]
-description = "Step 6: run the checks of FS01 and save their output as a report proof"
-dir = "infra/6-files/ansible"
-env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
-run = '''
-proof={{config_root}}/report/preuves/files-verify.txt
-ansible-playbook files.yml --tags verify > "$proof" 2>&1
-status=$?
-cat "$proof"
-exit $status
-'''
-
-[tasks."files:up"]
-description = "Step 6: apply, configure, then check and save the proof"
-run = [{ task = "files:apply" }, { task = "files:ansible" }, { task = "files:proof" }]
-
-[tasks."files:ssh"]
-description = "Step 6: SSH to FS01, through the host and OVS"
-run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.20.20"
-
-# 9092: 9090 is Cockpit on the host, 9091 the directory interface (dc:web)
-[tasks."files:web"]
-description = "Step 6: tunnel to Cockpit on FS01 (files, rights): open https://localhost:9092 while it runs, Ctrl-C to close"
-run = [
-  "echo 'Tunnel open: https://localhost:9092 (Ctrl-C to close)'",
-  "ssh -N -L 9092:127.0.0.1:9090 -o ExitOnForwardFailure=yes -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.20.20",
-]
-
-[tasks."files:forget-key"]
-description = "Step 6: forget the host key of FS01, after re-creating it"
-run = "ssh-keygen -R 10.50.20.20"
-
-[tasks."client:plan"]
-description = "Step 7: show what tofu would change in libvirt"
-dir = "infra/7-client/tofu"
-run = ["tofu init -input=false", "tofu plan"]
-
-[tasks."client:apply"]
-description = "Step 7: create or update the CLIENT01 VM (Ubuntu Desktop)"
-dir = "infra/7-client/tofu"
-run = ["tofu init -input=false", "tofu apply"]
-
-[tasks."client:ansible"]
-description = "Step 7: configure CLIENT01 (desktop, domain join, local admins, updates), F21 open"
-dir = "infra/7-client/ansible"
-run = "ansible-playbook client.yml"
-
-[tasks."client:verify"]
-description = "Step 7: read-only checks of CLIENT01 (F21 open)"
-dir = "infra/7-client/ansible"
-run = "ansible-playbook client.yml --tags verify"
-
-[tasks."client:proof"]
-description = "Step 7: run the checks of CLIENT01 and save their output as a report proof"
-dir = "infra/7-client/ansible"
-env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
-run = '''
-proof={{config_root}}/report/preuves/client-verify.txt
-ansible-playbook client.yml --tags verify > "$proof" 2>&1
-status=$?
-cat "$proof"
-exit $status
-'''
-
-# CLIENT01 is reached through the temporary rule F21, closed again whatever happens
-[tasks."client:up"]
-description = "Step 7: open F21, apply, configure, check and save the proof, close F21"
-run = '''
-mise run firewall:open-f21 || exit 1
-mise run client:apply && mise run client:ansible && mise run client:proof
-status=$?
-mise run firewall:close
-exit $status
-'''
-
-[tasks."client:ssh"]
-description = "Step 7: SSH to CLIENT01, through the host and OVS"
-run = "ssh -t -o User=ubuntu -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.30.100"
-
-[tasks."client:forget-key"]
-description = "Step 7: forget the host key of CLIENT01, after re-creating it"
-run = "ssh-keygen -R 10.50.30.100"
-
-[tasks."supervision:plan"]
-description = "Step 8: show what tofu would change in libvirt"
-dir = "infra/8-supervision/tofu"
-run = ["tofu init -input=false", "tofu plan"]
-
-[tasks."supervision:apply"]
-description = "Step 8: create or update the SUPERVISION01 VM (Debian, Zabbix)"
-dir = "infra/8-supervision/tofu"
-run = ["tofu init -input=false", "tofu apply"]
-
-[tasks."supervision:ansible"]
-description = "Step 8: configure the Zabbix server and the agents, except CLIENT01"
-dir = "infra/8-supervision/ansible"
-run = "ansible-playbook supervision.yml --limit '!client01'"
-
 # CLIENT01 is reached through the temporary rule F21, closed again whatever happens
 [tasks."supervision:client"]
-description = "Step 8: open F21, install the agent of CLIENT01, close F21"
+description = "Open F21, install the Zabbix agent on CLIENT01, close F21"
 run = '''
 mise run firewall:open-f21 || exit 1
-(cd infra/8-supervision/ansible && ansible-playbook supervision.yml --limit client01)
-status=$?
+status=0
+(cd infra/8-supervision/ansible && ansible-playbook supervision.yml --limit client01) || status=$?
 mise run firewall:close
 exit $status
 '''
-
-[tasks."supervision:verify"]
-description = "Step 8: read-only checks of the Zabbix server and the agents, except CLIENT01"
-dir = "infra/8-supervision/ansible"
-run = "ansible-playbook supervision.yml --limit '!client01' --tags verify"
-
-[tasks."supervision:proof"]
-description = "Step 8: run the monitoring checks and save their output as a report proof"
-dir = "infra/8-supervision/ansible"
-env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
-run = '''
-proof={{config_root}}/report/preuves/supervision-verify.txt
-ansible-playbook supervision.yml --limit '!client01' --tags verify > "$proof" 2>&1
-status=$?
-cat "$proof"
-exit $status
-'''
-
-[tasks."supervision:up"]
-description = "Step 8: apply, configure, then check and save the proof"
-run = [{ task = "supervision:apply" }, { task = "supervision:ansible" }, { task = "supervision:proof" }]
-
-# From OVS, in the ADMIN zone: the only one allowed to open the console (F29)
-[tasks."supervision:web"]
-description = "Step 8: tunnel to Zabbix: open https://localhost:8443 while it runs, Ctrl-C to close"
-run = [
-  "echo 'Tunnel open: https://localhost:8443 (Ctrl-C to close)'",
-  "ssh -N -L 8443:10.50.20.40:443 -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"'{{config_root}}/infra/bin/lab-ssh' -W %h:%p lab-vm-host\" 192.168.206.2",
-]
-
-[tasks."supervision:ssh"]
-description = "Step 8: SSH to SUPERVISION01, through the host and OVS"
-run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.20.40"
-
-[tasks."supervision:forget-key"]
-description = "Step 8: forget the host key of SUPERVISION01, after re-creating it"
-run = "ssh-keygen -R 10.50.20.40"
-
-[tasks."siem:plan"]
-description = "Step 9: show what tofu would change in libvirt"
-dir = "infra/9-siem/tofu"
-run = ["tofu init -input=false", "tofu plan"]
-
-[tasks."siem:apply"]
-description = "Step 9: create or update the SIEM01 VM (Debian, Wazuh)"
-dir = "infra/9-siem/tofu"
-run = ["tofu init -input=false", "tofu apply"]
-
-[tasks."siem:ansible"]
-description = "Step 9: configure the Wazuh server and the agents, except CLIENT01"
-dir = "infra/9-siem/ansible"
-run = "ansible-playbook siem.yml --limit '!client01'"
 
 # CLIENT01 is reached through the temporary rule F21, closed again whatever happens
 [tasks."siem:client"]
-description = "Step 9: open F21, install the Wazuh agent of CLIENT01, close F21"
+description = "Open F21, install the Wazuh agent on CLIENT01, close F21"
 run = '''
 mise run firewall:open-f21 || exit 1
-(cd infra/9-siem/ansible && ansible-playbook siem.yml --limit client01)
-status=$?
+status=0
+(cd infra/9-siem/ansible && ansible-playbook siem.yml --limit client01) || status=$?
 mise run firewall:close
 exit $status
 '''
 
-[tasks."siem:verify"]
-description = "Step 9: read-only checks of the Wazuh server and the agents, except CLIENT01"
-dir = "infra/9-siem/ansible"
-run = "ansible-playbook siem.yml --limit '!client01' --tags verify"
+[tasks.cockpit]
+description = "Tunnel to Cockpit on the host: https://localhost:9090 (Ctrl-C to close)"
+run = [
+  "echo 'Tunnel open: https://localhost:9090 (Ctrl-C to close)'",
+  "infra/bin/lab-ssh -N -L 9090:127.0.0.1:9090 -o ExitOnForwardFailure=yes lab-vm-host",
+]
 
-[tasks."siem:proof"]
-description = "Step 9: run the SIEM checks and save their output as a report proof"
-dir = "infra/9-siem/ansible"
-env = { ANSIBLE_NOCOLOR = "1", ANSIBLE_STDOUT_CALLBACK = "proof" }
-run = '''
-proof={{config_root}}/report/preuves/siem-verify.txt
-ansible-playbook siem.yml --limit '!client01' --tags verify > "$proof" 2>&1
-status=$?
-cat "$proof"
-exit $status
-'''
+# 9092: 9090 is Cockpit on the host
+[tasks."files:web"]
+description = "Tunnel to Cockpit on FS01: https://localhost:9092 (Ctrl-C to close)"
+run = [
+  "echo 'Tunnel open: https://localhost:9092 (Ctrl-C to close)'",
+  "infra/bin/lab-ssh -N -L 9092:127.0.0.1:9090 -o ExitOnForwardFailure=yes fs01",
+]
 
-[tasks."siem:up"]
-description = "Step 9: apply, configure, then check and save the proof"
-run = [{ task = "siem:apply" }, { task = "siem:ansible" }, { task = "siem:proof" }]
+# From OVS, in the ADMIN zone: the only one allowed to open the console (F29)
+[tasks."supervision:web"]
+description = "Tunnel to Zabbix console: https://localhost:8443 (Ctrl-C to close)"
+run = [
+  "echo 'Tunnel open: https://localhost:8443 (Ctrl-C to close)'",
+  "infra/bin/lab-ssh -N -L 8443:10.50.20.40:443 -o ExitOnForwardFailure=yes ovs",
+]
 
 # From OVS, in the ADMIN zone: the only one allowed to open the dashboard (F25).
 # 8444: 8443 is already taken by Zabbix (supervision:web).
 [tasks."siem:web"]
-description = "Step 9: tunnel to Wazuh: open https://localhost:8444 while it runs, Ctrl-C to close"
+description = "Tunnel to Wazuh console: https://localhost:8444 (Ctrl-C to close)"
 run = [
   "echo 'Tunnel open: https://localhost:8444 (Ctrl-C to close)'",
-  "ssh -N -L 8444:10.50.20.30:443 -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"'{{config_root}}/infra/bin/lab-ssh' -W %h:%p lab-vm-host\" 192.168.206.2",
+  "infra/bin/lab-ssh -N -L 8444:10.50.20.30:443 -o ExitOnForwardFailure=yes ovs",
 ]
 
-[tasks."siem:ssh"]
-description = "Step 9: SSH to SIEM01, through the host and OVS"
-run = "ssh -t -o User=debian -o StrictHostKeyChecking=accept-new -o ProxyCommand=\"ssh -o StrictHostKeyChecking=accept-new -o ProxyCommand='{{config_root}}/infra/bin/lab-ssh -W %%h:%%p lab-vm-host' -W %h:%p debian@192.168.206.2\" 10.50.20.30"
-
-[tasks."siem:forget-key"]
-description = "Step 9: forget the host key of SIEM01, after re-creating it"
-run = "ssh-keygen -R 10.50.20.30"
+# --- Global lab orchestration, tests and lifecycle ---------------------------------
 
 [tasks."lab:up"]
 description = "Every step in order, stopping at the first failure"
 run = [
-  { task = "host:up" }, { task = "network:up" }, { task = "firewall:up" }, { task = "admin:up" },
-  { task = "dc:up" }, { task = "files:up" }, { task = "client:up" },
-  { task = "supervision:up" }, { task = "supervision:client" },
-  { task = "siem:up" }, { task = "siem:client" },
+  "infra/bin/lab up host",
+  "infra/bin/lab up network",
+  "infra/bin/lab up firewall",
+  "infra/bin/lab up admin",
+  "infra/bin/lab up dc",
+  "infra/bin/lab up files",
+  "infra/bin/lab up client",
+  "infra/bin/lab up supervision",
+  { task = "supervision:client" },
+  "infra/bin/lab up siem",
+  { task = "siem:client" },
 ]
 
 [tasks."lab:proof"]
 description = "Run the checks of every step and save their output as report proofs"
 run = [
-  { task = "host:proof" }, { task = "network:proof" }, { task = "firewall:proof" }, { task = "admin:proof" },
-  { task = "dc:proof" }, { task = "files:proof" }, { task = "supervision:proof" }, { task = "siem:proof" },
+  "infra/bin/lab proof host",
+  "infra/bin/lab proof network",
+  "infra/bin/lab proof firewall",
+  "infra/bin/lab proof admin",
+  "infra/bin/lab proof dc",
+  "infra/bin/lab proof files",
+  "infra/bin/lab proof supervision",
+  "infra/bin/lab proof siem",
 ]
 
 [tasks."lab:test"]
@@ -606,26 +259,15 @@ now=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
     && tofu apply -auto-approve -no-color -replace=module.fw01.libvirt_domain.vm
 ) >> "$proof" 2>&1 || { cat "$proof"; exit 1; }
 
-mise run firewall:forget-key >> "$proof" 2>&1 || true
-mise run firewall:ansible >> "$proof" 2>&1 || { cat "$proof"; exit 1; }
+infra/bin/lab forget-key firewall >> "$proof" 2>&1 || true
+infra/bin/lab ansible firewall >> "$proof" 2>&1 || { cat "$proof"; exit 1; }
 (cd infra/8-supervision/ansible && ansible-playbook supervision.yml --limit fw01) >> "$proof" 2>&1 || { cat "$proof"; exit 1; }
-ANSIBLE_STDOUT_CALLBACK=proof mise run firewall:verify >> "$proof" 2>&1 || { cat "$proof"; exit 1; }
+ANSIBLE_STDOUT_CALLBACK=proof infra/bin/lab verify firewall >> "$proof" 2>&1 || { cat "$proof"; exit 1; }
 
 elapsed=$(( $(date +%s) - start_ts ))
 printf '\n[OK] FW01 rebuilt, configured and verified in %d seconds\n' "$elapsed" >> "$proof"
 cat "$proof"
 '''
-
-[tasks.ssh]
-description = "SSH to the host VM through IAP"
-run = "ssh -t {{vars.ssh_args}} lab-vm-host"
-
-[tasks.cockpit]
-description = "Tunnel to Cockpit: open https://localhost:9090 while it runs, Ctrl-C to close"
-run = [
-  "echo 'Tunnel open: https://localhost:9090 (Ctrl-C to close)'",
-  "ssh {{vars.ssh_args}} -N -L 9090:127.0.0.1:9090 lab-vm-host",
-]
 
 [tasks.passwords]
 description = "List the accounts of the lab and their passwords (domain, Zabbix, Wazuh, Cockpit)"
@@ -638,6 +280,8 @@ run = "gcloud compute instances start lab-vm-host"
 [tasks.stop]
 description = "Stop the host VM (the disk is still billed)"
 run = "gcloud compute instances stop lab-vm-host"
+
+# --- Report (Typst) ----------------------------------------------------------------
 
 # Typst cannot test whether a file exists: list report/captures and report/preuves
 [tasks."report:index"]
@@ -686,6 +330,8 @@ description = "Report: export report/build/rapport.md (through HTML and pandoc)"
 depends = ["report:html"]
 dir = "report"
 run = "pandoc --from html --to gfm --wrap=none build/rapport.html --output build/rapport.md"
+
+# --- Documentation (MkDocs Material) -----------------------------------------------
 
 [tasks."docs:report"]
 description = "Docs: export the Typst report into docs/rapport/ for MkDocs Material"

@@ -1,5 +1,5 @@
 site_name: Vino Veritas — Infrastructure sécurisée
-site_description: Documentation technique du labo et rapport du TP « Sécurisation d'une infrastructure Windows » (IRIS).
+site_description: Architecture sécurisée, guide pratique du labo et rapport complet du projet Vino Veritas (IRIS).
 site_url: https://dvxam.github.io/vinoveritas/
 repo_name: dvxam/vinoveritas
 repo_url: https://github.com/dvxam/vinoveritas
@@ -70,8 +70,24 @@ markdown_extensions:
       alternate_style: true
 
 nav:
-  - Accueil: index.md
-  - Rapport complet:
+  - Découvrir:
+      - Accueil: index.md
+      - Au quotidien chez Vino Veritas: quotidien.md
+      - Architecture en un coup d'œil: architecture.md
+      - Glossaire: glossaire.md
+  - Guide du labo:
+      - Vue d'ensemble et démarrage: labo/index.md
+      - 1. Hôte cloud (GCP): labo/etape-1-host.md
+      - 2. Réseau et commutateur (OVS): labo/etape-2-network.md
+      - 3. Pare-feu (FW01): labo/etape-3-firewall.md
+      - 4. Poste d'administration (ADMIN01): labo/etape-4-admin.md
+      - 5. Annuaire et comptes (DC01): labo/etape-5-dc.md
+      - 6. Serveur de fichiers (FS01): labo/etape-6-files.md
+      - 7. Poste collaborateur (CLIENT01): labo/etape-7-client.md
+      - 8. Supervision (SUPERVISION01): labo/etape-8-supervision.md
+      - 9. Détection SIEM (SIEM01): labo/etape-9-siem.md
+      - Mots de passe et accès: labo/mots-de-passe.md
+  - Rapport du TP:
       - Synthèse: rapport/index.md
       - 1. Contexte: rapport/contexte.md
       - 2. Mission 1 — Analyse des risques: rapport/mission-1.md
@@ -85,18 +101,6 @@ nav:
       - Annexe A — Configuration (IaC): rapport/annexe-a.md
       - Annexe B — Contrôles automatisés: rapport/annexe-b.md
       - Annexe C — Référentiels complets: rapport/annexe-c.md
-  - Architecture: architecture.md
-  - Labo:
-      - Étape 1 — Hôte GCP: labo/etape-1-host.md
-      - Étape 2 — Réseaux et OVS: labo/etape-2-network.md
-      - Étape 3 — Pare-feu FW01: labo/etape-3-firewall.md
-      - Étape 4 — ADMIN01: labo/etape-4-admin.md
-      - Étape 5 — DC01 (Samba AD): labo/etape-5-dc.md
-      - Étape 6 — FS01 (Samba): labo/etape-6-files.md
-      - Étape 7 — CLIENT01 (Ubuntu): labo/etape-7-client.md
-      - Étape 8 — SUPERVISION01 (Zabbix): labo/etape-8-supervision.md
-      - Étape 9 — SIEM01 (Wazuh): labo/etape-9-siem.md
-      - Mots de passe et accès: labo/mots-de-passe.md
-  - Commandes: commandes.md
-  - Plan de migration: plan-migration-linux.md
-  - Rapport & CI: rapport-et-ci.md
+  - Exploitation & Projet:
+      - Commandes mise: commandes.md
+      - Fabrication du rapport et CI: rapport-et-ci.md

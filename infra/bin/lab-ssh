@@ -1,6 +1,8 @@
 #!/bin/sh
-# ssh through IAP with the options of mise.toml (LAB_SSH_ARGS), for tools that need an ssh command:
-# the libvirt provider (qemu+sshcmd://), and ProxyCommand towards the lab VMs.
-# eval: LAB_SSH_ARGS holds a quoted ProxyCommand.
-: "${LAB_SSH_ARGS:?run through mise, or in a shell where mise is active}"
-eval "exec ssh $LAB_SSH_ARGS \"\$@\""
+# SSH using infra/ssh_config (IAP -> lab-vm-host -> ovs -> lab VMs), for OpenTofu's
+# libvirt provider (qemu+sshcmd://), interactive SSH, and web tunnels.
+: "${CLOUDSDK_CORE_PROJECT:=vinoveritas-1312}"
+: "${CLOUDSDK_COMPUTE_ZONE:=europe-west9-a}"
+export CLOUDSDK_CORE_PROJECT CLOUDSDK_COMPUTE_ZONE
+dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+exec ssh -F "$dir/ssh_config" "$@"

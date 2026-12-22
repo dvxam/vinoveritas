@@ -1,21 +1,22 @@
 # Vino Veritas — Infrastructure sécurisée
 
-Dépôt unique du TP **« Sécurisation d'une infrastructure Windows »** (IRIS, module *Administration serveur Windows*) : le rapport rédigé en Typst (`report/`) et le labo d'infrastructure as code qui le met en œuvre (`infra/`).
+**Vino Veritas** est un négociant en vins de 30 collaborateurs à Bordeaux (bureaux et chai sur un même site). Après un audit de sécurité défavorable, ce projet conçoit, déploie et vérifie une infrastructure informatique fiable et cloisonnée — documentée de bout en bout et reproductible par code.
 
-Il reprend, étape par étape, deux anciens dépôts qui ne sont plus la source :
+## Ce qui change concrètement
 
-- `vinoveritas-book` : le rapport (brouillons Markdown, LaTeX, Typst) ;
-- `vinoveritas-lab` : le labo OpenTofu / Ansible qui tournait sur un serveur dédié OVH.
-
-Le labo tourne désormais sur **Google Cloud** (projet `vinoveritas-1312`, région `europe-west9`) : une VM hôte Debian 13 avec virtualisation imbriquée, qui exécute KVM/libvirt comme le faisait le serveur OVH.
-
-!!! warning "Écart au sujet"
-    Le sujet prévoit pfSense, Windows Server 2022 et Windows 11. L'auteur a choisi de les remplacer par **FW01** (Debian 13, nftables), **Samba AD** sur DC01, **Samba** sur FS01 (Debian 13) et **Ubuntu Desktop** sur CLIENT01. Cet écart et ses conséquences sont expliqués dans le rapport ; le suivi de la migration est dans [Plan de migration](plan-migration-linux.md).
+| Constat de l'audit | Solution mise en place |
+|---|---|
+| Un compte partagé par toute la Comptabilité | Un **compte nominatif** par collaborateur, avec un mot de passe individuel |
+| Tous les utilisateurs administrateurs de leur poste | Droits d'administration **retirés des postes** et réservés à une machine dédiée (`ADMIN01`) |
+| Un NAS ouvert à tous, salaires et tarifs compris | **Un dossier par service** sur `FS01`, chiffré en transit, invisible pour qui n'y a pas droit |
+| Réseau plat et pannes découvertes trop tard | **4 zones isolées** derrière un pare-feu (`FW01`) et une **supervision 24/7** (`SUPERVISION01`) |
 
 <div class="vv-report-banner" markdown="1">
-**Rapport complet du TP**
+**Selon ce que vous cherchez**
 
-Le document de référence (analyse de risques, architecture réseau, annuaire Samba AD, serveur de fichiers, sauvegardes, supervision SIEM et cahier de recette) est compilé automatiquement à chaque mise à jour de `main`.
+- **Comprendre le projet sans jargon** → [Au quotidien chez Vino Veritas](quotidien.md) · [Architecture en un coup d'œil](architecture.md) · [Glossaire](glossaire.md)
+- **Lire le rapport complet du TP** (analyse de risques, matrices, preuves) → [Rapport en ligne](rapport/index.md) · [Télécharger le PDF](https://dvxam.github.io/vinoveritas/rapport.pdf)
+- **Déployer ou tester la maquette** (OpenTofu, Ansible, commandes `mise`) → [Guide du labo](labo/index.md) · [Commandes](commandes.md)
 
 <div class="vv-report-actions" markdown="1">
 [Lire le rapport en ligne](rapport/index.md){ .md-button .md-button--primary }
@@ -24,138 +25,110 @@ Le document de référence (analyse de risques, architecture réseau, annuaire S
 </div>
 </div>
 
-## Contexte retenu
+## Les enjeux de l'entreprise
 
-**Vino Veritas** est un négociant en vins à Bordeaux de 30 collaborateurs sur un site unique (bureaux + chai), organisé en six services : Direction, RH, Comptabilité, Informatique, Commercial et Logistique.
+Six services travaillent ensemble : **Direction**, **RH**, **Comptabilité**, **Informatique**, **Commercial** et **Logistique**. L'infrastructure répond à trois priorités :
 
-- **Enjeux métier** : disponibilité en période de pic (**novembre–décembre**), confidentialité du fichier clients / tarifs et des données RH, intégrité face à la fraude au RIB.
-- **Point de départ** : un audit défavorable (comptes partagés, utilisateurs administrateurs locaux, NAS ouvert à tous, sauvegarde USB jamais testée).
-- **Cible technique** : domaine `vinoveritas.local` (Samba AD), adressage `10.50.0.0/16` segmenté en quatre VLAN (`ADMIN`, `SERVEURS`, `POSTES`, `SAUVEGARDE`), pare-feu **FW01** (Debian 13, nftables), commutateur Open vSwitch, **Debian 13** partout (`DC01` et `FS01` sous Samba, `ADMIN01`, `BACKUP01`, `SIEM01`, VM OVS), sauf le poste `CLIENT01` sous **Ubuntu Desktop**.
+- **Disponibilité** : en novembre–décembre (pic des fêtes), une panne durable bloquerait les commandes et les livraisons. La supervision repère vite un incident et le code permet de reconstruire un serveur rapidement.
+- **Confidentialité** : les tarifs et le fichier clients sont sensibles face à la concurrence ; les dossiers RH et salaires sont protégés par le RGPD.
+- **Intégrité** : les coordonnées bancaires fournisseurs (fraude au RIB) et les écritures comptables doivent rester fiables et tracées.
 
-## Parcours de la documentation
+??? note "Cadre pédagogique et choix techniques (Linux à la place de Windows)"
+    Ce dépôt réalise le TP **« Sécurisation d'une infrastructure Windows »** (IRIS, module *Administration serveur Windows*). Par choix de l'auteur, les composants Windows et pfSense prévus par le sujet sont remplacés par des équivalents libres (**Debian 13**, **Samba AD**, **nftables** et **Ubuntu Desktop**) tout en conservant le domaine Active Directory `vinoveritas.local`, les mêmes zones et les mêmes exigences de sécurité. L'écart et ses équivalences sont détaillés dans le rapport ([Contexte — Écart au sujet](rapport/contexte.md#ctx-ecart)).
+
+## Explorer le projet
 
 <div class="grid cards" markdown="1">
 
--   **Architecture globale**
+-   **Au quotidien chez Vino Veritas**
 
     ---
 
-    Vue d'ensemble GCP, KVM/libvirt, Open vSwitch, FW01, plan d'adressage `10.50.0.0/16` et chaîne d'accès sécurisée par IAP.
+    Quatre scénarios concrets (connexion, partage de fichiers, alerte de panne, intervention IT) pour voir l'infrastructure du point de vue des équipes.
+
+    [Voir le quotidien →](quotidien.md)
+
+-   **Architecture en un coup d'œil**
+
+    ---
+
+    Les 4 zones de sécurité, le rôle de chaque machine, le plan d'adressage et le fonctionnement de la maquette cloud.
 
     [Explorer l'architecture →](architecture.md)
 
--   **Étape 1 — Hôte GCP**
+-   **Guide du labo (étapes 1 à 9)**
 
     ---
 
-    Prérequis Mac, création de `lab-vm-host` (OpenTofu), configuration KVM/libvirt/Cockpit (Ansible), gestion des coûts et des accès.
+    Déploiement complet de l'hôte GCP jusqu'à la supervision Zabbix et la détection Wazuh, avec les contrôles automatiques de chaque étape.
 
-    [Déployer l'étape 1 →](labo/etape-1-host.md)
+    [Ouvrir le guide du labo →](labo/index.md)
 
--   **Étape 2 — Réseaux et OVS**
-
-    ---
-
-    Réseau `nat`, segments isolés libvirt, pool `lab` et VM Open vSwitch configurée en trunk 802.1Q et ports d'accès.
-
-    [Déployer l'étape 2 →](labo/etape-2-network.md)
-
--   **Étape 3 — Pare-feu FW01**
+-   **Mots de passe et accès**
 
     ---
 
-    VM Debian 13 dont cloud-init pose le réseau (WAN, trunk, VLAN), puis nftables, DHCP Kea, DNS Unbound, NTP et journaux par Ansible ; règles temporaires F21 et F22.
+    Quel compte utiliser sur chaque machine, où trouver les mots de passe générés et comment en réinitialiser un.
 
-    [Déployer l'étape 3 →](labo/etape-3-firewall.md)
+    [Consulter les accès →](labo/mots-de-passe.md)
 
--   **Étape 4 — ADMIN01**
-
-    ---
-
-    Poste d'administration Debian hors domaine, seul autorisé à administrer : APT en HTTPS, outils, SSH durci.
-
-    [Déployer l'étape 4 →](labo/etape-4-admin.md)
-
--   **Étape 5 — DC01 (Samba AD)**
+-   **Commandes `mise`**
 
     ---
 
-    Contrôleur du domaine `vinoveritas.local` : provisionnement Samba AD, DNS, NTP, OU, comptes nominatifs et d'administration, groupes AGDLP.
-
-    [Déployer l'étape 5 →](labo/etape-5-dc.md)
-
--   **Étape 6 — FS01 (Samba)**
-
-    ---
-
-    Serveur de fichiers membre du domaine : un partage par service, ACL selon la matrice, SMB 3 chiffré, audit des accès.
-
-    [Déployer l'étape 6 →](labo/etape-6-files.md)
-
--   **Étape 7 — CLIENT01 (Ubuntu)**
-
-    ---
-
-    Poste Ubuntu Desktop joint au domaine (realmd, SSSD), sans droits d'administration pour les utilisateurs, configuré pendant l'ouverture de F21.
-
-    [Déployer l'étape 7 →](labo/etape-7-client.md)
-
--   **Référence des commandes**
-
-    ---
-
-    Toutes les tâches `mise` pour piloter le labo, générer les preuves, compiler le rapport et prévisualiser la documentation.
+    Les commandes du quotidien et la référence complète des 34 tâches pour piloter le labo, le rapport et la documentation.
 
     [Consulter les commandes →](commandes.md)
 
--   **Rapport & CI/CD**
+-   **Fabrication du rapport & CI**
 
     ---
 
-    Typst, charte graphique, données YAML de traçabilité, captures/preuves, Conventional Commits et workflows GitHub Actions.
+    Typst, traçabilité YAML, preuves automatiques, releases et publication sur GitHub Pages.
 
-    [Découvrir le rapport et la CI →](rapport-et-ci.md)
+    [Découvrir le pipeline →](rapport-et-ci.md)
 
 </div>
 
-## Structure du dépôt
+## Démarrage rapide (équipe technique)
 
-Chaque étape de `infra/` sépare les ressources créées par OpenTofu (`tofu/`) de la configuration système appliquée par Ansible (`ansible/`).
-
-```text
-report/                      Rapport du TP en Typst (document de référence)
-  rapport_tp_windows.typ     Mise en page, page de titre, inclusion des sections
-  charte.typ, macros.typ     Charte graphique et fonctions partagées
-  sections/                  Une section par fichier (contexte, mission1 à mission8, synthèse, annexes)
-  data/                      Risques, mesures et tests en YAML (tracabilite.typ)
-  captures/, preuves/        Captures d'écran et sorties des contrôles du labo
-infra/
-  bin/lab-ssh                SSH par IAP (options centralisées dans mise.toml)
-  modules/                   Modules OpenTofu partagés (debian_vm)
-  ansible/                   Inventaire, variables (adressage, comptes, partages) et rôles partagés
-  1-host/                    Étape 1 : VM hôte KVM sur GCP (tofu/, ansible/)
-  2-network/                 Étape 2 : réseaux libvirt et VM Open vSwitch (tofu/, ansible/)
-  3-firewall/                Étape 3 : FW01, pare-feu Debian (nftables, Kea, Unbound) (tofu/, ansible/)
-  4-admin/                   Étape 4 : ADMIN01, poste d'administration (tofu/, ansible/)
-  5-dc/                      Étape 5 : DC01, Samba AD DC (tofu/, ansible/)
-  6-files/                   Étape 6 : FS01, serveur de fichiers Samba (tofu/, ansible/)
-  7-client/                  Étape 7 : CLIENT01, Ubuntu Desktop joint au domaine (tofu/, ansible/)
-docs/                        Documentation technique MkDocs Material
-mise.toml                    Versions des outils et tâches de chaque étape
-```
-
-## Démarrage rapide
+Prérequis sur Mac : [mise](https://mise.jdx.dev), le [SDK gcloud](https://cloud.google.com/sdk/docs/install) authentifié sur le projet `vinoveritas-1312` et une clé SSH `~/.ssh/id_ed25519.pub` (détails dans le [Guide du labo](labo/index.md)).
 
 ```bash
-# Installer les outils fixés dans mise.toml (opentofu, uv, ansible-core, typst, pandoc)
-mise install
-
-# Déployer tout le labo étape par étape (avec validation des plans OpenTofu)
-mise run lab:up
-
-# Compiler le rapport PDF en local (sortie dans report/build/rapport.pdf)
-mise run report:pdf
-
-# Prévisualiser cette documentation en local
-mise run docs:serve
+mise install          # Installe opentofu, uv, ansible-core, typst et pandoc
+mise run lab:up       # Déploie les étapes 1 à 9 dans l'ordre et génère les preuves
+mise run report:pdf   # Compile le rapport PDF (report/build/rapport.pdf)
+mise run docs:serve   # Prévisualise cette documentation en local
 ```
+
+??? info "Sous le capot — Structure du dépôt"
+    Chaque étape de `infra/` sépare la création des machines par OpenTofu (`tofu/`) de leur configuration système par Ansible (`ansible/`).
+
+    ```text
+    report/                      Rapport du TP en Typst (document de référence)
+      rapport_tp_windows.typ     Mise en page, page de titre, inclusion des sections
+      charte.typ, macros.typ     Charte graphique et fonctions partagées
+      sections/                  Sections (synthèse, contexte, missions 1 à 8, annexes)
+      data/                      Risques, mesures et tests en YAML (tracabilite.typ)
+      captures/, preuves/        Captures d'écran et sorties des contrôles du labo
+      scripts/export_mkdocs.py   Export automatique du rapport vers docs/rapport/
+    infra/
+      ssh_config                 Chaîne SSH unique (IAP → hôte → OVS → VM du labo)
+      bin/lab                    Dispatcher des étapes (plan, apply, ansible, verify, proof, up, ssh)
+      bin/lab-ssh                Client SSH basé sur infra/ssh_config
+      bin/lab-passwords          Affiche les comptes et mots de passe du labo
+      modules/debian_vm/         Module OpenTofu partagé (VM cloud-init Debian/Ubuntu)
+      ansible/                   Inventaire, variables partagées (adressage, comptes, partages) et rôles communs
+      1-host/                    Étape 1 : VM hôte KVM sur Google Cloud
+      2-network/                 Étape 2 : réseaux libvirt isolés et commutateur Open vSwitch
+      3-firewall/                Étape 3 : FW01, pare-feu et routeur (nftables, Kea, Unbound)
+      4-admin/                   Étape 4 : ADMIN01, poste d'administration dédié
+      5-dc/                      Étape 5 : DC01, annuaire Samba Active Directory
+      6-files/                   Étape 6 : FS01, serveur de fichiers Samba chiffré
+      7-client/                  Étape 7 : CLIENT01, poste collaborateur Ubuntu Desktop
+      8-supervision/             Étape 8 : SUPERVISION01, serveur Zabbix et agents
+      9-siem/                    Étape 9 : SIEM01, serveur Wazuh, agents et règles de détection
+      tests/                     Recette transverse (flux, annuaire, partages)
+    docs/                        Sources Markdown de cette documentation (MkDocs Material)
+    mise.toml                    Versions des outils et 34 tâches de pilotage
+    ```

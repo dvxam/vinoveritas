@@ -1,56 +1,22 @@
-# Étape 5 — Le contrôleur de domaine DC01
+# Étape 5 — L'annuaire et les comptes (DC01)
 
-Cette étape crée DC01, qui porte le domaine `vinoveritas.local` : comptes, groupes, DNS et heure.
+Crée et configure `DC01` (Debian 13, Samba AD DC), contrôleur du domaine `vinoveritas.local` : annuaire, comptes nominatifs et `adm-*`, groupes AGDLP, DNS interne et heure du domaine.
 
-Détails : [docs/labo/etape-5-dc.md](../../docs/labo/etape-5-dc.md).
+**Documentation complète et schémas** : [docs/labo/etape-5-dc.md](../../docs/labo/etape-5-dc.md) · [lire en ligne](https://dvxam.github.io/vinoveritas/labo/etape-5-dc/)
 
-## Ce que fait OpenTofu (`tofu/`)
+## Contenu du dossier
 
-Il crée la VM `dc01` (Debian 13, 2 vCPU, 2 Gio) avec une seule carte, dans la zone SERVEURS.
+| Emplacement | Rôle |
+|---|---|
+| `tofu/dc.tf` | VM `dc01` sur `seg-dc` (`10.50.20.10/24`, module `debian_vm`) |
+| `ansible/dc.yml` | Playbook assemblant les rôles partagés `debian_base`, `samba_dc`, `ad_directory` et `verify` |
 
-```mermaid
-flowchart LR
-    dc["VM dc01<br/>10.50.20.10"]
-    ovs["VM ovs<br/>VLAN 20"]
-    fw["FW01<br/>passerelle 10.50.20.1"]
+*(Les comptes `ad_users` et la matrice `shares` sont déclarés dans [`infra/ansible/group_vars/all.yml`](../ansible/group_vars/all.yml).)*
 
-    dc -- "seg-dc" --- ovs
-    ovs --- fw
-```
-
-Son DNS est lui-même une fois le domaine créé, et FW01 en secours avant cela. Tout est dans `dc.tf`, qui appelle le module [`debian_vm`](../modules/debian_vm/README.md).
-
-## Ce que fait Ansible (`ansible/`)
-
-Trois rôles [partagés](../ansible/README.md) passent dans l'ordre :
-
-```mermaid
-flowchart LR
-    base["1. debian_base<br/>mises à jour, SSH par clé,<br/>pare-feu local"]
-    samba["2. samba_dc<br/>domaine, DNS, heure,<br/>politique de mots de passe"]
-    dir["3. ad_directory<br/>OU, comptes, groupes"]
-    verify["4. contrôles<br/>lecture seule"]
-
-    base --> samba --> dir --> verify
-```
-
-Les comptes et les droits viennent de `infra/ansible/group_vars/all.yml`. Un compte n'a jamais de droit direct : il passe par le groupe de son service. Exemple avec la comptabilité :
-
-```mermaid
-flowchart LR
-    user["Compte<br/>claire.martin"]
-    gg["Groupe du service<br/>GG_Comptabilite"]
-    dl["Groupe du partage<br/>DL_Comptabilite_RW"]
-    share["Partage Comptabilite<br/>sur FS01 (étape 6)"]
-
-    user --> gg --> dl --> share
-```
-
-Un membre ajouté à la main dans l'un de ces groupes est retiré au lancement suivant. Le mot de passe initial se déduit du login (`Claire.Martin-2026`) et doit être changé à la première connexion.
-
-## Lancer
+## Commandes
 
 ```bash
-mise run dc:up       # OpenTofu, Ansible, puis contrôles et preuve
-mise run dc:verify   # Contrôles seuls
+mise run up dc       # OpenTofu, Ansible, contrôles et preuve
+mise run verify dc   # Contrôles en lecture seule
+mise run ssh dc01    # Session SSH sur DC01
 ```

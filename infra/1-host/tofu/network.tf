@@ -40,8 +40,8 @@ resource "google_compute_router_nat" "lab" {
 
 # --- Inbound: SSH from IAP only ---------------------------------------------------
 
-# The only way in: SSH tunnelled by IAP (gcloud compute ssh --tunnel-through-iap, or the
-# ProxyCommand of README.md). IAP checks the Google account first; port 22 is never reachable
+# The only way in: SSH tunnelled by IAP (gcloud compute ssh --tunnel-through-iap, or
+# infra/ssh_config). IAP checks the Google account first; port 22 is never reachable
 # from the Internet. Every other inbound flow is refused (implicit rule of a VPC).
 resource "google_compute_firewall" "ssh_from_iap" {
   name      = "allow-ssh-from-iap"

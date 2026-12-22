@@ -1,0 +1,169 @@
+#!/bin/sh
+# Dispatcher for lab step lifecycle, SSH access, and host key cleanup.
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+STEPS="host network firewall admin dc files client supervision siem"
+
+resolve_step() {
+  step_limit=""
+  case "$1" in
+    host)        step_dir="1-host";        step_playbook="host.yml" ;;
+    network)     step_dir="2-network";     step_playbook="network.yml" ;;
+    firewall)    step_dir="3-firewall";    step_playbook="firewall.yml" ;;
+    admin)       step_dir="4-admin";       step_playbook="admin.yml" ;;
+    dc)          step_dir="5-dc";          step_playbook="dc.yml" ;;
+    files)       step_dir="6-files";       step_playbook="files.yml" ;;
+    client)      step_dir="7-client";      step_playbook="client.yml" ;;
+    supervision) step_dir="8-supervision"; step_playbook="supervision.yml"; step_limit="!client01" ;;
+    siem)        step_dir="9-siem";        step_playbook="siem.yml";        step_limit="!client01" ;;
+    *)
+      echo "Unknown step: '$1'. Expected one of: $STEPS" >&2
+      exit 2
+      ;;
+  esac
+}
+
+resolve_host() {
+  case "$1" in
+    host|lab-vm-host)          echo lab-vm-host ;;
+    network|ovs)               echo ovs ;;
+    firewall|fw01)             echo fw01 ;;
+    admin|admin01)             echo admin01 ;;
+    dc|dc01)                   echo dc01 ;;
+    files|fs01)                echo fs01 ;;
+    client|client01)           echo client01 ;;
+    supervision|supervision01) echo supervision01 ;;
+    siem|siem01)               echo siem01 ;;
+    backup|backup01)           echo backup01 ;;
+    *)                         echo "$1" ;;
+  esac
+}
+
+fw_rules() {
+  (cd "$root/infra/3-firewall/ansible" && ansible-playbook firewall.yml --tags rules "$@")
+}
+
+run_playbook() {
+  (
+    cd "$root/infra/$step_dir/ansible"
+    if [ -n "$step_limit" ]; then
+      ansible-playbook "$step_playbook" --limit "$step_limit" "$@"
+    else
+      ansible-playbook "$step_playbook" "$@"
+    fi
+  )
+}
+
+cmd_plan() {
+  [ $# -ge 1 ] || { echo "Usage: lab plan <step> [tofu-args...] ($STEPS)" >&2; exit 2; }
+  resolve_step "$1"
+  shift
+  (cd "$root/infra/$step_dir/tofu" && tofu init -input=false && tofu plan "$@")
+}
+
+cmd_apply() {
+  [ $# -ge 1 ] || { echo "Usage: lab apply <step> [tofu-args...] ($STEPS)" >&2; exit 2; }
+  resolve_step "$1"
+  shift
+  (cd "$root/infra/$step_dir/tofu" && tofu init -input=false && tofu apply "$@")
+}
+
+cmd_ansible() {
+  [ $# -ge 1 ] || { echo "Usage: lab ansible <step> [ansible-args...] ($STEPS)" >&2; exit 2; }
+  resolve_step "$1"
+  shift
+  run_playbook "$@"
+}
+
+cmd_verify() {
+  [ $# -ge 1 ] || { echo "Usage: lab verify <step> [ansible-args...] ($STEPS)" >&2; exit 2; }
+  resolve_step "$1"
+  shift
+  run_playbook --tags verify "$@"
+}
+
+cmd_proof() {
+  [ $# -ge 1 ] || { echo "Usage: lab proof <step> [ansible-args...] ($STEPS)" >&2; exit 2; }
+  step=$1
+  shift
+  resolve_step "$step"
+  proof="$root/report/preuves/${step}-verify.txt"
+  status=0
+  (
+    export ANSIBLE_NOCOLOR=1 ANSIBLE_STDOUT_CALLBACK=proof
+    run_playbook --tags verify "$@"
+  ) > "$proof" 2>&1 || status=$?
+  cat "$proof"
+  return "$status"
+}
+
+cmd_up() {
+  [ $# -ge 1 ] || { echo "Usage: lab up <step> ($STEPS)" >&2; exit 2; }
+  step=$1
+  resolve_step "$step"
+
+  if [ "$step" = "client" ]; then
+    # CLIENT01 is reached through the temporary rule F21, always closed again afterward.
+    f21_open=0
+    close_f21() {
+      if [ "$f21_open" -eq 1 ]; then
+        f21_open=0
+        fw_rules || true
+      fi
+    }
+    trap 'close_f21' EXIT
+    trap 'close_f21; exit 130' INT
+    trap 'close_f21; exit 143' TERM
+
+    fw_rules -e '{"firewall_enable": ["F21"]}'
+    f21_open=1
+    status=0
+    (cmd_apply "$step" && cmd_ansible "$step" && cmd_proof "$step") || status=$?
+    close_f21
+    trap - EXIT INT TERM
+    return "$status"
+  fi
+
+  cmd_apply "$step"
+  cmd_ansible "$step"
+  cmd_proof "$step"
+}
+
+cmd_ssh() {
+  if [ $# -eq 0 ]; then
+    exec "$root/infra/bin/lab-ssh" -t lab-vm-host
+  fi
+  host=$(resolve_host "$1")
+  shift
+  exec "$root/infra/bin/lab-ssh" -t "$host" "$@"
+}
+
+cmd_forget_key() {
+  [ $# -ge 1 ] || { echo "Usage: lab forget-key <host|step>" >&2; exit 2; }
+  host=$(resolve_host "$1")
+  target=$(ssh -G -F "$root/infra/ssh_config" "$host" | awk '/^hostname / {print $2; exit}')
+  exec ssh-keygen -R "$target"
+}
+
+[ $# -ge 1 ] || {
+  echo "Usage: lab <plan|apply|ansible|verify|proof|up|ssh|forget-key> [args...]" >&2
+  exit 2
+}
+
+action=$1
+shift
+case "$action" in
+  plan)       cmd_plan "$@" ;;
+  apply)      cmd_apply "$@" ;;
+  ansible)    cmd_ansible "$@" ;;
+  verify)     cmd_verify "$@" ;;
+  proof)      cmd_proof "$@" ;;
+  up)         cmd_up "$@" ;;
+  ssh)        cmd_ssh "$@" ;;
+  forget-key) cmd_forget_key "$@" ;;
+  *)
+    echo "Unknown action: '$action'. Expected one of: plan, apply, ansible, verify, proof, up, ssh, forget-key" >&2
+    exit 2
+    ;;
+esac

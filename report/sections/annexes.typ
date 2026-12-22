@@ -49,6 +49,20 @@ orchestrées depuis #gh-fichier("mise.toml").
   [7 — CLIENT01],
   [#gh-dossier("infra/7-client")],
   [#gh-fichier("infra/7-client/ansible/roles/client/tasks/verify.yml", texte: [`client`])],
+
+  [8 — SUPERVISION01],
+  [#gh-dossier("infra/8-supervision")],
+  [#gh-fichier("infra/8-supervision/ansible/roles/zabbix_server/tasks/verify.yml", texte: [`zabbix_server`]),
+   #gh-fichier("infra/8-supervision/ansible/roles/zabbix_agent/tasks/verify.yml", texte: [`zabbix_agent`])],
+
+  [9 — SIEM01],
+  [#gh-dossier("infra/9-siem")],
+  [#gh-fichier("infra/9-siem/ansible/roles/wazuh_server/tasks/verify.yml", texte: [`wazuh_server`]),
+   #gh-fichier("infra/9-siem/ansible/roles/wazuh_agent/tasks/verify.yml", texte: [`wazuh_agent`])],
+
+  [Recette transverse],
+  [#gh-dossier("infra/tests")],
+  [#gh-fichier("infra/tests/recette.yml", texte: [`recette.yml`])],
 )
 
 Les rôles communs à plusieurs étapes (`debian_base`, `samba_dc`,
@@ -255,7 +269,7 @@ Modèle de `smb.conf` sur FS01
 
 = Sorties des contrôles automatisés <annexe-preuves>
 
-Sorties brutes en lecture seule enregistrées par `mise run <étape>:proof`
+Sorties brutes en lecture seule enregistrées par `mise run proof <étape>`
 dans #gh-dossier("report/preuves").
 
 == Étape 1 — Hôte GCP
@@ -314,6 +328,15 @@ règle F21 ouverte), rôle `client`.
 
 #preuve("client-verify.txt", [Contrôles de CLIENT01 : domaine, DHCP,
   administrateurs, pare-feu]) <preuve-client>
+
+== Étape 8 — SUPERVISION01
+
+Playbook #gh-fichier("infra/8-supervision/ansible/supervision.yml")
+(`--tags verify`), rôles `debian_base`, `zabbix_server` et `zabbix_agent`.
+
+#preuve("supervision-verify.txt", [Contrôles de SUPERVISION01 et des agents
+  Zabbix : services, console HTTPS, chiffrement PSK et remontée des
+  mesures]) <preuve-supervision>
 
 == Recette transverse (flux, annuaire et partages)
 
@@ -480,9 +503,9 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [Réduit], [Ransomware (R1) / phishing (R3)],
   [Aucune mesure n'empêche à 100~% un clic utilisateur],
   [Défense en profondeur et réinstallation rapide par scripts],
-  [Réduit], [Dépôt de scripts / Vault],
-  [Dépendance au dépôt et au mot de passe du coffre],
-  [Copies GitHub + ADMIN01, historique Git ; copie de secours hors ADMIN01],
+  [Réduit], [Dépôt de scripts et secrets hors Git],
+  [Dépendance au dépôt et aux fichiers de secrets locaux (`infra/ansible/secrets/`)],
+  [Copies GitHub + ADMIN01, historique Git ; sauvegarde chiffrée des secrets hors du poste de déploiement],
   [Réduit], [MFA],
   [Non applicable à l'ouverture de session du domaine sur les postes],
   [Limitée à l'administration ; politique mots de passe et comptes nominatifs],

@@ -277,7 +277,7 @@ maquette allumée), latence du tunnel IAP sur les consoles (sans effet sur
 les tests internes) et disque unique.
 
 La conformité de l'hôte (KVM, libvirt, image de base et Cockpit) est
-vérifiée par `mise run host:proof` (#ref(<preuve-hote>),
+vérifiée par `mise run proof host` (#ref(<preuve-hote>),
 #section(<annexe-preuves>)).
 
 #capture("m2-01-cockpit-hote.png", [L'hôte dans Cockpit : machine Compute

@@ -1,64 +1,22 @@
-# Étape 9 — Le SIEM, SIEM01 (Wazuh)
+# Étape 9 — La détection d'attaques (SIEM01)
 
-Cette étape crée SIEM01, qui centralise les journaux des machines du labo avec Wazuh 4.14 et lève des alertes de sécurité : modifications des RIB fournisseurs, refus du pare-feu, tentatives latérales dans les VLAN, échecs d'authentification AD et changements sur les groupes privilégiés.
+Crée et configure `SIEM01` (Debian 13, Wazuh 4.14), qui centralise les journaux du labo et lève des alertes de sécurité, et déploie les agents Wazuh (`FW01` envoie ses journaux par syslog).
 
-La supervision (SUPERVISION01, Zabbix) vérifie la disponibilité. Le SIEM détecte les comportements anormaux et les attaques (mission 7).
+**Documentation complète et schémas** : [docs/labo/etape-9-siem.md](../../docs/labo/etape-9-siem.md) · [lire en ligne](https://dvxam.github.io/vinoveritas/labo/etape-9-siem/)
 
-Détails : [docs/labo/etape-9-siem.md](../../docs/labo/etape-9-siem.md).
+## Contenu du dossier
 
-## Ce que fait OpenTofu (`tofu/`)
+| Emplacement | Rôle |
+|---|---|
+| `tofu/siem.tf` | VM `siem01` sur `seg-siem` (`10.50.20.30/24`, module `debian_vm`) |
+| `ansible/siem.yml`, `host_vars/siem01.yml` | Playbook et variables de SIEM01 |
+| `ansible/roles/wazuh_server/`, `wazuh_agent/` | Serveur Wazuh (décodeurs et règles sur mesure) et agents |
 
-Il crée la VM `siem01` (Debian 13, 4 vCPU, 8 Gio, disque 50 Gio) avec une seule carte, dans la zone SERVEURS.
-
-```mermaid
-flowchart LR
-    siem["VM siem01<br/>10.50.20.30"]
-    ovs["VM ovs<br/>VLAN 20"]
-    dc["DC01<br/>DNS 10.50.20.10"]
-    fw["FW01<br/>passerelle 10.50.20.1"]
-
-    siem -- "seg-siem" --- ovs
-    ovs --- dc
-    ovs --- fw
-```
-
-Tout est dans `siem.tf`, qui appelle le module [`debian_vm`](../modules/debian_vm/README.md). Le segment `seg-siem` et son port OVS viennent de l'[étape 2](../2-network/README.md).
-
-## Ce que fait Ansible (`ansible/`)
-
-Sur SIEM01, le rôle [partagé](../ansible/README.md) `debian_base`, puis `wazuh_server`. Sur chaque machine équipée d'un agent, `wazuh_agent`.
-
-```mermaid
-flowchart LR
-    base["1. Base Debian<br/>et heure DC01"]
-    stack["2. Assistant Wazuh 4.14<br/>indexer, manager,<br/>Filebeat, dashboard"]
-    sec["3. Secrets admin<br/>et authd.pass,<br/>syslog FW01"]
-    rules["4. Décodeurs, règles<br/>et agent.conf"]
-    agents["5. Installe<br/>les agents"]
-    verify["6. Contrôles<br/>lecture seule et<br/>wazuh-logtest"]
-
-    base --> stack --> sec --> rules --> agents --> verify
-```
-
-Voici ensuite comment les journaux circulent. Les agents appellent SIEM01 et n'ouvrent aucun port ; FW01 envoie ses journaux par syslog (F26).
-
-```mermaid
-flowchart LR
-    agents["Agents<br/>OVS, ADMIN01, DC01, FS01,<br/>SUPERVISION01, CLIENT01"]
-    fw["FW01<br/>rsyslog"]
-    siem["SIEM01<br/>Wazuh 4.14"]
-    admin["Zone ADMIN<br/>console"]
-
-    agents -- "F23, F25, VLAN 20<br/>TCP 1515 (enrôlement) et 1514 (AES)" --> siem
-    fw -- "F26, UDP 514" --> siem
-    admin -- "F25, HTTPS 443" --> siem
-```
-
-## Lancer
+## Commandes
 
 ```bash
-mise run dc:ansible     # Active l'audit JSON de Samba AD sur DC01
-mise run siem:up        # OpenTofu, Ansible, puis contrôles et preuve
-mise run siem:client    # Agent de CLIENT01 (ouvre puis referme F21)
-mise run siem:web       # Console : https://localhost:8444
+mise run up siem       # OpenTofu, serveur + agents (hors CLIENT01), contrôles et preuve
+mise run siem:client   # Ouvre F21, installe l'agent sur CLIENT01, puis referme F21
+mise run siem:web      # Console Wazuh : https://localhost:8444
+mise run ssh siem01    # Session SSH sur SIEM01
 ```
