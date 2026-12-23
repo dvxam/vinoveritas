@@ -2,7 +2,7 @@
 PROOF : Check DC01
 Source: dc.yml (--tags verify)
 Target: dc01
-Date  : 2026-12-22 18:14:08 UTC
+Date  : 2026-12-23 00:40:09 UTC
 ========================================================================
 
 --- [debian_base] Read the APT sources ---
@@ -59,7 +59,7 @@ table inet filter {
 [OK] Every rule of the host is loaded (3 items)
 
 --- [samba_dc] Read the services ---
-[systemd] read service inventory (220 units)
+[systemd] read service inventory (221 units)
 [OK] The samba-ad-dc service is running
 
 --- [samba_dc] Read the functional level of the domain ---
@@ -133,6 +133,14 @@ Aliases:
 
 supervision01.vinoveritas.local has address 10.50.20.40
 
+$ host -t A ia01.vinoveritas.local 127.0.0.1
+Using domain server:
+Name: 127.0.0.1
+Address: 127.0.0.1#53
+Aliases: 
+
+ia01.vinoveritas.local has address 10.50.20.50
+
 $ host -t A backup01.vinoveritas.local 127.0.0.1
 Using domain server:
 Name: 127.0.0.1
@@ -140,7 +148,7 @@ Address: 127.0.0.1#53
 Aliases: 
 
 backup01.vinoveritas.local has address 10.50.40.10
-[OK] Each machine outside the domain has its address in its zone (fw01, ovs, admin01, siem01, supervision01, backup01)
+[OK] Each machine outside the domain has its address in its zone (7 items)
 
 --- [samba_dc] Read the password policy ---
 $ samba-tool domain passwordsettings show
@@ -161,7 +169,7 @@ Reset account lockout after (mins): 15
 $ chronyc -n sources
 MS Name/IP address         Stratum Poll Reach LastRx Last sample               
 ===============================================================================
-^* 10.50.20.1                    3  10   377    52   -211us[ -273us] +/- 6030us
+^* 10.50.20.1                    2   7   377   106    +97us[ +125us] +/- 7423us
 
 --- [samba_dc] Read the time settings of chrony ---
 $ cat /etc/chrony/conf.d/samba-dc.conf
@@ -187,6 +195,7 @@ OU=Comptabilite,OU=Utilisateurs
 OU=Informatique,OU=Utilisateurs
 OU=Postes
 OU=Groupes
+OU=Services
 OU=Utilisateurs
 OU=Administrateurs
 OU=Domain Controllers
@@ -318,6 +327,13 @@ GG_Informatique
 $ (command)
 (no output)
 
+$ samba-tool group listmembers DL_FacturesClients_RW
+GG_Comptabilite
+
+$ samba-tool group listmembers DL_FacturesClients_RO
+GG_Commercial
+GG_Direction
+
 $ samba-tool group listmembers DL_Commercial_RW
 GG_Commercial
 
@@ -341,7 +357,7 @@ GG_Direction
 
 $ (command)
 (no output)
-[OK] Each DL_ group holds exactly the GG_ of the rights matrix (10 items)
+[OK] Each DL_ group holds exactly the GG_ of the rights matrix (12 items)
 
 --- [ad_directory] Read the members of Domain Admins ---
 $ samba-tool group listmembers 'Domain Admins'
@@ -370,8 +386,23 @@ private/sam.ldb
 sysvol.tar.gz
 [OK] A valid Samba AD archive exists with sam.ldb and smb.conf (measure 9)
 
+--- [samba_backup] Read the share of the archives ---
+$ testparm -s --section-name 'Sauvegarde$'
+
+[Sauvegarde$]
+	browseable = No
+	force user = root
+	hosts allow = 10.50.40.10
+	path = /var/backups/samba
+	server smb encrypt = required
+	valid users = VINOVERITAS\svc-backup
+Load smb config files from /etc/samba/smb.conf
+Loaded services file OK.
+Weak crypto is allowed by GnuTLS (e.g. NTLM as a compatibility fallback)
+[OK] The archives are shared read-only, encrypted, with BACKUP01 only (F15)
+
 
 ========================================================================
 SUMMARY
-  dc01             PASS  (22 checks, 22 assertions, 0 failed)
+  dc01             PASS  (23 checks, 23 assertions, 0 failed)
 ========================================================================

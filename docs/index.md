@@ -76,7 +76,7 @@ Six services travaillent ensemble : **Direction**, **RH**, **Comptabilité**, **
 
     ---
 
-    Les commandes du quotidien et la référence complète des 43 tâches pour piloter le labo, le rapport et la documentation.
+    Les commandes du quotidien et la référence complète des 46 tâches pour piloter le labo, le rapport et la documentation.
 
     [Consulter les commandes →](commandes.md)
 
@@ -130,7 +130,8 @@ mise run docs:serve   # Prévisualise cette documentation en local
       9-siem/                    Étape 9 : SIEM01, serveur Wazuh, agents et règles de détection
       10-backup/                 Étape 10 : BACKUP01, sauvegardes restic chiffrées
       11-nextcloud/              Étape 11 : PORTAIL01 et NEXTCLOUD01, accès externe en DMZ
+      12-ia/                     Étape 12 : IA01, assistant local (Ollama, Open WebUI)
       tests/                     Recette transverse (flux, annuaire, partages)
     docs/                        Sources Markdown de cette documentation (MkDocs Material)
-    mise.toml                    Versions des outils et 43 tâches de pilotage
+    mise.toml                    Versions des outils et 46 tâches de pilotage
     ```

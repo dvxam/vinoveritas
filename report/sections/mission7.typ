@@ -64,6 +64,7 @@ ports critiques de chaque machine :
   [SUPERVISION01], [`zabbix-server`, `postgresql`, `apache2`], [—],
   [PORTAIL01],     [`nginx`, `chrony`], [443],
   [NEXTCLOUD01],   [`apache2`, `postgresql`, `redis-server`, `chrony`], [443],
+  [IA01],          [`ollama`, `open-webui`, `nginx`], [443],
 )
 
 Trois familles de déclencheurs lèvent une alerte dans la console :
@@ -84,9 +85,9 @@ Les contrôles en lecture seule (`verify.yml` des rôles `zabbix_server` et
 #section(<annexe-preuves>)) valident les services de SUPERVISION01, la
 console HTTPS seule, le refus du mot de passe par défaut d'`Admin`,
 l'absence de port d'écoute sur les agents, les droits `0640` de la clé PSK,
-la remontée chiffrée des sept premières machines et l'état sans erreur de leurs
-24~contrôles de services et de ports. PORTAIL01 et NEXTCLOUD01, ajoutés ensuite,
-restent à relever.
+la remontée chiffrée de huit machines, dont IA01, et l'état sans erreur de leurs
+28~contrôles de services et de ports. PORTAIL01 et NEXTCLOUD01 sont déclarés,
+mais leurs agents restent à installer. Les captures datent d'avant l'ajout d'IA01.
 
 #capture("m7-01-zabbix-tableau-de-bord.png", [Tableau de bord de Zabbix : sept
   machines suivies, un seul problème ouvert, de niveau information, sur FW01])
@@ -98,7 +99,7 @@ restent à relever.
 L'étape~9 (#gh-dossier("infra/9-siem")) met en œuvre *SIEM01* avec *Wazuh
 4.14* (`10.50.20.30/24` dans le VLAN~20 `SERVEURS`, 4~vCPU, 8~Gio, disque
 50~Gio), les agents sur les machines du labo (`OVS`, `ADMIN01`, `DC01`,
-`FS01`, `SUPERVISION01`, `CLIENT01`, `PORTAIL01`, `NEXTCLOUD01`), la réception syslog de FW01 (`F26`) et
+`FS01`, `SUPERVISION01`, `CLIENT01`, `PORTAIL01`, `NEXTCLOUD01`, `IA01`), la réception syslog de FW01 (`F26`) et
 les décodeurs et règles sur mesure (`100100`–`100143`) :
 - *FW01* transmet les journaux noyau (refus `fw01 drop`) et
   d'authentification vers `10.50.20.30:514/udp` (`F26`, vérifié dans

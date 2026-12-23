@@ -23,6 +23,7 @@ flowchart TB
         fs["FS01<br/>Serveur de fichiers"]
         sup["SUPERVISION01<br/>Supervision Zabbix"]
         siem["SIEM01<br/>Journaux Wazuh"]
+        ia["IA01<br/>Assistant local"]
     end
 
     subgraph z30["Zone 30 · POSTES"]
@@ -49,8 +50,8 @@ flowchart TB
 | Zone | Ce qu'elle contient | Règle simple |
 |---|---|---|
 | **ADMIN** *(VLAN 10)* | `ADMIN01` (poste d'administration), `OVS` (commutateur), patte admin de `FW01` | Seule zone autorisée à administrer les autres machines |
-| **SERVEURS** *(VLAN 20)* | `DC01` (annuaire), `FS01` (fichiers), `SUPERVISION01` (Zabbix), `SIEM01` (Wazuh) | Cœur des services de l'entreprise ; accessible uniquement sur les ports utiles |
-| **POSTES** *(VLAN 30)* | `CLIENT01` (et les postes des 30 collaborateurs) | Ne parle qu'à l'annuaire, au serveur de fichiers, à Zabbix et à Internet (web) |
+| **SERVEURS** *(VLAN 20)* | `DC01` (annuaire), `FS01` (fichiers), `SUPERVISION01` (Zabbix), `SIEM01` (Wazuh), `IA01` (assistant) | Cœur des services de l'entreprise ; accessible uniquement sur les ports utiles |
+| **POSTES** *(VLAN 30)* | `CLIENT01` (et les postes des 30 collaborateurs) | Ne parle qu'à l'annuaire, au serveur de fichiers, à l'assistant, à Zabbix et à Internet (web) |
 | **SAUVEGARDE** *(VLAN 40)* | `BACKUP01` (restic) | Isolée et hors domaine pour survivre à une compromission du reste du réseau |
 | **DMZ** *(VLAN 60)* | `PORTAIL01` (nginx), `NEXTCLOUD01` (Nextcloud) | Seule zone joignable de l'extérieur, en HTTPS ; n'atteint que l'annuaire et les fichiers |
 
@@ -67,14 +68,14 @@ Tout le réseau interne de Vino Veritas utilise la plage `10.50.0.0/16` (domaine
 | VLAN | Zone | Réseau | Passerelle (`FW01`) | Machines |
 |---:|---|---|---|---|
 | **10** | `ADMIN` | `10.50.10.0/24` | `10.50.10.1` | `FW01` (`.1`), `OVS` (`.2`), `ADMIN01` (`.10`) |
-| **20** | `SERVEURS` | `10.50.20.0/24` | `10.50.20.1` | `DC01` (`.10`), `FS01` (`.20`), `SIEM01` (`.30`), `SUPERVISION01` (`.40`) |
+| **20** | `SERVEURS` | `10.50.20.0/24` | `10.50.20.1` | `DC01` (`.10`), `FS01` (`.20`), `SIEM01` (`.30`), `SUPERVISION01` (`.40`), `IA01` (`.50`) |
 | **30** | `POSTES` | `10.50.30.0/24` | `10.50.30.1` | DHCP `.100`–`.199` (réservation `.100` pour `CLIENT01`), DNS = `DC01` |
 | **40** | `SAUVEGARDE` | `10.50.40.0/24` | `10.50.40.1` | `BACKUP01` (`.10`) |
 | **60** | `DMZ` | `10.50.60.0/24` | `10.50.60.1` | `PORTAIL01` (`.10`), `NEXTCLOUD01` (`.20`) |
 
 Toutes ces valeurs sont déclarées une seule fois dans `infra/ansible/group_vars/all.yml`, avec les comptes utilisateurs (`ad_users`) et la matrice des partages (`shares`).
 
-### Correspondance avec les 11 étapes du labo
+### Correspondance avec les 12 étapes du labo
 
 | Étape | Dossier | Machine | Système | Rôle |
 |---:|---|---|---|---|
@@ -89,6 +90,7 @@ Toutes ces valeurs sont déclarées une seule fois dans `infra/ansible/group_var
 | 9 | `infra/9-siem` | `SIEM01` | Debian 13 | Serveur Wazuh 4.14, agents, syslog FW01 et règles de détection sécurité |
 | 10 | `infra/10-backup` | `BACKUP01` | Debian 13 | Sauvegardes restic chiffrées de `FS01` et de l'annuaire, hors domaine |
 | 11 | `infra/11-nextcloud` | `PORTAIL01`, `NEXTCLOUD01` | Debian 13 | Portail HTTPS et Nextcloud en DMZ, pour les commerciaux itinérants |
+| 12 | `infra/12-ia` | `IA01` | Debian 13 | Assistant local (Ollama, Open WebUI) sur les documents des partages, selon les droits de chacun |
 
 !!! tip "Choix des systèmes d'exploitation"
     Toutes les machines tournent sous **Debian 13**, sauf le poste utilisateur **CLIENT01** sous **Ubuntu Desktop**. Ce choix remplace pfSense et Windows prévus par le sujet tout en conservant le domaine Active Directory et les exigences du TP ([Contexte — Écart au sujet](rapport/contexte.md#ctx-ecart)).

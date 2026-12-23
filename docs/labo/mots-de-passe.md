@@ -33,6 +33,7 @@ mise run passwords
 | `BACKUP01` | `debian` | Aucun (verrouillé) ; console Backrest : `admin` | `mise run ssh backup01` *(F22 ouverte)* |
 | `PORTAIL01` | `debian` | Aucun (verrouillé) | `mise run ssh portail01` |
 | `NEXTCLOUD01` | `debian` | Aucun (verrouillé) ; Nextcloud : comptes du service Commercial et code TOTP | `mise run ssh nextcloud01` |
+| `IA01` | `debian` | Aucun (verrouillé) ; assistant : comptes du domaine, ou `admin@vinoveritas.local` pour l'administrer | `mise run ssh ia01` |
 
 ---
 
@@ -45,6 +46,7 @@ mise run passwords
 | Administrateur du domaine | `Administrator` | Aléatoire, dans `infra/ansible/secrets/ad-administrator-password` |
 | Compte de service des sauvegardes | `svc-backup` | Aléatoire, dans `infra/ansible/secrets/backup-smb-password` (utilisé par `BACKUP01` seul) |
 | Compte de service de Nextcloud | `svc-nextcloud` | Aléatoire, dans `infra/ansible/secrets/nextcloud-ldap-password` (utilisé par `NEXTCLOUD01` seul) |
+| Compte de service de l'assistant | `svc-ia` | Aléatoire, dans `infra/ansible/secrets/ia-ad-password` (utilisé par `IA01` seul) |
 
 **Règle des mots de passe initiaux** : le login avec une majuscule à chaque mot, suivi de `-2026` (`ad_initial_password_suffix`). La liste des comptes est dans `ad_users` (`infra/ansible/group_vars/all.yml`).
 
@@ -152,4 +154,4 @@ mise run ssh fs01 sudo passwd debian
     SSH refuse de toute façon la connexion par mot de passe sur toutes les VM Debian.
 
 ??? info "Sauvegarder le dossier `infra/ansible/secrets/`"
-    `infra/ansible/secrets/` n'existe que sur le poste qui exécute Ansible (ignoré par Git). Conserver une sauvegarde de `ad-administrator-password`, de `fs01-luks-recovery-key` (clé de secours du volume chiffré de `FS01`), de `backup-restic-password` (sans elle, les sauvegardes sont illisibles si `BACKUP01` est perdu) et des fichiers `zabbix-*` et `wazuh-*` dans un gestionnaire de mots de passe ; ne jamais les committer ni les partager dans une capture d'écran.
+    `infra/ansible/secrets/` n'existe que sur le poste qui exécute Ansible (ignoré par Git). Conserver une sauvegarde de `ad-administrator-password`, de `fs01-luks-recovery-key` et `ia01-luks-recovery-key` (clés de secours des volumes chiffrés de `FS01` et `IA01`), de `backup-restic-password` (sans elle, les sauvegardes sont illisibles si `BACKUP01` est perdu) et des fichiers `zabbix-*` et `wazuh-*` dans un gestionnaire de mots de passe ; ne jamais les committer ni les partager dans une capture d'écran.

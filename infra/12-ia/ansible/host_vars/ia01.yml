@@ -1,0 +1,22 @@
+# Local firewall: the assistant, from the workstations only (F38, also on FW01)
+debian_base_allowed:
+  - name: F38 HTTPS assistant
+    match: ip saddr {{ zones.postes.network }} tcp dport 443
+
+# Shared by the roles ollama, open_webui and file_index
+ia_ollama_url: http://127.0.0.1:11434
+ia_webui_port: 8080
+ia_webui_url: "http://127.0.0.1:{{ ia_webui_port }}"
+ia_webui_admin_email: "admin@{{ lab_domain }}"
+ia_webui_admin_password_path: /etc/open-webui/admin-password
+
+# 3 billion parameters, 4-bit: what 4 vCPU without a GPU can run
+ia_chat_model: ministral-3:3b-instruct-2512-q4_K_M
+ia_embedding_model: bge-m3:567m # finds the extracts; multilingual
+
+# LUKS2 volume of Open WebUI: it holds a copy of every share (measures 13 and 17)
+data_encryption_mapper: assistant
+data_encryption_mount: /var/lib/open-webui
+data_encryption_mode: "0700"
+data_encryption_service: open-webui
+data_encryption_key_file: "{{ ia01_luks_password_file }}"

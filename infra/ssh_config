@@ -25,6 +25,8 @@ Host siem01
     HostName 10.50.20.30
 Host supervision01
     HostName 10.50.20.40
+Host ia01
+    HostName 10.50.20.50
 Host portail01
     HostName 10.50.60.10
 Host nextcloud01
@@ -37,7 +39,7 @@ Host client01 10.50.30.100
     HostName 10.50.30.100
     User ubuntu
 
-Host fw01 admin01 dc01 fs01 siem01 supervision01 portail01 nextcloud01 backup01 client01 10.50.*
+Host fw01 admin01 dc01 fs01 siem01 supervision01 ia01 portail01 nextcloud01 backup01 client01 10.50.*
     User debian
     ProxyJump ovs
 

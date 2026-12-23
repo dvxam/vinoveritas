@@ -1,0 +1,92 @@
+# Read-only checks of the files given to the assistant
+
+- name: Read the state of the indexing
+  ansible.builtin.command: systemctl show ia-index.service --property=Result,ExecMainExitTimestampMonotonic
+  register: file_index_check_run
+  changed_when: false
+
+- name: Read the state of the timer
+  ansible.builtin.systemd_service:
+    name: ia-index.timer
+  register: file_index_check_timer
+
+- name: The last indexing succeeded, and the next one is planned
+  ansible.builtin.assert:
+    that:
+      - "'Result=success' in file_index_check_run.stdout"
+      - file_index_check_timer.status.ActiveState == 'active'
+    fail_msg: "{{ file_index_check_run.stdout }}, timer {{ file_index_check_timer.status.ActiveState }}"
+    quiet: true
+
+- name: Read the mount of the share
+  ansible.builtin.command: findmnt --noheadings --output SOURCE,OPTIONS {{ file_index_mount }}
+  register: file_index_check_mount
+  changed_when: false
+
+- name: The shares are mounted read-only and encrypted
+  ansible.builtin.assert:
+    that:
+      - ia_smb_share in file_index_check_mount.stdout
+      - file_index_check_mount.stdout is search('\sro,')
+      - "',seal' in file_index_check_mount.stdout"
+    fail_msg: "{{ file_index_check_mount.stdout }}"
+    quiet: true
+
+# mkdir on a read-only share changes nothing when it is refused, as expected
+- name: Try the shares of FS01 with the account of the assistant
+  ansible.builtin.command:
+    argv: [smbclient, "//fs01.{{ lab_domain }}/{{ item.share }}", -A, /etc/ia-index/smb-credentials, -c, "{{ item.command }}"]
+  loop: "{{ own + others }}"
+  vars:
+    own:
+      - { share: "{{ ia_smb_share }}", command: ls, open: true }
+      - { share: "{{ ia_smb_share }}", command: mkdir ia-write-test, open: false }
+    others: "{{ shares | map(attribute='name') | map('regex_replace', '^(.*)$', '{\"share\": \"\\1\", \"command\": \"ls\", \"open\": false}') | map('from_json') | list }}"
+  loop_control:
+    label: "{{ item.share }}: {{ item.command }}"
+  register: file_index_check_shares
+  changed_when: false
+  failed_when: false
+
+- name: It reads its own share, and is refused everywhere else
+  ansible.builtin.assert:
+    that: (item.rc == 0 and 'NT_STATUS' not in item.stdout) == item.item.open
+    fail_msg: "{{ item.stdout }}{{ item.stderr }}"
+    quiet: true
+  loop: "{{ file_index_check_shares.results }}"
+  loop_control:
+    label: "{{ item.item.share }}: {{ item.item.command }}"
+
+- name: Sign in to Open WebUI
+  ansible.builtin.uri:
+    url: "{{ ia_webui_url }}/api/v1/auths/signin"
+    method: POST
+    body_format: json
+    body: { email: "{{ ia_webui_admin_email }}", password: "{{ lookup('ansible.builtin.file', ia_webui_admin_password_file) }}" }
+  register: file_index_check_session
+  no_log: true
+
+- name: Read the groups and the bases of documents
+  ansible.builtin.uri:
+    url: "{{ ia_webui_url }}/api/v1/{{ item }}/"
+    headers: { Authorization: "Bearer {{ file_index_check_session.json.token }}" }
+  loop: [groups, knowledge]
+  register: file_index_check_rights
+  no_log: true
+
+- name: Each base is read by the services of the rights matrix, and by nobody else
+  ansible.builtin.assert:
+    that:
+      - bases | length == shares | length
+      - base.access_grants | map(attribute='permission') | unique == ['read']
+      - base.access_grants | map(attribute='principal_id') | map('extract', group_names) | sort == expected
+    fail_msg: "{{ base.access_grants | to_json }}"
+    quiet: true
+  vars:
+    group_names: "{{ file_index_check_rights.results[0].json | items2dict(key_name='id', value_name='name') }}"
+    bases: "{{ file_index_check_rights.results[1].json['items'] }}"
+    base: "{{ bases | selectattr('name', 'equalto', 'Partage ' ~ item.name) | first }}"
+    expected: "{{ (item.rw + item.ro | default([])) | map('regex_replace', '^', 'GG_') | sort }}"
+  loop: "{{ shares }}"
+  loop_control:
+    label: "{{ item.name }}"

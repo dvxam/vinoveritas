@@ -6,3 +6,10 @@ debian_base_allowed:
 
 # Cockpit on 127.0.0.1 (mise run files:web), so no rule here. The file browser is not in stable.
 cockpit_backports_packages: [cockpit-files]
+
+# LUKS2 volume of the shares (measure 13)
+data_encryption_mapper: partages
+data_encryption_mount: /srv/partages
+data_encryption_mode: "0711"
+data_encryption_service: smbd
+data_encryption_key_file: "{{ fs01_luks_password_file }}"

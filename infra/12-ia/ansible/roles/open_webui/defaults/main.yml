@@ -1,0 +1,11 @@
+# Not the slim image: it has no vector store and cannot read .docx nor .xlsx
+open_webui_image: ghcr.io/open-webui/open-webui:v0.14.3
+open_webui_data: "{{ data_encryption_mount }}"
+open_webui_tls_cert: /etc/ssl/certs/ia.crt
+open_webui_tls_key: /etc/ssl/private/ia.key
+
+# Active accounts of a service; the search base leaves out the adm- and svc- accounts, which have
+# their own OUs. Without the groups here, an account removed from its last one would keep its old
+# rights: Open WebUI only updates the groups of a user who has at least one.
+open_webui_ldap_filter: >-
+  (&(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(|{% for service in ad_services %}(memberOf=CN=GG_{{ service }},OU=Groupes,{{ lab_base_dn }}){% endfor %}))

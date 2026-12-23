@@ -87,7 +87,7 @@ latéral depuis un poste admin (`R2`), le vol d'identifiants partagés (`R3`),
 le NAS ouvert à tous (`R4`), la perte simultanée des sauvegardes USB (`R6`),
 les failles non corrigées (`R15`) et l'usage d'un compte volé depuis
 l'extérieur (`R16`, ajouté avec l'accès distant des commerciaux). Voir la
-#link(<tab-matrice-risques>)[matrice détaillée des 16 risques (`R1`–`R16`)]
+#link(<tab-matrice-risques>)[matrice détaillée des 17 risques (`R1`–`R17`)]
 en #section(<annexe-risques>).
 
 
@@ -97,8 +97,8 @@ en #section(<annexe-risques>).
 *Principe retenu pour la disponibilité : pouvoir reconstruire vite.*
 La configuration est décrite dans des scripts (OpenTofu / Ansible) et les
 données sont restaurées depuis BACKUP01. Le
-#link(<tab-plan-traitement>)[tableau complet des 16 mesures] est
-en #section(<annexe-risques>) ; il s'organise en trois vagues, plus un ajout :
+#link(<tab-plan-traitement>)[tableau complet des 17 mesures] est
+en #section(<annexe-risques>) ; il s'organise en trois vagues, plus deux ajouts :
 
 - *Vague 1 — Urgences d'audit (#link(<tab-plan-traitement>)[mesures P1 à P5])* : segmentation réseau + retrait des
   droits admin locaux (`R1`, `R2`), mot de passe local unique par machine, sauvegarde isolée en « pull »
@@ -116,6 +116,8 @@ en #section(<annexe-risques>) ; il s'organise en trois vagues, plus un ajout :
 - *Ajout — Accès distant (#link(<tab-plan-traitement>)[mesure P16])* : Nextcloud en
   DMZ avec second facteur pour les commerciaux itinérants (`R16`), numéroté à
   la suite sans suivre l'ordre de priorité.
+- *Ajout — Assistant (#link(<tab-plan-traitement>)[mesure P17])* : modèle de langue
+  local, qui répond selon les droits de chacun (`R17`), numéroté de même.
 
 *Correspondance avec l'audit :*
 

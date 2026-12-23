@@ -2,7 +2,7 @@
 PROOF : Check FS01
 Source: files.yml (--tags verify)
 Target: fs01
-Date  : 2026-12-22 18:15:41 UTC
+Date  : 2026-12-23 00:40:09 UTC
 ========================================================================
 
 --- [debian_base] Read the APT sources ---
@@ -104,16 +104,16 @@ $ findmnt -n -o TARGET,SOURCE,FSTYPE,OPTIONS /srv/partages
 /srv/partages /dev/mapper/partages ext4 rw,relatime
 [OK] /srv/partages is mounted from the encrypted LUKS2 mapper (measure 13)
 
---- [data_encryption] Read /etc/crypttab and smbd mount dependency ---
+--- [data_encryption] Read /etc/crypttab and the mount dependency of smbd ---
 $ cat /etc/crypttab
 # <target name>	<source device>		<key file>	<options>
 partages UUID=3e93ced2-6938-4273-b626-0b4e9db10e4d none luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
 
 $ cat /etc/systemd/system/smbd.service.d/10-encrypted-shares.conf
-# Managed by Ansible: wait for LUKS2 vTPM unlock and mount before starting Samba
+# Managed by Ansible: wait for LUKS2 vTPM unlock and mount before starting the service
 [Unit]
 RequiresMountsFor=/srv/partages
-[OK] Boot configuration unlocks the volume via vTPM 2.0 before starting Samba
+[OK] Boot configuration unlocks the volume via vTPM 2.0 before starting the service
 
 --- [file_server] Check the membership of the domain ---
 $ net ads testjoin
@@ -124,7 +124,7 @@ Join is OK
 $ chronyc -n sources
 MS Name/IP address         Stratum Poll Reach LastRx Last sample               
 ===============================================================================
-^* 10.50.20.10                   4   7   377    39    -23us[  -31us] +/- 6315us
+^* 10.50.20.10                   3  10   377   373   -247us[ -363us] +/- 7704us
 [OK] The time comes from DC01
 
 --- [file_server] Read the domain accounts seen by winbind ---
@@ -137,18 +137,21 @@ paul.lefevre
 hugo.lambert
 lea.girard
 helene.garnier
+svc-ia
 antoine.durand
 adm-lea.girard
 marc.blanc
 adm-thomas.bernard
 julien.fabre
 krbtgt
+svc-nextcloud
 sophie.morel
 guest
 administrator
 lucas.chevalier
 thomas.bernard
 nicolas.roux
+svc-backup
 [OK] The domain accounts are visible (15 items)
 
 --- [file_server] Resolve the access groups ---
@@ -160,6 +163,8 @@ $ getent group dl_comptabilite_rw
 dl_comptabilite_rw:x:11128:
 $ getent group dl_informatique_rw
 dl_informatique_rw:x:11130:
+$ getent group dl_facturesclients_rw
+dl_facturesclients_rw:x:11141:
 $ getent group dl_commercial_rw
 dl_commercial_rw:x:11131:
 $ getent group dl_logistique_rw
@@ -201,6 +206,24 @@ $ testparm -s
 	vfs objects = acl_xattr
 
 
+[Sauvegarde$]
+	browseable = No
+	comment = Sauvegarde par BACKUP01
+	force user = root
+	hosts allow = 10.50.40.10
+	path = /srv/partages
+	valid users = svc-backup
+
+
+[Assistant$]
+	browseable = No
+	comment = Lecture par l'assistant de IA01
+	force user = root
+	hosts allow = 10.50.20.50
+	path = /srv/partages
+	valid users = svc-ia
+
+
 [Direction]
 	access based share enum = Yes
 	comment = D3, stratégie, contrats, marges
@@ -240,6 +263,17 @@ $ testparm -s
 	write list = "@domain admins" @dl_informatique_rw
 
 
+[FacturesClients]
+	access based share enum = Yes
+	comment = D2, factures émises aux clients
+	path = /srv/partages/FacturesClients
+	read list = @dl_facturesclients_ro
+	read only = No
+	valid users = "@domain admins" @dl_facturesclients_rw @dl_facturesclients_ro
+	vfs objects = acl_xattr full_audit
+	write list = "@domain admins" @dl_facturesclients_rw
+
+
 [Commercial]
 	access based share enum = Yes
 	comment = D4, fichier clients, tarifs
@@ -276,7 +310,9 @@ SUGGESTION: You may want to use 'sync machine password to keytab' parameter inst
 
 Server role: ROLE_DOMAIN_MEMBER
 [OK] SMB 3 only, encryption required, no anonymous access
-[OK] Each share exists, with access-based enumeration, and the audited ones are logged (7 items)
+[OK] Each share exists, with access-based enumeration, and the audited ones are logged (8 items)
+[OK] The backup share is read-only, for the backup account from BACKUP01 only (F15)
+[OK] The share of the assistant is read-only, for its account from IA01 only
 
 --- [file_server] Read the ACL of each share ---
 $ getfacl --omit-header --absolute-names /srv/partages/Direction
@@ -337,6 +373,22 @@ default:group:dl_informatique_rw:rwx
 default:mask::rwx
 default:other::---
 
+$ getfacl --omit-header --absolute-names /srv/partages/FacturesClients
+user::rwx
+group::---
+group:domain\040admins:rwx
+group:dl_facturesclients_rw:rwx
+group:dl_facturesclients_ro:r-x
+mask::rwx
+other::---
+default:user::rwx
+default:group::---
+default:group:domain\040admins:rwx
+default:group:dl_facturesclients_rw:rwx
+default:group:dl_facturesclients_ro:r-x
+default:mask::rwx
+default:other::---
+
 $ getfacl --omit-header --absolute-names /srv/partages/Commercial
 user::rwx
 group::---
@@ -382,7 +434,7 @@ default:group:domain\040admins:rwx
 default:group:dl_commun_rw:rwx
 default:mask::rwx
 default:other::---
-[OK] Each share has exactly the ACL of the rights matrix (7 items)
+[OK] Each share has exactly the ACL of the rights matrix (8 items)
 
 --- [file_server] Try to list the shares anonymously ---
 $ smbclient -N -L //localhost   # rc=1
@@ -399,14 +451,17 @@ LISTEN 0      4096   127.0.0.1:9090 0.0.0.0:*
 
 --- [share_rights] Read the rights in force ---
 $ /usr/local/sbin/share-rights
+Sauvegarde$: ro=[svc-backup]
+Assistant$: ro=[svc-ia]
 Direction: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, helene.garnier, paul.lefevre]
 RH: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, julien.fabre, sophie.morel]
 Comptabilite: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, claire.martin, emilie.faure, nicolas.roux] | ro=[helene.garnier, paul.lefevre]
 Informatique: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, lea.girard, thomas.bernard]
+FacturesClients: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, claire.martin, emilie.faure, nicolas.roux] | ro=[antoine.durand, camille.petit, helene.garnier, hugo.lambert, paul.lefevre]
 Commercial: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, antoine.durand, camille.petit, hugo.lambert] | ro=[helene.garnier, paul.lefevre]
 Logistique: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, ines.robin, lucas.chevalier, marc.blanc] | ro=[antoine.durand, camille.petit, helene.garnier, hugo.lambert, paul.lefevre]
 Commun: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, antoine.durand, camille.petit, claire.martin, emilie.faure, helene.garnier, hugo.lambert, ines.robin, julien.fabre, lea.girard, lucas.chevalier, marc.blanc, nicolas.roux, paul.lefevre, sophie.morel, thomas.bernard]
-[OK] Each user has exactly the rights of the matrix (7 items)
+[OK] Each user has exactly the rights of the matrix (8 items)
 
 --- [share_rights] Cockpit offers the rights page ---
 $ cockpit-bridge --packages
@@ -421,5 +476,5 @@ users                Accounts                                 /usr/share/cockpit
 
 ========================================================================
 SUMMARY
-  fs01             PASS  (21 checks, 21 assertions, 0 failed)
+  fs01             PASS  (21 checks, 23 assertions, 0 failed)
 ========================================================================

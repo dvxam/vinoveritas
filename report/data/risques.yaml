@@ -98,3 +98,10 @@
   description: Compte volé utilisé depuis l'extérieur pour lire les fichiers par l'accès distant
   v: 3
   i: 3
+# Ajouté avec l'assistant. V et I valent pour un assistant qui chercherait dans tous les partages pour tout le monde.
+- id: R17
+  menace: M5
+  actifs: D1–D5
+  description: Données d'un service révélées à un autre par l'assistant, qui répond à tous
+  v: 3
+  i: 3

@@ -106,6 +106,8 @@ Un audit de sécurité récent a rendu des conclusions défavorables :
                          [Entrée de l'accès distant, en DMZ, hors domaine],
   [NEXTCLOUD01],         [Debian 13 (Nextcloud)],
                          [Accès distant des commerciaux aux fichiers, en DMZ, hors domaine],
+  [IA01],                [Debian 13 (Ollama, Open WebUI)],
+                         [Assistant local sur les documents des partages, hors domaine],
 )
 
 Toutes les machines sont sous Linux : Debian~13 pour les serveurs,

@@ -1,0 +1,30 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Open WebUI, page of the assistant
+Wants=network-online.target
+After=network-online.target ollama.service
+Requires=ollama.service
+
+[Container]
+Image={{ open_webui_image }}
+Pull=never
+ContainerName=open-webui
+# The host network: nftables drops everything forwarded, and nginx is the only way in
+Network=host
+Volume={{ open_webui_data }}:/app/backend/data
+Volume=/etc/open-webui/dc01-ca.pem:/etc/ssl/dc01-ca.pem:ro
+# Documents pass through /tmp while they are read: never on the disk of the system
+Tmpfs=/tmp
+EnvironmentFile=/etc/open-webui/open-webui.env
+NoNewPrivileges=true
+DropCapability=all
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+# The documents and the questions never leave the machine: only DC01 is reachable (LDAPS, DNS)
+IPAddressDeny=any
+IPAddressAllow=localhost {{ ips.dc01 }}
+
+[Install]
+WantedBy=multi-user.target

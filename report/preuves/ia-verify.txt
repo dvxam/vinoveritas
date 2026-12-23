@@ -1,0 +1,219 @@
+========================================================================
+PROOF : Check IA01
+Source: ia.yml (--tags verify)
+Target: ia01
+Date  : 2026-12-23 00:39:32 UTC
+========================================================================
+
+--- [debian_base] Read the APT sources ---
+$ cat /etc/apt/sources.list.d/debian.sources
+Types: deb
+URIs: https://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb
+URIs: https://security.debian.org/debian-security
+Suites: trixie-security
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+[OK] APT sources use HTTPS only
+
+--- [debian_base] Read the automatic update settings ---
+$ apt-config dump APT::Periodic
+APT::Periodic "";
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+[OK] Security updates are installed automatically
+
+--- [debian_base] Read the effective SSH server configuration ---
+$ sshd -T
+port 22
+listenaddress [::]:22
+listenaddress 0.0.0.0:22
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+x11forwarding yes
+# (filtered: 8/103 security directives from sshd -T)
+[OK] SSH accepts keys only, never root
+
+--- [debian_base] Read the loaded firewall rules ---
+$ nft list chain inet filter input
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iif "lo" accept
+		ip saddr 10.50.10.0/24 tcp dport 22 accept comment "F11 SSH from ADMIN"
+		ip saddr 10.50.30.0/24 tcp dport 443 accept comment "F38 HTTPS assistant"
+		limit rate 10/minute burst 5 packets log prefix "local-drop: " level info
+	}
+}
+[OK] Input is dropped by default and SSH only comes from ADMIN
+[OK] Every rule of the host is loaded (F38 HTTPS assistant)
+
+--- [data_encryption] Check the vTPM 2.0 device ---
+[stat] /dev/tpmrm0 -> char-device, mode=0660, owner=tss:tss
+[OK] vTPM 2.0 device is present
+
+--- [data_encryption] Read block device metadata of the data disk ---
+$ blkid /dev/vdb
+/dev/vdb: UUID="6d451256-591e-4a64-ad53-0842f6a64ea8" TYPE="crypto_LUKS"
+[OK] Data disk is encrypted with LUKS
+
+--- [data_encryption] Read active LUKS2 mapper status ---
+$ cryptsetup status assistant
+/dev/mapper/assistant is active and is in use.
+  type:    LUKS2
+  cipher:  aes-xts-plain64
+  keysize: 512 bits
+  key location: keyring
+  device:  /dev/vdb
+  sector size:  512
+  offset:  32768 sectors
+  size:    20938752 sectors
+  mode:    read/write
+[OK] Encrypted mapper is active with LUKS2 and AES-XTS-512
+
+--- [data_encryption] Read LUKS2 header (keyslots and vTPM token) ---
+$ cryptsetup luksDump /dev/vdb
+Version:       	2
+UUID:          	6d451256-591e-4a64-ad53-0842f6a64ea8
+Keyslots:
+  0: luks2
+	Cipher:     aes-xts-plain64
+	PBKDF:      argon2id
+  1: luks2
+	Cipher:     aes-xts-plain64
+	PBKDF:      pbkdf2
+Tokens:
+  0: systemd-tpm2
+	tpm2-pcr-bank:    sha256
+	tpm2-pcrlock:     false
+	tpm2-pcrlock-nv:  false
+# (filtered: 14/89 lines matching /Version:|UUID:|Keyslots:|luks2|Cipher:|PBKDF:|Tokens:|systemd-tpm2|tpm2-pcr/)
+[OK] LUKS2 header holds both the Argon2id recovery keyslot and the systemd-tpm2 token (measure 13)
+[OK] The recovery key kept out of Git opens the volume
+
+--- [data_encryption] Read the mount source of /var/lib/open-webui ---
+$ findmnt -n -o TARGET,SOURCE,FSTYPE,OPTIONS /var/lib/open-webui
+/var/lib/open-webui /dev/mapper/assistant ext4 rw,relatime
+[OK] /var/lib/open-webui is mounted from the encrypted LUKS2 mapper (measure 13)
+
+--- [data_encryption] Read /etc/crypttab and the mount dependency of open-webui ---
+$ cat /etc/crypttab
+# <target name>	<source device>		<key file>	<options>
+assistant UUID=6d451256-591e-4a64-ad53-0842f6a64ea8 none luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
+
+$ cat /etc/systemd/system/open-webui.service.d/10-encrypted-shares.conf
+# Managed by Ansible: wait for LUKS2 vTPM unlock and mount before starting the service
+[Unit]
+RequiresMountsFor=/var/lib/open-webui
+[OK] Boot configuration unlocks the volume via vTPM 2.0 before starting the service
+
+--- [ollama] Read the models served by Ollama ---
+[http] GET http://127.0.0.1:11434/api/tags -> HTTP 200
+[OK] The two models are installed (ministral-3:3b-instruct-2512-q4_K_M, bge-m3:567m)
+
+--- [ollama] Read the listening ports ---
+$ ss -Hltn sport = :11434
+LISTEN 0      4096   127.0.0.1:11434 0.0.0.0:*
+[OK] Ollama, which has no password, only listens on the machine itself
+
+--- [open_webui] Read the state of the services ---
+[systemd] ollama: active (running), generated
+[systemd] open-webui: active (running), generated
+[systemd] nginx: active (running), enabled
+[OK] The services are running (ollama, open-webui, nginx)
+
+--- [open_webui] Read the ports listening on the network ---
+$ ss -Hltn | awk '$4 !~ /^127\./ && $4 !~ /^\[::1\]/ {print $4}'
+0.0.0.0:443
+0.0.0.0:22
+[::]:22
+[OK] Only SSH and HTTPS listen on the network
+
+--- [open_webui] List the accounts of the domain, with the settings of Open WebUI ---
+$ podman exec -i open-webui python3 -
+{"antoine.durand": ["GG_Commercial"], "camille.petit": ["GG_Commercial"], "claire.martin": ["GG_Comptabilite"], "emilie.faure": ["GG_Comptabilite"], "helene.garnier": ["GG_Direction"], "hugo.lambert": ["GG_Commercial"], "ines.robin": ["GG_Logistique"], "julien.fabre": ["GG_RH"], "lea.girard": ["GG_Informatique"], "lucas.chevalier": ["GG_Logistique"], "marc.blanc": ["GG_Logistique"], "nicolas.roux": ["GG_Comptabilite"], "paul.lefevre": ["GG_Direction"], "sophie.morel": ["GG_RH"], "thomas.bernard": ["GG_Informatique"]}
+[OK] Only the accounts of the services can log in, each with its group (LDAPS, certificate checked)
+
+--- [open_webui] Try to create an account without the domain ---
+[http] GET http://127.0.0.1:8080/api/v1/auths/signup -> HTTP 403
+[OK] It is refused
+
+--- [open_webui] Try to reach the Internet ---
+$ perl -MIO::Socket::INET -e 'exit(IO::Socket::INET->new(PeerAddr => "deb.debian.org:443", Timeout => 5) ? 0 : 1)'
+(no output)
+$ podman exec ollama perl -MIO::Socket::INET -e 'exit(IO::Socket::INET->new(PeerAddr => "deb.debian.org:443", Timeout => 5) ? 0 : 1)'   # rc=1
+$ podman exec open-webui perl -MIO::Socket::INET -e 'exit(IO::Socket::INET->new(PeerAddr => "deb.debian.org:443", Timeout => 5) ? 0 : 1)'   # rc=1
+[OK] The assistant cannot send anything to the Internet (IA01, ollama, open-webui)
+
+--- [file_index] Read the state of the indexing ---
+$ systemctl show ia-index.service --property=Result,ExecMainExitTimestampMonotonic
+Result=success
+ExecMainExitTimestampMonotonic=538083728
+
+--- [file_index] Read the state of the timer ---
+[systemd] ia-index.timer: active (waiting), enabled
+[OK] The last indexing succeeded, and the next one is planned
+
+--- [file_index] Read the mount of the share ---
+$ findmnt --noheadings --output SOURCE,OPTIONS /mnt/partages
+//fs01.vinoveritas.local/Assistant$ ro,nosuid,nodev,noexec,relatime,vers=3.1.1,cache=strict,upcall_target=app,username=svc-ia,domain=VINOVERITAS,uid=0,noforceuid,gid=0,noforcegid,addr=10.50.20.20,file_mode=0444,dir_mode=0555,seal,soft,nounix,serverino,mapposix,reparse=nfs,rsize=4194304,wsize=4194304,bsize=1048576,echo_interval=60,actimeo=1,closetimeo=1
+[OK] The shares are mounted read-only and encrypted
+
+--- [file_index] Try the shares of FS01 with the account of the assistant ---
+$ smbclient '//fs01.vinoveritas.local/Assistant$' -A /etc/ia-index/smb-credentials -c ls
+  .                                   D        0  Tue Dec 22 22:16:04 2026
+  ..                                  D        0  Tue Dec 22 22:16:04 2026
+  lost+found                          D        0  Tue Dec 22 17:43:01 2026
+  Commun                              D        0  Tue Dec 22 21:25:45 2026
+  Commercial                          D        0  Tue Dec 22 21:25:25 2026
+  Informatique                        D        0  Tue Dec 22 21:25:10 2026
+  Logistique                          D        0  Tue Dec 22 21:25:41 2026
+  RH                                  D        0  Tue Dec 22 21:24:53 2026
+  FacturesClients                     D        0  Tue Dec 22 22:16:20 2026
+  Direction                           D        0  Tue Dec 22 21:24:36 2026
+  Comptabilite                        D        0  Tue Dec 22 21:25:07 2026
+
+		10202388 blocks of size 1024. 9657024 blocks available
+
+$ smbclient '//fs01.vinoveritas.local/Assistant$' -A /etc/ia-index/smb-credentials -c 'mkdir ia-write-test'
+NT_STATUS_ACCESS_DENIED making remote directory \ia-write-test
+
+$ smbclient //fs01.vinoveritas.local/Direction -A /etc/ia-index/smb-credentials -c ls   # rc=1
+tree connect failed: NT_STATUS_ACCESS_DENIED
+
+$ smbclient //fs01.vinoveritas.local/RH -A /etc/ia-index/smb-credentials -c ls   # rc=1
+tree connect failed: NT_STATUS_ACCESS_DENIED
+
+$ smbclient //fs01.vinoveritas.local/Comptabilite -A /etc/ia-index/smb-credentials -c ls   # rc=1
+tree connect failed: NT_STATUS_ACCESS_DENIED
+
+$ smbclient //fs01.vinoveritas.local/Informatique -A /etc/ia-index/smb-credentials -c ls   # rc=1
+tree connect failed: NT_STATUS_ACCESS_DENIED
+
+$ smbclient //fs01.vinoveritas.local/FacturesClients -A /etc/ia-index/smb-credentials -c ls   # rc=1
+tree connect failed: NT_STATUS_ACCESS_DENIED
+
+$ smbclient //fs01.vinoveritas.local/Commercial -A /etc/ia-index/smb-credentials -c ls   # rc=1
+tree connect failed: NT_STATUS_ACCESS_DENIED
+
+$ smbclient //fs01.vinoveritas.local/Logistique -A /etc/ia-index/smb-credentials -c ls   # rc=1
+tree connect failed: NT_STATUS_ACCESS_DENIED
+
+$ smbclient //fs01.vinoveritas.local/Commun -A /etc/ia-index/smb-credentials -c ls   # rc=1
+tree connect failed: NT_STATUS_ACCESS_DENIED
+[OK] It reads its own share, and is refused everywhere else (10 items)
+[OK] Each base is read by the services of the rights matrix, and by nobody else (8 items)
+
+
+========================================================================
+SUMMARY
+  ia01             PASS  (21 checks, 23 assertions, 0 failed)
+========================================================================

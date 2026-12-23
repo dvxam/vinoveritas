@@ -1,0 +1,234 @@
+#!/usr/bin/python3 -I
+"""Keep the documents of the assistant equal to the shares, one base per share, with its readers.
+
+New and changed files are sent to Open WebUI, which extracts and indexes their text; removed
+files are forgotten. The state is what Open WebUI holds, so the script can run at any time.
+"""
+
+import hashlib
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+from pathlib import Path
+
+EXTENSIONS = {".docx", ".xlsx", ".pdf", ".txt", ".md"}
+MAX_SIZE = 20 * 1024 * 1024
+PUBLIC_READ = [{"principal_type": "user", "principal_id": "*", "permission": "read"}]
+
+
+class WebUIError(Exception):
+    pass
+
+
+class WebUI:
+    def __init__(self, url, email, password):
+        self.url, self.token = url, None
+        self.credentials = {"email": email, "password": password}
+        self.sign_in()
+
+    def sign_in(self):
+        self.token = None
+        self.token = self.call("POST", "auths/signin", self.credentials)["token"]
+        self.signed_in = time.monotonic()
+
+    def call(self, method, path, body=None, content_type="application/json", root="api/v1"):
+        # A token lasts 15 minutes, the first indexing can take longer
+        if self.token and time.monotonic() - self.signed_in > 300:
+            self.sign_in()
+        if body is not None and not isinstance(body, bytes):
+            body = json.dumps(body).encode()
+        request = urllib.request.Request(f"{self.url}/{root}/{path}", data=body, method=method)
+        request.add_header("Content-Type", content_type)
+        if self.token:
+            request.add_header("Authorization", f"Bearer {self.token}")
+        try:
+            # Indexing a long document takes minutes without a GPU
+            with urllib.request.urlopen(request, timeout=1800) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            raise WebUIError(f"{method} {path}: {error.code} {error.read().decode(errors='replace')[:300]}") from None
+
+    def upload(self, name, content, metadata):
+        boundary = uuid.uuid4().hex
+        # The path is in the metadata; quotes and line breaks would break the header
+        name = name.replace('"', "'").replace("\r", " ").replace("\n", " ")
+        body = b"".join([
+            f'--{boundary}\r\nContent-Disposition: form-data; name="metadata"\r\n\r\n{json.dumps(metadata)}\r\n'.encode(),
+            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\n\r\n'.encode(),
+            content,
+            f"\r\n--{boundary}--\r\n".encode(),
+        ])
+        return self.call("POST", "files/?process_in_background=false", body, f"multipart/form-data; boundary={boundary}")
+
+
+def scan(root):
+    """Files to index: relative path => absolute path. Any reading error stops everything."""
+    def fail(error):
+        raise error
+
+    found = {}
+    for directory, directories, names in os.walk(root, onerror=fail):
+        directories[:] = [name for name in directories if not name.startswith(".")]
+        for name in names:
+            path = Path(directory, name)
+            if path.suffix.lower() in EXTENSIONS and not name.startswith((".", "~$")) and path.stat().st_size <= MAX_SIZE:
+                found[str(path.relative_to(root))] = path
+    return found
+
+
+def ensure_groups(webui, names):
+    """Groups of the domain: Open WebUI only puts users in the ones it already knows."""
+    known = {group["name"]: group["id"] for group in webui.call("GET", "groups/")}
+    for name in names - known.keys():
+        known[name] = webui.call("POST", "groups/create", {"name": name, "description": "Groupe du domaine"})["id"]
+    return {name: known[name] for name in names}
+
+
+def all_knowledge(webui):
+    found, page = [], 1
+    while items := webui.call("GET", f"knowledge/?page={page}")["items"]:
+        found += items
+        page += 1
+    return {item["name"]: item for item in found}
+
+
+def ensure_knowledge(webui, known, name, group_ids):
+    """Rights first: a base never holds a file its readers may not see."""
+    grants = [{"principal_type": "group", "principal_id": group, "permission": "read"} for group in sorted(group_ids)]
+    if name not in known:
+        return webui.call("POST", "knowledge/create", {
+            "name": name, "description": "Fichiers du partage, mis à jour automatiquement", "access_grants": grants,
+        })
+    if readers(known[name]) != readers({"access_grants": grants}):
+        webui.call("POST", f"knowledge/{known[name]['id']}/access/update", {"access_grants": grants})
+        print(f"rights of {name} updated")
+    return known[name]
+
+
+def readers(knowledge):
+    return {(grant["principal_type"], grant["principal_id"], grant["permission"]) for grant in knowledge["access_grants"]}
+
+
+def ensure_model(webui, config, bases):
+    """The only model the staff sees: the language model, tied to every base. For each question,
+    Open WebUI leaves out the bases the user may not read."""
+    # Without this entry, only the administrator could use a model built on it. It has no document.
+    base = {
+        "id": config["model"], "base_model_id": None, "name": config["model"], "meta": {"hidden": True},
+        "params": {}, "access_grants": PUBLIC_READ, "is_active": True,
+    }
+    assistant = {
+        "id": "assistant",
+        "base_model_id": config["model"],
+        "name": config["name"],
+        "meta": {
+            "description": config["description"],
+            "knowledge": [{"type": "collection", "id": base["id"], "name": base["name"]} for base in bases],
+            "capabilities": {"builtin_tools": False, "citations": True},
+        },
+        # legacy: the extracts go with the question. By default, the model would have to ask for
+        # them with tools, which a small one does badly.
+        "params": {"system": config["prompt"], "temperature": 0.2, "num_thread": config["threads"],
+                   "function_calling": "legacy"},
+        "access_grants": PUBLIC_READ,
+        "is_active": True,
+    }
+    known = {model["id"] for model in webui.call("GET", "models/all")}
+    for wanted in base, assistant:
+        webui.call("POST", "models/model/update" if wanted["id"] in known else "models/create", wanted)
+    # Open WebUI answers from a copy in memory, which could still name a base that is gone
+    webui.call("GET", "models?refresh=true", root="api")
+
+
+def indexed_files(webui, knowledge):
+    listing = webui.call("GET", f"knowledge/{knowledge['id']}/files?limit=100000")
+    return [(item["id"], (item.get("meta") or {}).get("data") or {}) for item in listing["items"]]
+
+
+def discard(webui, file_id):
+    """Without this, a file that cannot be indexed would be stored again on every run."""
+    try:
+        webui.call("DELETE", f"files/{file_id}")
+    except WebUIError as error:
+        print(f"not deleted: {error}", file=sys.stderr)
+
+
+def sync(webui, knowledge, share, files):
+    """Make a base equal to the files of its share. Returns the numbers added, removed, failed."""
+    current, stale = {}, []
+    for file_id, metadata in indexed_files(webui, knowledge):
+        path = metadata.get("path")
+        if path in files and path not in current:
+            current[path] = (file_id, metadata.get("file_hash"))
+        else:
+            stale.append((path, file_id))
+
+    def remove(file_id):
+        webui.call("POST", f"knowledge/{knowledge['id']}/file/remove?delete_file=true", {"file_id": file_id})
+
+    # Before the long part: what left the share must not be found any more
+    for path, file_id in stale:
+        remove(file_id)
+        print(f"removed {share}/{path}")
+
+    added = failed = 0
+    for path, absolute in sorted(files.items()):
+        content = absolute.read_bytes()
+        digest = hashlib.sha256(content).hexdigest()
+        old_id, old_digest = current.get(path, (None, None))
+        if digest == old_digest:
+            continue
+        new_id = None
+        try:
+            new_id = webui.upload(absolute.name, content, {"path": path, "file_hash": digest})["id"]
+            webui.call("POST", f"knowledge/{knowledge['id']}/file/add", {"file_id": new_id})
+        except WebUIError as error:
+            print(f"FAILED {share}/{path}: {error}", file=sys.stderr)
+            failed += 1
+            if new_id:
+                discard(webui, new_id)
+            continue
+        if old_id:
+            remove(old_id)
+        print(f"indexed {share}/{path}", flush=True)
+        added += 1
+    return added, len(stale), failed
+
+
+def main():
+    config = json.loads(Path(sys.argv[1]).read_text())
+    password = Path(os.environ["CREDENTIALS_DIRECTORY"], "admin-password").read_text().strip()
+
+    # A missing share stops everything here, before any change
+    readers_of = {share["name"]: [f"GG_{service}" for service in share["rw"] + share.get("ro", [])]
+                  for share in config["shares"]}
+    files = {share: scan(Path(config["source"], share)) for share in readers_of}
+    total = sum(map(len, files.values()))
+    if not total:
+        sys.exit(f"{config['source']} is empty: shares not mounted? Nothing changed.")
+
+    webui = WebUI(config["url"], config["email"], password)
+    groups = ensure_groups(webui, {name for names in readers_of.values() for name in names})
+    known = all_knowledge(webui)
+    bases = {share: ensure_knowledge(webui, known, f"Partage {share}", [groups[name] for name in names])
+             for share, names in readers_of.items()}
+    for name in known.keys() - {base["name"] for base in bases.values()}:
+        # Open WebUI would keep the files of a deleted base
+        sync(webui, known[name], name, {})
+        webui.call("DELETE", f"knowledge/{known[name]['id']}/delete")
+        print(f"deleted {name}: not in the rights matrix")
+    ensure_model(webui, config, bases.values())
+
+    results = [sync(webui, bases[share], share, files[share]) for share in files]
+    added, removed, failed = map(sum, zip(*results))
+    print(f"{total} files in {len(bases)} bases, {added} indexed, {removed} removed, {failed} failed")
+    # One unreadable file (password, damaged) must not stop the others, nor the deployment
+    sys.exit(1 if failed == total else 0)
+
+
+if __name__ == "__main__":
+    main()

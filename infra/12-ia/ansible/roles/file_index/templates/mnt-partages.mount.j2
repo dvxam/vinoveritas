@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Shares of FS01, read-only
+
+[Mount]
+What=//fs01.{{ lab_domain }}/{{ ia_smb_share }}
+Where={{ file_index_mount }}
+Type=cifs
+Options=ro,vers=3.1.1,seal,credentials=/etc/ia-index/smb-credentials,file_mode=0444,dir_mode=0555,nosuid,nodev,noexec
+TimeoutSec=30

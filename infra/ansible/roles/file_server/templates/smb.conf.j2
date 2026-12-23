@@ -48,6 +48,16 @@
 	valid users = {{ backup_smb_user }}
 	force user = root
 	hosts allow = {{ ips.backup01 }}
+
+# Every share, read-only, for IA01 only: the assistant applies the matrix itself (step 12)
+[{{ ia_smb_share }}]
+	comment = Lecture par l'assistant de IA01
+	path = {{ file_server_root }}
+	browseable = no
+	read only = yes
+	valid users = {{ ia_ad_user }}
+	force user = root
+	hosts allow = {{ ips.ia01 }}
 {% for share in shares %}
 
 [{{ share.name }}]

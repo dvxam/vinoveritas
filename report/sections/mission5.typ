@@ -12,6 +12,8 @@
 //   - exécution de files.yml (ok / changed) et de sa vérification
 // ==================================================================
 #import "../macros.typ": *
+#import "@preview/cetz:0.5.3"
+#import "mission2.typ": boite, cadre-zone, fleche, fond-parefeu, schema-cetz, zone-serveur
 #import "../tracabilite.typ": *
 
 = Mission 5 -- Serveur de fichiers <m5>
@@ -316,6 +318,93 @@ sauvegarde complète.
 
 #todo[clichés instantanés (`shadow_copy2` sur un volume LVM ou Btrfs) et
 quotas]
+
+
+// ------------------------------------------------------------------
+== Assistant local, selon les droits de chacun (IA01) <m5-assistant>
+// ------------------------------------------------------------------
+L'étape~12 (#gh-dossier("infra/12-ia")) ajoute *IA01* : une page où chacun pose
+une question, et un petit modèle de langue (Ministral~3, 3~milliards de
+paramètres) qui répond à partir des documents de l'entreprise, avec ses sources.
+Le modèle tourne sur la machine : ni les documents ni les questions ne partent
+chez un fournisseur.
+
+*Le risque* : un assistant qui chercherait partout pour tout le monde donnerait
+les salaires ou les RIB à qui les demande, malgré la matrice des droits (R17). On
+ne peut pas compter sur le modèle pour garder un secret. Le tri se fait donc
+*avant* lui : chaque partage a sa propre base de documents, ouverte aux seuls
+groupes `GG_` qui peuvent lire ce partage. À chaque question, Open WebUI ne
+cherche que dans les bases de la personne, et le modèle ne reçoit rien d'autre.
+
+*Le principe est un RAG* (_retrieval-augmented generation_) : le modèle n'a pas
+appris les documents ; on cherche d'abord les bons passages, puis on les lui donne
+avec la question.
+
+#figure(
+  schema-cetz(
+    cetz.canvas({
+      import cetz.draw: content
+      cadre-zone(-8, 0.95, 8, -0.75, zone-serveur)
+      content((-7.85, 0.85), anchor: "north-west")[*Préparation*, toutes les 15~minutes]
+      boite(-6.3, -0.15, 2.7, 0.9)[Fichiers \ des partages]
+      boite(-2.1, -0.15, 2.7, 0.9)[Extraits de \ 1~000~caractères]
+      boite(2.1, -0.15, 2.7, 0.9)[Vecteurs \ (`bge-m3`)]
+      boite(6.3, -0.15, 2.7, 0.9)[8 bases, une \ par partage]
+      for x in (-6.3, -2.1, 2.1) { fleche((x + 1.35, -0.15), (x + 2.85, -0.15)) }
+
+      cadre-zone(-8, -1.75, 8, -3.6, zone-serveur)
+      content((-7.85, -1.85), anchor: "north-west")[*À chaque question*]
+      boite(-6.55, -3, 2.4, 0.9)[Question]
+      boite(-3.15, -3, 2.7, 0.9, fond: fond-parefeu)[*Bases permises* \ à la personne]
+      boite(0.3, -3, 2.7, 0.9)[2~extraits \ par base]
+      boite(3.6, -3, 2.4, 0.9)[Modèle \ (Ministral)]
+      boite(6.7, -3, 2.2, 0.9)[Réponse \ et sources]
+      fleche((6.3, -0.6), (6.3, -1.25), (-3.15, -1.25), (-3.15, -2.55))
+      fleche((-5.35, -3), (-4.5, -3))
+      fleche((-1.8, -3), (-1.05, -3))
+      fleche((1.65, -3), (2.4, -3))
+      fleche((4.8, -3), (5.6, -3))
+    }),
+  ),
+  caption: [Fonctionnement de l'assistant : les droits s'appliquent avant le modèle],
+) <fig-rag>
+
+Un _vecteur_ est une suite de nombres qui représente le sens d'un texte : la
+recherche trouve un passage même si la question emploie d'autres mots. Le RAG est
+celui d'Open WebUI : en écrire un obligerait à refaire la connexion à l'annuaire,
+les droits et les citations, avec plus de risques de fuite.
+
+#tableau(
+  (auto, 1fr),
+  ([Élément], [Choix]),
+
+  [Droits],           [Tirés de la matrice des partages, sans seconde liste ; groupes relus dans l'annuaire à
+                       chaque connexion, sessions de 8~heures au plus],
+  [Compte],           [`svc-ia`, sans groupe, sur un partage caché en lecture seule, accepté depuis
+                       IA01 seul],
+  [Mise à jour],      [Toutes les 15~minutes : fichiers nouveaux, modifiés et supprimés, et droits],
+  [Chiffrement],      [Copie des documents sur un volume LUKS2 déverrouillé par le TPM, comme sur FS01 (mesure~13)],
+  [Utilisateurs],     [Comptes de travail du domaine (LDAPS), depuis les postes (F38) ; ni envoi de
+                       fichier ni recherche sur Internet],
+  [Sortie],           [Internet interdit par systemd aux deux services de l'assistant ; une réponse ne peut pas
+                       faire appeler un autre site au navigateur],
+  [Traces],           [Qui interroge l'assistant et quand, envoyé au SIEM ; pas le texte des questions],
+)
+
+#block(sticky: true)[*Limites :*]
+- IA01 contient une copie de tous les partages, et son administrateur local peut
+  tout y lire : elle se protège comme FS01 ;
+- FS01 voit les lectures de `svc-ia`, pas la personne qui pose la question ;
+- un droit retiré ne vaut qu'à la connexion suivante, 8~heures au plus tard, et
+  les réponses déjà reçues restent dans l'historique de la personne ;
+- le modèle peut se tromper : la source citée permet de vérifier ;
+- il ne voit que quelques extraits : il répond mal aux questions qui portent sur tous
+  les fichiers, comme un total de factures ;
+- sans carte graphique, une réponse demande 22 à 52~secondes dans les tests
+  (4 si la question vient d'être posée), et plus encore pour la Direction, qui lit six partages ; une seule
+  question est traitée à la fois ;
+- le certificat est autosigné ; Ollama et Open WebUI ne sont pas des paquets
+  Debian : leurs mises à jour se font en changeant la version dans le code.
 
 
 // ------------------------------------------------------------------

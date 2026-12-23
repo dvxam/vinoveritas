@@ -135,7 +135,7 @@ Tout est inventé, mais les documents se recoupent : une commande se retrouve da
     - **Réseau** : une seule carte sur `seg-fs` (VLAN 20), IP `10.50.20.20/24`, passerelle `FW01` (`10.50.20.1`), DNS = `DC01` (`10.50.20.10`).
 
 ??? info "Jonction, partages, ACL et Cockpit — Ansible (`infra/6-files/ansible/`)"
-    Cinq rôles s'enchaînent : `debian_base`, `data_encryption`, `file_server`, `cockpit` et `share_rights`. `data_encryption` et `share_rights` sont propres à l'étape (`infra/6-files/ansible/roles/`), les autres sont partagés (`infra/ansible/roles/`). `file_server` déroule ces opérations :
+    Cinq rôles s'enchaînent : `debian_base`, `data_encryption`, `file_server`, `cockpit` et `share_rights`. `share_rights` est propre à l'étape (`infra/6-files/ansible/roles/`), les autres sont partagés (`infra/ansible/roles/`). `file_server` déroule ces opérations :
 
     ```mermaid
     flowchart LR
@@ -149,14 +149,15 @@ Tout est inventé, mais les documents se recoupent : une commande se retrouve da
     ```
 
     - **Accès Ansible et tunnel** : via `infra/ssh_config` (flux **F11** déjà ouvert depuis la zone `ADMIN`).
-    - **`data_encryption`** : volume LUKS2 (AES-XTS, clé de 512 bits) sur `vdb`, jeton TPM lié au PCR 0 (firmware de la VM), et `RequiresMountsFor=/srv/partages` sur `smbd`.
+    - **`data_encryption`** (rôle partagé avec `IA01`) : volume LUKS2 (AES-XTS, clé de 512 bits) sur `vdb`, jeton TPM lié au PCR 0 (firmware de la VM), et `RequiresMountsFor=/srv/partages` sur `smbd`.
     - **Partages et ACL** : un partage par entrée de `shares` (`infra/ansible/group_vars/all.yml`) dans `/srv/partages` (racine réservée aux administrateurs), limité aux groupes `DL_<partage>_RW` et `DL_<partage>_RO`, avec ACL POSIX et ACL par défaut héritées, plus masquage des partages inaccessibles (*access-based share enumeration*).
     - **Partage `Sauvegarde$`** : caché, en lecture seule, réservé au compte `svc-backup` depuis `BACKUP01` ([étape 10](etape-10-backup.md)).
+    - **Partage `Assistant$`** : caché, en lecture seule, réservé au compte `svc-ia` depuis `IA01` ([étape 12](etape-12-ia.md)).
     - **Chiffrement et audit** : chiffrement SMB 3 obligatoire, SMB 1 désactivé ; module `full_audit` de Samba journalisant les opérations sur les partages sensibles vers syslog (pour collecte par `SIEM01`, mission 7).
     - **Cockpit** : `cockpit` provient de Debian stable (mises à jour automatiques de sécurité) ; `cockpit-files` provient des backports Debian (non couvert par les mises à jour automatiques). La page `share_rights` inspecte la racine de chaque partage (d'éventuelles ACL manuelles posées sur un sous-dossier n'y apparaissent pas).
     - **Points encore ouverts** : clichés et quotas (traités dans la [Mission 5 du rapport](../rapport/mission-5.md)).
 
 ??? note "Code source et correspondance dans le rapport"
-    - Dossier IaC : `infra/6-files/` (`tofu/fs.tf`, `ansible/files.yml`, rôles `data_encryption` et `share_rights`)
+    - Dossier IaC : `infra/6-files/` (`tofu/fs.tf`, `ansible/files.yml`, rôle `share_rights`)
     - Rôles partagés : `infra/ansible/roles/{debian_base,file_server,cockpit}/`
     - Rapport : [Mission 5 — Serveur de fichiers](../rapport/mission-5.md) · [Annexe A](../rapport/annexe-a.md) · [Annexe B](../rapport/annexe-b.md)

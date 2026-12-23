@@ -1,0 +1,11 @@
+{{ {
+  'source': file_index_mount,
+  'url': ia_webui_url,
+  'email': ia_webui_admin_email,
+  'shares': shares,
+  'model': ia_chat_model,
+  'threads': ansible_facts['processor_vcpus'],
+  'name': file_index_name,
+  'description': 'Répond à partir des documents que vous avez le droit de lire.',
+  'prompt': file_index_prompt | trim,
+} | to_nice_json(ensure_ascii=False) }}

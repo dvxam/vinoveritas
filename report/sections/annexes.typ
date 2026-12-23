@@ -369,6 +369,18 @@ parcours d'un visiteur depuis le WAN (`mise run nextcloud:test-proof`).
 
 #todo[preuve `nextcloud-verify.txt`]
 
+== Étape 12 — IA01
+
+Playbook #gh-fichier("infra/12-ia/ansible/ia.yml") (`--tags verify`), rôles
+`debian_base`, `data_encryption`, `ollama`, `open_webui` et `file_index`, puis questions de test
+(`mise run ia:test-proof`).
+
+#preuve("ia-verify.txt", [Contrôles d'IA01 : volume chiffré, modèles, comptes,
+  absence d'accès à Internet, droits de chaque base]) <preuve-ia>
+
+#preuve("ia-questions-verify.txt", [Questions à l'assistant : bases consultées
+  par chaque service, puis salaire demandé par RH et par Commercial])
+
 == Recette transverse (flux, annuaire et partages)
 
 Playbook #gh-fichier("infra/tests/recette.yml") exécuté par
@@ -503,11 +515,11 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
 // ------------------------------------------------------------------
 == Risques, plan de traitement et risques résiduels (mission 1) <annexe-risques>
 // ------------------------------------------------------------------
-=== Matrice des risques (`R1`–`R16`) <tab-matrice-risques>
+=== Matrice des risques (`R1`–`R17`) <tab-matrice-risques>
 
 #matrice-risques()
 
-=== Plan de traitement priorisé (mesures 1 à 16) <tab-plan-traitement>
+=== Plan de traitement priorisé (mesures 1 à 17) <tab-plan-traitement>
 
 #plan-traitement()
 
@@ -549,6 +561,9 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [Réduit], [Fraude au RIB (R12)],
   [Repose aussi sur une procédure humaine],
   [Droits restreints et traçabilité sur le fichier fournisseurs],
+  [Réduit], [Données révélées par l'assistant (R17)],
+  [Un document rangé dans le mauvais partage ; IA01 contient une copie de tous les partages],
+  [Droits tirés de la matrice et contrôlés à chaque question, volume chiffré],
   [Hors périmètre], [Commerciaux itinérants],
   [Sécurité des portables hors locaux, accès réseau complet par VPN],
   [Accès aux fichiers par Nextcloud (mesure~16)],
@@ -558,7 +573,7 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
 // ------------------------------------------------------------------
 == Matrice détaillée des flux réseau (mission 2) <annexe-flux>
 // ------------------------------------------------------------------
-=== Flux autorisés (`F1`–`F37`) <tab-flux-ouverts>
+=== Flux autorisés (`F1`–`F38`) <tab-flux-ouverts>
 
 #tableau(
   (auto, 2cm, 2.3cm, 3.6cm, 1fr, 1.6cm),
@@ -603,6 +618,7 @@ C : confidentialité, I : intégrité, D : disponibilité (échelle 1 à 4).
   [F35], [DMZ],      [FW01],     [DNS (53 TCP/UDP), NTP (123 UDP)], [Noms et heure (codes à usage unique)], [—],
   [F36], [ADMIN],    [DMZ],      [SSH (22 TCP)], [Administration de PORTAIL01 et NEXTCLOUD01], [R5],
   [F37], [DMZ],      [SIEM01],   [Wazuh (1514, 1515 TCP)], [Envoi journaux de l'accès distant], [R16],
+  [F38], [POSTES],   [IA01],     [HTTPS (443 TCP)], [Questions à l'assistant], [R17],
 )
 
 === Flux explicitement refusés (`X1`–`X9`) <tab-flux-refuses>

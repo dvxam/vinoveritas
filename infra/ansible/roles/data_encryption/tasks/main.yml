@@ -1,15 +1,15 @@
-# Dedicated LUKS2 data volume for /srv/partages on FS01, unlocked at boot via vTPM 2.0
+# Dedicated LUKS2 data volume (FS01: shares; IA01: assistant), unlocked at boot via vTPM 2.0
 # with a random recovery passphrase kept out of Git (Measure 13 / R11).
 
 - name: Create the missing LUKS recovery key on the control host
   ansible.builtin.include_role:
     name: ad_passwords
   vars:
-    ad_passwords_files: ["{{ fs01_luks_password_file }}"]
+    ad_passwords_files: ["{{ data_encryption_key_file }}"]
 
 - name: Read the LUKS recovery key
   ansible.builtin.set_fact:
-    data_encryption_recovery_key: "{{ lookup('ansible.builtin.file', fs01_luks_password_file) }}"
+    data_encryption_recovery_key: "{{ lookup('ansible.builtin.file', data_encryption_key_file) }}"
   no_log: true
 
 - name: Install LUKS2 and TPM 2.0 packages
@@ -30,7 +30,7 @@
 - name: Assert data disk and TPM 2.0 device are attached
   ansible.builtin.assert:
     that: item.stat.exists
-    fail_msg: "Missing device {{ item.item }}: run `mise run apply files` first"
+    fail_msg: "Missing device {{ item.item }}: run `mise run apply` for this machine first"
     quiet: true
   loop: "{{ data_encryption_devices.results }}"
   loop_control:
@@ -154,54 +154,54 @@
   when: data_encryption_fstype.stdout | trim == ''
   changed_when: true
 
-- name: Create the mount directory for the shares
+- name: Create the mount directory
   ansible.builtin.file:
     path: "{{ data_encryption_mount }}"
     state: directory
     owner: root
     group: root
-    mode: "0711"
+    mode: "{{ data_encryption_mode }}"
 
-- name: Configure /etc/fstab for the encrypted shares volume
+- name: Configure /etc/fstab for the encrypted volume
   ansible.builtin.lineinfile:
     path: /etc/fstab
     regexp: '\s{{ data_encryption_mount | regex_escape }}\s'
     line: "/dev/mapper/{{ data_encryption_mapper }} {{ data_encryption_mount }} ext4 defaults,acl,nofail,x-systemd.requires=systemd-cryptsetup@{{ data_encryption_mapper }}.service 0 2"
   register: data_encryption_fstab
 
-- name: Ensure Samba waits for the encrypted volume before starting
+- name: Create the directory of the service drop-in
   ansible.builtin.file:
-    path: /etc/systemd/system/smbd.service.d
+    path: /etc/systemd/system/{{ data_encryption_service }}.service.d
     state: directory
     owner: root
     group: root
     mode: "0755"
 
-- name: Write smbd systemd drop-in requiring /srv/partages
+- name: Make the service wait for the encrypted volume
   ansible.builtin.copy:
-    dest: /etc/systemd/system/smbd.service.d/10-encrypted-shares.conf
+    dest: /etc/systemd/system/{{ data_encryption_service }}.service.d/10-encrypted-shares.conf
     owner: root
     group: root
     mode: "0644"
     content: |
-      # Managed by Ansible: wait for LUKS2 vTPM unlock and mount before starting Samba
+      # Managed by Ansible: wait for LUKS2 vTPM unlock and mount before starting the service
       [Unit]
       RequiresMountsFor={{ data_encryption_mount }}
   register: data_encryption_dropin
 
-- name: Reload systemd when crypttab, fstab or smbd drop-in changed
+- name: Reload systemd when crypttab, fstab or the drop-in changed
   ansible.builtin.systemd_service:
     daemon_reload: true
   when: data_encryption_crypttab is changed or data_encryption_fstab is changed or data_encryption_dropin is changed
 
-- name: Check whether the encrypted volume is mounted on /srv/partages
+- name: Check whether the encrypted volume is mounted
   ansible.builtin.command: findmnt -n -o SOURCE {{ data_encryption_mount }}
   register: data_encryption_mounted
   changed_when: false
   failed_when: false
   check_mode: false
 
-- name: Mount the encrypted volume on /srv/partages
+- name: Mount the encrypted volume
   ansible.builtin.command: mount {{ data_encryption_mount }}
   when: data_encryption_mounted.stdout | trim != ('/dev/mapper/' ~ data_encryption_mapper)
   changed_when: true
