@@ -42,7 +42,10 @@ Les termes techniques rencontrés dans cette documentation, expliqués en une ph
 :   Programme qui rédige des réponses à partir de textes appris. Celui du labo est petit et tourne sur `IA01`, sans Internet.
 
 **RAG**
-:   Méthode qui cherche d'abord les passages utiles dans les documents, puis les donne au modèle avec la question, pour qu'il réponde à partir d'eux.
+:   Méthode qui cherche d'abord les passages utiles dans les documents, puis les donne au modèle avec la question, pour qu'il réponde à partir d'eux. L'assistant du labo fonctionne ainsi ([étape 12](labo/etape-12-ia.md#le-principe-un-rag)).
+
+**Vecteur (*embedding*)**
+:   Suite de nombres qui représente le sens d'un texte. Deux textes de sens proche ont des vecteurs proches, ce qui permet de chercher sans avoir les mots exacts.
 
 ---
 

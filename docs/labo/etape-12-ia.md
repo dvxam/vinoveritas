@@ -31,9 +31,42 @@ flowchart LR
     index -- "une base par partage + droits" --> web
 ```
 
-1. `ia-index` envoie les fichiers nouveaux ou modifiés à Open WebUI, et retire ceux qui ont disparu.
-2. À chaque question, Open WebUI cherche les extraits les plus proches, **seulement dans les bases ouvertes au service de la personne**.
-3. Le modèle rédige sa réponse à partir de ces extraits.
+## Le principe : un RAG
+
+Le modèle n'a pas appris les documents de l'entreprise. À chaque question, on **cherche** d'abord les bons passages, puis on les lui donne pour qu'il **rédige** sa réponse. Cette méthode s'appelle un RAG (*retrieval-augmented generation*, génération appuyée sur une recherche).
+
+```mermaid
+flowchart TB
+    subgraph prep["Toutes les 15 min"]
+        direction LR
+        fichiers["Fichiers<br/>de FS01"] --> extraits["Extraits<br/>de 1 000 caractères"] --> vecteurs["Vecteurs<br/>(bge-m3)"]
+    end
+    bases[("8 bases<br/>une par partage")]
+    subgraph rep["À chaque question"]
+        direction LR
+        question["Question"] --> droits{"Bases permises<br/>à cette personne ?"} --> choix["2 meilleurs extraits<br/>de chaque base"] --> modele["Modèle<br/>(Ministral)"] --> reponse["Réponse<br/>+ sources"]
+    end
+    prep --> bases --> rep
+```
+
+| Étape | Ce qui se passe | Outil |
+|---|---|---|
+| **Lire** | Les fichiers nouveaux ou modifiés sont envoyés, ceux qui ont disparu sont retirés | `ia-index` |
+| **Découper et indexer** | Le texte est coupé en extraits, et chaque extrait devient un vecteur : une suite de nombres qui représente son sens | Open WebUI, `bge-m3` |
+| **Chercher** | Les extraits au sens le plus proche de la question, **seulement dans les bases permises** | Open WebUI |
+| **Répondre** | Le modèle rédige à partir de ces extraits et cite ses sources | Ollama, Ministral |
+
+Un nouveau document est donc utilisable en 15 minutes environ, sans réentraîner le modèle.
+
+??? question "Pourquoi ne pas avoir codé notre propre RAG ?"
+    Open WebUI en fournit un, avec la connexion à l'annuaire, les droits par groupe, la page de chat et les citations. Tout refaire ajouterait du code à maintenir et des risques de fuite, sans gain évident ici.
+
+### Ce qu'il fait mal
+
+- **Compter ou additionner sur tous les fichiers** (« combien de factures en tout ? ») : le modèle ne voit que quelques extraits.
+- **Lire un grand tableau Excel** : une ligne peut être séparée de ses titres de colonnes au découpage.
+
+Sur 8 questions d'essai, le bon document était toujours dans les 2 premiers extraits de sa base. Si la recherche devient insuffisante, essayer d'abord la **recherche hybride** d'Open WebUI (`ENABLE_HYBRID_SEARCH`), qui ajoute les mots exacts, comme un numéro de facture, à la recherche par le sens. Elle n'est pas activée, car elle ralentirait les réponses.
 
 ## Qui obtient quoi
 
