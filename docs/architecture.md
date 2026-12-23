@@ -61,12 +61,12 @@ Tout le réseau interne de Vino Veritas utilise la plage `10.50.0.0/16` (domaine
 |---:|---|---|---|---|
 | **10** | `ADMIN` | `10.50.10.0/24` | `10.50.10.1` | `FW01` (`.1`), `OVS` (`.2`), `ADMIN01` (`.10`) |
 | **20** | `SERVEURS` | `10.50.20.0/24` | `10.50.20.1` | `DC01` (`.10`), `FS01` (`.20`), `SIEM01` (`.30`), `SUPERVISION01` (`.40`) |
-| **30** | `POSTES` | `10.50.30.0/24` | `10.50.30.1` | DHCP `.100`–`.199` (réservation `.100` pour `CLIENT01`), DNS = `DC01` |
+| **30** | `POSTES` | `10.50.30.0/24` | `10.50.30.1` | DHCP `.100`–`.199` (réservations `.100` pour `CLIENT01`, `.110` pour `WIN01`), DNS = `DC01` |
 | **40** | `SAUVEGARDE` | `10.50.40.0/24` | `10.50.40.1` | `BACKUP01` (`.10`) |
 
 Toutes ces valeurs sont déclarées une seule fois dans `infra/ansible/group_vars/all.yml`, avec les comptes utilisateurs (`ad_users`) et la matrice des partages (`shares`).
 
-### Correspondance avec les 10 étapes du labo
+### Correspondance avec les étapes du labo
 
 | Étape | Dossier | Machine | Système | Rôle |
 |---:|---|---|---|---|
@@ -80,9 +80,10 @@ Toutes ces valeurs sont déclarées une seule fois dans `infra/ansible/group_var
 | 8 | `infra/8-supervision` | `SUPERVISION01` | Debian 13 | Serveur Zabbix 7.0 LTS et agents actifs chiffrés sur toutes les machines |
 | 9 | `infra/9-siem` | `SIEM01` | Debian 13 | Serveur Wazuh 4.14, agents, syslog FW01 et règles de détection sécurité |
 | 10 | `infra/10-backup` | `BACKUP01` | Debian 13 | Sauvegardes restic chiffrées de `FS01` et de l'annuaire, hors domaine |
+| 11 | `infra/11-windows` | `WIN01` | Windows 11 | Poste du projet SIEM, installé à la main, hors `lab:up` |
 
 !!! tip "Choix des systèmes d'exploitation"
-    Toutes les machines tournent sous **Debian 13**, sauf le poste utilisateur **CLIENT01** sous **Ubuntu Desktop**. Ce choix remplace pfSense et Windows prévus par le sujet tout en conservant le domaine Active Directory et les exigences du TP ([Contexte — Écart au sujet](rapport/contexte.md#ctx-ecart)).
+    Toutes les machines tournent sous **Debian 13**, sauf le poste utilisateur **CLIENT01** sous **Ubuntu Desktop** et **WIN01** sous **Windows 11**, ajouté ensuite pour le projet SIEM. Le choix de Debian et d'Ubuntu remplace pfSense et Windows prévus par le sujet tout en conservant le domaine Active Directory et les exigences du TP ([Contexte — Écart au sujet](rapport/contexte.md#ctx-ecart)).
 
 ---
 
@@ -117,7 +118,7 @@ Toutes ces valeurs sont déclarées une seule fois dans `infra/ansible/group_var
     ```
 
     - **Aucune adresse IP publique** ni port ouvert sur Internet ; la sortie passe par **Cloud NAT**, et l'accès administratif se fait exclusivement par **IAP**.
-    - **Équivalence VMware / KVM** : chaque VM est raccordée à son propre segment libvirt isolé (`seg-admin`, `seg-dc`, `seg-fs`, `seg-siem`, `seg-supervision`, `seg-cli`, `seg-backup`, plus `seg-trunk` vers FW01), sans adresse sur l'hôte — équivalent exact des *LAN Segments* VMware. L'hôte KVM est uniquement la maquette et n'est pas inventorié comme actif de Vino Veritas ; Open vSwitch représente un vrai commutateur et reste un actif.
+    - **Équivalence VMware / KVM** : chaque VM est raccordée à son propre segment libvirt isolé (`WIN01` partage `seg-cli` avec `CLIENT01` ; `seg-admin`, `seg-dc`, `seg-fs`, `seg-siem`, `seg-supervision`, `seg-cli`, `seg-backup`, plus `seg-trunk` vers FW01), sans adresse sur l'hôte — équivalent exact des *LAN Segments* VMware. L'hôte KVM est uniquement la maquette et n'est pas inventorié comme actif de Vino Veritas ; Open vSwitch représente un vrai commutateur et reste un actif.
     - **Plages réservées (sans chevauchement)** :
       - `10.10.0.0/24` : sous-réseau GCP de `lab-vm-host` ;
       - `192.168.206.0/24` : réseau libvirt `nat` (simule le réseau de l'école, passerelle `.1`, DHCP `.100`–`.199`, MTU `1460`) ;

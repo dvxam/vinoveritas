@@ -129,7 +129,7 @@
     src: /etc/kea/kea-dhcp4.conf
   register: firewall_kea_file
 
-- name: DHCP serves the pool of POSTES only, with DC01 as DNS server and the CLIENT01 reservation
+- name: DHCP serves the pool of POSTES only, with DC01 as DNS server and the reservations of CLIENT01 and WIN01
   vars:
     kea: "{{ (firewall_kea_file.content | b64decode | regex_replace('(?m)^\\s*//.*$', '') | from_json).Dhcp4 }}"
     subnet: "{{ kea.subnet4[0] }}"
