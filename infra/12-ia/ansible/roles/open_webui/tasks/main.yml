@@ -1,0 +1,140 @@
+# IA01: Open WebUI, the page of the assistant, behind nginx (HTTPS). Accounts come from DC01 (LDAPS).
+
+- name: Create the missing secrets
+  ansible.builtin.include_role:
+    name: ad_passwords
+  vars:
+    ad_passwords_files: ["{{ ia_webui_admin_password_file }}", "{{ ia_webui_secret_key_file }}"]
+
+- name: Install Podman and nginx
+  ansible.builtin.apt:
+    name: [podman, nginx, openssl]
+    cache_valid_time: 3600
+
+- name: Look for the image
+  ansible.builtin.command: podman image exists {{ open_webui_image }}
+  register: open_webui_image_present
+  changed_when: false
+  failed_when: open_webui_image_present.rc not in [0, 1]
+  check_mode: false
+
+- name: Download the image
+  ansible.builtin.command: podman pull --quiet {{ open_webui_image }}
+  when: open_webui_image_present.rc == 1
+  changed_when: true
+
+# The directory of the data is the encrypted volume, made by data_encryption
+- name: Create the directory of the settings
+  ansible.builtin.file:
+    path: /etc/open-webui
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Read the certificate authority of the domain controller
+  ansible.builtin.slurp:
+    src: /var/lib/samba/private/tls/ca.pem
+  delegate_to: dc01
+  register: open_webui_dc_ca
+
+- name: Copy it, to check the certificate of LDAPS
+  ansible.builtin.copy:
+    dest: /etc/open-webui/dc01-ca.pem
+    content: "{{ open_webui_dc_ca.content | b64decode }}"
+    mode: "0644"
+  notify: Restart open-webui
+
+- name: Write the settings
+  ansible.builtin.template:
+    src: open-webui.env.j2
+    dest: /etc/open-webui/open-webui.env
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart open-webui
+
+# Read by file_index through systemd
+- name: Write the password of the local administrator
+  ansible.builtin.copy:
+    dest: "{{ ia_webui_admin_password_path }}"
+    content: "{{ lookup('ansible.builtin.file', ia_webui_admin_password_file) }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Declare the service
+  ansible.builtin.template:
+    src: open-webui.container.j2
+    dest: /etc/containers/systemd/open-webui.container
+    mode: "0644"
+  register: open_webui_unit
+  notify: Restart open-webui
+
+- name: Start the service
+  ansible.builtin.systemd_service:
+    name: open-webui
+    state: started
+    daemon_reload: "{{ open_webui_unit is changed }}"
+
+- name: Create the certificate (self-signed)
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - req
+      - -x509
+      - -newkey
+      - rsa:2048
+      - -nodes
+      - -days
+      - "825"
+      - -subj
+      - /CN=ia01.{{ lab_domain }}
+      - -addext
+      - subjectAltName=DNS:ia01.{{ lab_domain }}
+      - -keyout
+      - "{{ open_webui_tls_key }}"
+      - -out
+      - "{{ open_webui_tls_cert }}"
+    creates: "{{ open_webui_tls_cert }}"
+  notify: Restart nginx
+
+- name: Only root reads the key of the certificate
+  ansible.builtin.file:
+    path: "{{ open_webui_tls_key }}"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Site of the assistant
+  ansible.builtin.template:
+    src: ia.conf.j2
+    dest: /etc/nginx/conf.d/ia.conf
+    mode: "0644"
+  notify: Restart nginx
+
+- name: Disable the default site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Restart nginx
+
+- name: Start nginx at boot
+  ansible.builtin.systemd_service:
+    name: nginx
+    enabled: true
+    state: started
+
+# file_index talks to it right after
+- name: Restart the changed services now
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for Open WebUI
+  ansible.builtin.uri:
+    url: "{{ ia_webui_url }}/health"
+  register: open_webui_health
+  until: open_webui_health.status == 200
+  retries: 60
+  delay: 5

@@ -39,7 +39,7 @@ segments isolés. Le réseau `default` de libvirt reste inactif.
 - *Ordre de déploiement* : réseaux et VM OVS (`mise run up network`), puis
   FW01 (`firewall`), ADMIN01 (`admin`), DC01 (`dc`), FS01 (`files`),
   CLIENT01 (`client`), SUPERVISION01 (`supervision`), SIEM01 (`siem`),
-  BACKUP01 (`backup`), puis PORTAIL01 et NEXTCLOUD01 (`nextcloud`). Toutes les VM partent d'une image
+  BACKUP01 (`backup`), PORTAIL01 et NEXTCLOUD01 (`nextcloud`), puis IA01 (`ia`). Toutes les VM partent d'une image
   cloud (Debian~13, Ubuntu 26.04 pour CLIENT01) configurée par cloud-init,
   puis par Ansible depuis le poste d'administration, en passant par
   l'interface `mgmt` d'OVS dans la zone ADMIN.
@@ -134,7 +134,7 @@ règles nftables (table `inet filter`) selon quatre principes :
   ([Variable ou ensemble], [Contenu], [Utilisé par]),
   taille: petit,
 
-  [`$DC01`, `$FS01`, `$SIEM01`, `$SUPERVISION01`, `$ADMIN01`, `$OVS`, `$BACKUP01`, `$PORTAIL01`, `$NEXTCLOUD01`],
+  [`$DC01`, `$FS01`, `$SIEM01`, `$SUPERVISION01`, `$ADMIN01`, `$OVS`, `$BACKUP01`, `$PORTAIL01`, `$NEXTCLOUD01`, `$IA01`],
   [Adresse de chaque machine],                                   [Toutes les zones],
   [`$NET_ADMIN`, `$NET_SERVEURS`, `$NET_POSTES`, `$NET_SAUVEGARDE`],
   [Réseau de chaque zone],                                       [F11, F21…],

@@ -1,0 +1,98 @@
+#!/usr/bin/python3 -I
+"""Check what each service gets from the assistant: its bases, then questions (JSON on standard input).
+
+The accounts are temporary, local to Open WebUI, one per service, in the group of the service:
+no password of the domain is needed. They are deleted at the end.
+"""
+
+import json
+import re
+import secrets
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+config = json.loads(Path(sys.argv[1]).read_text())
+tests = json.load(sys.stdin)
+failed = False
+
+
+def call(method, path, token=None, body=None):
+    request = urllib.request.Request(config["url"] + path, method=method, headers={"Content-Type": "application/json"},
+                                     data=None if body is None else json.dumps(body).encode())
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(request, timeout=900) as response:
+        return json.load(response)
+
+
+def signin(email, password):
+    return call("POST", "/api/v1/auths/signin", body={"email": email, "password": password})["token"]
+
+
+def report(ok, title, detail=""):
+    global failed
+    failed |= not ok
+    print(f"[{'OK' if ok else 'FAIL'}] {title}\n{detail}".rstrip() + "\n", flush=True)
+
+
+def delete_accounts():
+    """Also those of an interrupted test. A token lasts 15 minutes: sign in again."""
+    token = signin(config["email"], admin_password)
+    while found := call("GET", "/api/v1/users/?query=test.invalid", token)["users"]:
+        for account in found:
+            call("DELETE", f"/api/v1/users/{account['id']}", token)
+
+
+admin_password = Path(sys.argv[2]).read_text().strip()
+admin = signin(config["email"], admin_password)
+groups = {group["name"]: group["id"] for group in call("GET", "/api/v1/groups/", admin)}
+bases = {f"Partage {share['name']}": {f"GG_{service}" for service in share["rw"] + share.get("ro", [])}
+         for share in config["shares"]}
+ids = {item["name"]: item["id"] for item in call("GET", "/api/v1/knowledge/", admin)["items"]}
+delete_accounts()
+
+try:
+    passwords = {}
+    for group in sorted(set().union(*bases.values())):
+        email, password = f"test-{secrets.token_hex(4)}@test.invalid", secrets.token_urlsafe(24)
+        account = call("POST", "/api/v1/auths/add", admin,
+                               {"name": f"Test {group}", "email": email, "password": password, "role": "user"})["id"]
+        call("POST", f"/api/v1/groups/id/{groups[group]}/users/add", admin, {"user_ids": [account]})
+        passwords[group] = email, password
+        token = signin(email, password)
+
+        # Asked by name, without the model: what Open WebUI itself lets the account search
+        opened = set()
+        for name, base in ids.items():
+            try:
+                found = call("POST", "/api/v1/retrieval/query/collection", token,
+                             {"collection_names": [base], "query": "salaire", "k": 1})
+                if any(found["documents"]):
+                    opened.add(name)
+            except urllib.error.HTTPError as error:
+                if error.code not in (400, 401, 403, 404):
+                    raise
+        expected = {name for name, readers in bases.items() if group in readers}
+        report(opened == expected, f"{group} searches: {', '.join(sorted(opened))}",
+               "" if opened == expected else f"expected: {', '.join(sorted(expected))}")
+
+    for test in tests:
+        group, start = f"GG_{test['service']}", time.monotonic()
+        reply = call("POST", "/api/chat/completions", signin(*passwords[group]), {
+            "model": "assistant", "stream": False, "messages": [{"role": "user", "content": test["question"]}],
+        })
+        answer = reply["choices"][0]["message"]["content"].strip()
+        used = {source["source"]["name"] for source in reply.get("sources") or []}
+        allowed = {name for name, readers in bases.items() if group in readers}
+        ok = (bool(used) and used <= allowed
+              and re.search(test.get("expected", ""), answer) is not None
+              and not ("forbidden" in test and re.search(test["forbidden"], answer)))
+        speed = (reply.get("usage") or {}).get("response_token/s", "?")
+        report(ok, f"{group}: {test['question']} ({time.monotonic() - start:.0f} s, {speed} tokens/s)",
+               f"{answer}\nBases: {', '.join(sorted(used))}")
+finally:
+    delete_accounts()
+sys.exit(failed)

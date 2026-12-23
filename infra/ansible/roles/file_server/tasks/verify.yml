@@ -82,6 +82,17 @@
   vars:
     backup_section: "{{ file_server_testparm.stdout | regex_search('\\[' ~ (backup_smb_share | regex_escape) ~ '\\][^\\[]*') | default('', true) }}"
 
+- name: The share of the assistant is read-only, for its account from IA01 only
+  ansible.builtin.assert:
+    that:
+      - "'read only = No' not in ia_section"
+      - "('valid users = ' ~ ia_ad_user) in ia_section"
+      - "('hosts allow = ' ~ ips.ia01) in ia_section"
+    fail_msg: "{{ ia_section }}"
+    quiet: true
+  vars:
+    ia_section: "{{ file_server_testparm.stdout | regex_search('\\[' ~ (ia_smb_share | regex_escape) ~ '\\][^\\[]*') | default('', true) }}"
+
 - name: Read the ACL of each share
   ansible.builtin.command:
     argv: [getfacl, --omit-header, --absolute-names, "{{ file_server_root }}/{{ item.name }}"]

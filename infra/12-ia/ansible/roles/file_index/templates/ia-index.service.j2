@@ -1,0 +1,17 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Index the files of FS01 for the assistant
+Requires={{ file_index_mount_unit }} open-webui.service
+After={{ file_index_mount_unit }} open-webui.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ia-index /etc/ia-index/config.json
+LoadCredential=admin-password:{{ ia_webui_admin_password_path }}
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+IPAddressDeny=any
+IPAddressAllow=localhost
+TimeoutStartSec=2h

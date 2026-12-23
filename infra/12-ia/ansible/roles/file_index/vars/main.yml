@@ -1,0 +1,2 @@
+# systemd wants the unit named after the path
+file_index_mount_unit: "{{ file_index_mount[1:] | replace('/', '-') }}.mount"

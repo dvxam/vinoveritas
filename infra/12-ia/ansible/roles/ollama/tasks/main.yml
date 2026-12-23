@@ -1,0 +1,71 @@
+# IA01: Ollama runs the models, on 127.0.0.1 only. Its container has no way out: the image and
+# the models are downloaded beforehand, by separate commands (F10).
+
+- name: Install Podman
+  ansible.builtin.apt:
+    name: podman
+    cache_valid_time: 3600
+
+- name: Look for the image
+  ansible.builtin.command: podman image exists {{ ollama_image }}
+  register: ollama_image_present
+  changed_when: false
+  failed_when: ollama_image_present.rc not in [0, 1]
+  check_mode: false
+
+- name: Download the image
+  ansible.builtin.command: podman pull --quiet {{ ollama_image }}
+  when: ollama_image_present.rc == 1
+  changed_when: true
+
+- name: Create the directory of the models
+  ansible.builtin.file:
+    path: /var/lib/ollama
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+# Manifest path: library/<name>/<tag>
+- name: Look for the models
+  ansible.builtin.stat:
+    path: /var/lib/ollama/models/manifests/registry.ollama.ai/library/{{ item | replace(':', '/') }}
+  loop: ["{{ ia_chat_model }}", "{{ ia_embedding_model }}"]
+  register: ollama_models
+
+# A second server, for the time of the download: the permanent one cannot reach the Internet
+- name: Download the missing models
+  ansible.builtin.command:
+    argv:
+      - podman
+      - run
+      - --rm
+      - --network=host
+      - --volume=/var/lib/ollama:/root/.ollama
+      - --env=OLLAMA_HOST=127.0.0.1:11435
+      - --env=OLLAMA_NOPRUNE=1
+      - --entrypoint=/bin/sh
+      - "{{ ollama_image }}"
+      - -c
+      - 'ollama serve >/dev/null 2>&1 & until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull "$0"'
+      - "{{ item.item }}"
+  loop: "{{ ollama_models.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not item.stat.exists
+  changed_when: true
+
+- name: Declare the service
+  ansible.builtin.template:
+    src: ollama.container.j2
+    dest: /etc/containers/systemd/ollama.container
+    mode: "0644"
+  register: ollama_unit
+  notify: Restart ollama
+
+# Quadlet writes ollama.service from the .container file on daemon-reload
+- name: Start the service
+  ansible.builtin.systemd_service:
+    name: ollama
+    state: started
+    daemon_reload: "{{ ollama_unit is changed }}"

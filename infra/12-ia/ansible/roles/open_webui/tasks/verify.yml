@@ -1,0 +1,81 @@
+# Read-only checks of the assistant
+
+- name: Read the state of the services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+  loop: [ollama, open-webui, nginx]
+  register: open_webui_services_state
+
+- name: The services are running
+  ansible.builtin.assert:
+    that: item.status.ActiveState == 'active'
+    fail_msg: "{{ item.item }} is {{ item.status.ActiveState }}"
+    quiet: true
+  loop: "{{ open_webui_services_state.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the ports listening on the network
+  ansible.builtin.shell: ss -Hltn | awk '$4 !~ /^127\./ && $4 !~ /^\[::1\]/ {print $4}'
+  register: open_webui_ports
+  changed_when: false
+
+- name: Only SSH and HTTPS listen on the network
+  ansible.builtin.assert:
+    that: open_webui_ports.stdout_lines | map('regex_replace', '^.*:', '') | unique | difference(['22', '443']) | length == 0
+    fail_msg: "{{ open_webui_ports.stdout }}"
+    quiet: true
+
+- name: List the accounts of the domain, with the settings of Open WebUI
+  ansible.builtin.command:
+    cmd: podman exec -i open-webui python3 -
+    stdin: "{{ lookup('ansible.builtin.file', 'ldap_check.py') }}"
+  register: open_webui_logins
+  changed_when: false
+
+- name: Only the accounts of the services can log in, each with its group (LDAPS, certificate checked)
+  ansible.builtin.assert:
+    that: open_webui_logins.stdout | from_json == expected
+    fail_msg: "{{ open_webui_logins.stdout }}"
+    quiet: true
+  vars:
+    expected: "{{ dict(ad_users | map(attribute='login') | zip(ad_users | map(attribute='service') | map('regex_replace', '^', 'GG_') | map('split', ','))) }}"
+
+- name: Try to create an account without the domain
+  ansible.builtin.uri:
+    url: "{{ ia_webui_url }}/api/v1/auths/signup"
+    method: POST
+    body_format: json
+    body: { name: test, email: test@example.com, password: "{{ lookup('ansible.builtin.password', '/dev/null') }}" }
+    status_code: [200, 400, 401, 403]
+  register: open_webui_signup
+  changed_when: false
+
+- name: It is refused
+  ansible.builtin.assert:
+    that: open_webui_signup.status != 200
+    fail_msg: "Status {{ open_webui_signup.status }}"
+    quiet: true
+
+# From the machine itself, then from the containers: the first one proves the test is valid
+- name: Try to reach the Internet
+  ansible.builtin.command:
+    argv: "{{ item.via + ['timeout', '5', 'bash', '-c', 'exec 3<>/dev/tcp/deb.debian.org/443'] }}"
+  loop:
+    - { name: IA01, via: [], open: true }
+    - { name: ollama, via: [podman, exec, ollama], open: false }
+    - { name: open-webui, via: [podman, exec, open-webui], open: false }
+  loop_control:
+    label: "{{ item.name }}"
+  register: open_webui_internet
+  changed_when: false
+  failed_when: false
+
+- name: The assistant cannot send anything to the Internet
+  ansible.builtin.assert:
+    that: (item.rc == 0) == item.item.open
+    fail_msg: "{{ item.item.name }}: rc {{ item.rc }} {{ item.stderr }}"
+    quiet: true
+  loop: "{{ open_webui_internet.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"

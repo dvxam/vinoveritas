@@ -1,0 +1,15 @@
+# What each service can search, then real questions: the salary is for RH only
+
+- name: Ask the questions
+  ansible.builtin.command:
+    cmd: python3 -I -c {{ lookup('ansible.builtin.file', 'ia-ask') | quote }} /etc/ia-index/config.json {{ ia_webui_admin_password_path }}
+    stdin: "{{ file_index_test_questions | to_json }}"
+  register: file_index_answers
+  changed_when: false
+  failed_when: false
+
+- name: The answers are the expected ones
+  ansible.builtin.assert:
+    that: file_index_answers.rc == 0
+    fail_msg: "{{ file_index_answers.stdout_lines + file_index_answers.stderr_lines }}"
+    success_msg: "{{ file_index_answers.stdout_lines }}"

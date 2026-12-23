@@ -3,7 +3,7 @@
 Toutes les commandes du projet (infrastructure, accès SSH, tunnels web, recette, rapport Typst et documentation) sont regroupées dans `mise.toml` et s'exécutent depuis n'importe quel dossier du dépôt.
 
 ```bash
-# Afficher la liste interactive des 43 tâches avec leur description
+# Afficher la liste interactive des 46 tâches avec leur description
 mise tasks
 ```
 
@@ -55,6 +55,7 @@ Huit tâches génériques pilotent n'importe quelle étape via le script `infra/
 | `siem` | `siem01` | Serveur SIEM Wazuh (`10.50.20.30`) |
 | `backup` | `backup01` | Serveur de sauvegarde restic (`10.50.40.10`, F22 requise) |
 | `nextcloud` | `nextcloud01`, `portail01` | Nextcloud (`10.50.60.20`) et son portail (`10.50.60.10`) |
+| `ia` | `ia01` | Assistant local (`10.50.20.50`) |
 
 Exemples courants :
 
@@ -89,6 +90,9 @@ mise run proof dc                      # Régénérer report/preuves/dc-verify.t
 | `mise run nextcloud:agents` | Installe les agents Zabbix et Wazuh sur `PORTAIL01` et `NEXTCLOUD01` |
 | `mise run nextcloud:test-proof` | Parcourt Nextcloud comme un visiteur depuis le WAN de FW01 et enregistre la preuve (`report/preuves/nextcloud-visitor-verify.txt`) |
 | `mise run nextcloud:android` | Donne le tunnel `nextcloud:web` à l'émulateur Android ou à un téléphone en USB |
+| `mise run ia:web` | Tunnel vers l'assistant : `https://localhost:8446` |
+| `mise run ia:agents` | Installe les agents Zabbix et Wazuh sur `IA01` |
+| `mise run ia:test-proof` | Pose les questions de test à l'assistant et enregistre la preuve (`report/preuves/ia-questions-verify.txt`) |
 
 ---
 
@@ -96,8 +100,8 @@ mise run proof dc                      # Régénérer report/preuves/dc-verify.t
 
 | Tâche | Description |
 |---|---|
-| `mise run lab:up` | Lance les 11 étapes dans l'ordre (`up host` … `up nextcloud`, plus `supervision:client`, `siem:client` et `nextcloud:agents`), en s'arrêtant à la première erreur |
-| `mise run lab:proof` | Régénère les preuves des étapes 1 à 6, 8, 9 et 11 *(celles de `CLIENT01` et `BACKUP01` demandent F21 ou F22 : `mise run up client`, `mise run up backup`)* |
+| `mise run lab:up` | Lance les 12 étapes dans l'ordre (`up host` … `up ia`, plus `supervision:client`, `siem:client`, `nextcloud:agents` et `ia:agents`), en s'arrêtant à la première erreur |
+| `mise run lab:proof` | Régénère les preuves des étapes 1 à 6, 8, 9, 11 et 12 *(celles de `CLIENT01` et `BACKUP01` demandent F21 ou F22 : `mise run up client`, `mise run up backup`)* |
 | `mise run lab:test` | Exécute la recette transverse inter-machines (`infra/tests/recette.yml`) en trois phases (`pre-f21`, `F21` ouverte puis refermée) |
 | `mise run lab:test-proof` | Exécute la recette transverse et enregistre la preuve dans `report/preuves/recette-verify.txt` |
 | `mise run lab:idempotence-proof` | Vérifie l'absence de dérive OpenTofu (`2-network`, `3-firewall`) et `changed=0` sur `network`, `firewall`, `dc` et `files` (`report/preuves/idempotence-verify.txt`) |

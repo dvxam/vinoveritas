@@ -103,10 +103,11 @@
 
   boite(-6.3, -1.5, 2.25, 0.7)[ADMIN01]
   if avec-ovs { boite(-6.3, -3.6, 2.25, 0.7)[OVS] }
-  boite(-2.1, -1.45, 2.25, 0.6)[DC01]
-  boite(-2.1, -2.25, 2.25, 0.6)[FS01]
-  boite(-2.1, -3.05, 2.25, 0.6)[SIEM01]
-  boite(-2.1, -3.85, 2.25, 0.6)[SUPERVISION01]
+  boite(-2.1, -1.35, 2.25, 0.5)[DC01]
+  boite(-2.1, -2.05, 2.25, 0.5)[FS01]
+  boite(-2.1, -2.75, 2.25, 0.5)[SIEM01]
+  boite(-2.1, -3.4, 2.25, 0.5)[SUPERVISION01]
+  boite(-2.1, -4.05, 2.25, 0.5)[IA01]
   boite( 2.1, -1.5, 2.25, 0.7)[CLIENT01]
   boite( 6.3, -1.5, 2.25, 0.7)[BACKUP01]
 }
@@ -127,8 +128,8 @@
   FS01, CLIENT01), sous Linux plutôt que pfSense et Windows
   (#section(<ctx-ecart>)), complétées par ADMIN01, BACKUP01 et SIEM01 pour
   traiter les risques de la mission~1, par SUPERVISION01 pour la
-  disponibilité, et par PORTAIL01 et NEXTCLOUD01 pour l'accès distant des
-  commerciaux (voir le tableau du contexte).
+  disponibilité, par PORTAIL01 et NEXTCLOUD01 pour l'accès distant des
+  commerciaux, et par IA01 pour l'assistant (voir le tableau du contexte).
 - *Accès distant* : les commerciaux itinérants consultent leurs fichiers par
   Nextcloud, derrière un portail en DMZ, seule entrée ouverte depuis
   l'extérieur (#section(<m2-portail>)). Un VPN reste hors périmètre.
@@ -158,7 +159,7 @@
    comme potentiellement compromis],
 
   [SERVEURS],   [20], [`10.50.20.0/24`],
-  [DC01 (Samba AD), FS01 (Samba), SIEM01 (Wazuh), SUPERVISION01 (Zabbix), tous sous Debian],
+  [DC01 (Samba AD), FS01 (Samba), SIEM01 (Wazuh), SUPERVISION01 (Zabbix), IA01 (assistant), tous sous Debian],
   [*Élevée*],
   [Contient l'annuaire et les données sensibles ; accès strictement
    limités aux flux nécessaires],
@@ -237,7 +238,7 @@ matrice (#section(<m2-flux>)) sont ouverts.
         ( 3.25, zone-sauve,  [*VLAN 40* \ *SAUVEGARDE* \ `10.50.40.0/24`]),
         ( 6.5, zone-dmz,     [*VLAN 60* \ *DMZ* \ `10.50.60.0/24`]),
       ) {
-        cadre-zone(x - 1.52, -6, x + 1.52, -13.2, zone)
+        cadre-zone(x - 1.52, -6, x + 1.52, -14.6, zone)
         content((x, -6.1), anchor: "north",
           text(size: tres-petit, align(center, titre)))
       }
@@ -249,6 +250,7 @@ matrice (#section(<m2-flux>)) sont ouverts.
       boite(-3.25,  -9.5, 2.75, 1)[FS01 \ #detail[fichiers Samba, .20]]
       boite(-3.25, -10.9, 2.75, 1)[SIEM01 \ #detail[Wazuh, Debian, .30]]
       boite(-3.25, -12.3, 2.75, 1)[SUPERVISION01 \ #detail[Zabbix, Debian, .40]]
+      boite(-3.25, -13.7, 2.75, 1)[IA01 \ #detail[assistant, Debian, .50]]
       boite( 0,  -8.1, 2.75, 1)[CLIENT01 \ #detail[Ubuntu, DHCP]]
       boite( 3.25,  -8.1, 2.75, 1)[BACKUP01 \ #detail[Debian, .10]]
       boite( 6.5,  -8.1, 2.75, 1)[PORTAIL01 \ #detail[nginx, .10]]
@@ -286,8 +288,8 @@ Veritas.
   [Accès],       [Aucune adresse publique ; sortie par Cloud NAT ; SSH par IAP uniquement ; Cockpit par tunnel SSH],
 )
 
-*Atouts* : 64~Go de RAM pour faire tourner les onze VM simultanément
-(environ 35~Go), rien d'exposé sur Internet, indépendance vis-à-vis du réseau de
+*Atouts* : 64~Go de RAM pour faire tourner les douze VM simultanément
+(environ 42~Go), rien d'exposé sur Internet, indépendance vis-à-vis du réseau de
 l'école, hébergement en UE et reconstruction à l'identique par IaC
 (#section(<ctx-iac>)). *Limites* : surcoût de la virtualisation imbriquée
 (surtout pour le bureau graphique de CLIENT01), arrêt hors séances (collecte SIEM démontrée
@@ -330,6 +332,7 @@ les autres VM n'ont aucun réglage VLAN à faire.
   [NEXTCLOUD01], [virtio],            [Segment `seg-nextcloud`], [`seg-nextcloud`], [Accès], [60],
   [SIEM01],   [virtio],               [Segment `seg-siem`],     [`seg-siem`],   [Accès], [20],
   [SUPERVISION01], [virtio],           [Segment `seg-supervision`], [`seg-supervision`], [Accès], [20],
+  [IA01],     [virtio],               [Segment `seg-ia`],       [`seg-ia`],     [Accès], [20],
   [OVS],      [interface interne `mgmt`], [—],                  [interne],      [Accès], [10],
 )
 
@@ -381,6 +384,9 @@ les autres VM n'ont aucun réglage VLAN à faire.
   [SUPERVISION01],     [Supervision Zabbix (Debian, hors domaine)], [20],
   [`10.50.20.40`],     [/24], [`10.50.20.1`],    [`10.50.20.10`],
 
+  [IA01],              [Assistant local (Debian, hors domaine)], [20],
+  [`10.50.20.50`],     [/24], [`10.50.20.1`],    [`10.50.20.10`],
+
   [CLIENT01],          [Poste utilisateur (Ubuntu)], [30],
   [DHCP, plage `.100`–`.199` (réservé : `.100`)],
                        [/24], [`10.50.30.1`],    [`10.50.20.10`],
@@ -406,7 +412,7 @@ dans le DNS du domaine ; aucune règle ne vise cette adresse.
 // ------------------------------------------------------------------
 == Matrice des flux minimaux <m2-flux>
 // ------------------------------------------------------------------
-Seuls les flux autorisés (`F1`–`F37`, `F5` supprimé) sont ouverts ; *tout le reste
+Seuls les flux autorisés (`F1`–`F38`, `F5` supprimé) sont ouverts ; *tout le reste
 est refusé et journalisé* (dont les 9 interdictions majeures `X1`–`X9`). Les
 *règles temporaires* (`F21`, `F22`, GitHub dans `F18`) restent désactivées
 hors intervention. `F14`, `F27` et `F31` restent dans un même VLAN : ils ne traversent
@@ -439,8 +445,10 @@ pas FW01 et relèvent du pare-feu local de la machine jointe.
   (`F34`), le DNS et l'heure de FW01 (`F35`), l'administration depuis ADMIN
   (`F36`) et leurs agents (`F28`, `F37`). Rien d'autre ne sort de la DMZ vers
   l'intérieur (`X9`).
+- *Assistant (`F38`)* : HTTPS des postes vers IA01. Ses échanges avec DC01 et
+  FS01 restent dans le VLAN~20.
 
-Voir la #link(<tab-flux-ouverts>)[matrice des flux autorisés (`F1`–`F37`)]
+Voir la #link(<tab-flux-ouverts>)[matrice des flux autorisés (`F1`–`F38`)]
 et le #link(<tab-flux-refuses>)[tableau des 9 flux refusés (`X1`–`X9`)] en
 #section(<annexe-flux>). Les deux schémas ci-dessous en donnent la vue
 d'ensemble (vert : permanents ; orange pointillé : temporaires ; rouge :
@@ -485,7 +493,7 @@ refusés).
       fleche((-4.9, -2.2), (-3.5, -2.2))
       etiquette((-4.2, -2.15), ancre: "south")[F11, F12 \ F25, F28, F29]
       fleche((0.7, -2.2), (-0.7, -2.2))
-      etiquette((0, -2.15), ancre: "south")[F1–F4, F6, F7 \ F23, F28]
+      etiquette((0, -2.15), ancre: "south")[F1–F4, F6, F7 \ F23, F28, F38]
 
       // --- Entre zones éloignées (sous les cadres) -----------------
       fleche((6.0, -4.4), (6.0, -5.0), (-1.6, -5.0), (-1.6, -4.4))

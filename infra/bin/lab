@@ -3,7 +3,7 @@
 set -eu
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-STEPS="host network firewall admin dc files client supervision siem backup nextcloud"
+STEPS="host network firewall admin dc files client supervision siem backup nextcloud ia"
 
 resolve_step() {
   step_limit=""
@@ -16,10 +16,11 @@ resolve_step() {
     dc)          step_dir="5-dc";          step_playbook="dc.yml" ;;
     files)       step_dir="6-files";       step_playbook="files.yml" ;;
     client)      step_dir="7-client";      step_playbook="client.yml"; step_rule="F21" ;;
-    supervision) step_dir="8-supervision"; step_playbook="supervision.yml"; step_limit="!client01:!portail01:!nextcloud01" ;;
-    siem)        step_dir="9-siem";        step_playbook="siem.yml";        step_limit="!client01:!portail01:!nextcloud01" ;;
+    supervision) step_dir="8-supervision"; step_playbook="supervision.yml"; step_limit="!client01:!portail01:!nextcloud01:!ia01" ;;
+    siem)        step_dir="9-siem";        step_playbook="siem.yml";        step_limit="!client01:!portail01:!nextcloud01:!ia01" ;;
     backup)      step_dir="10-backup";     step_playbook="backup.yml"; step_rule="F22" ;;
     nextcloud)   step_dir="11-nextcloud";  step_playbook="nextcloud.yml" ;;
+    ia)          step_dir="12-ia";         step_playbook="ia.yml" ;;
     *)
       echo "Unknown step: '$1'. Expected one of: $STEPS" >&2
       exit 2
@@ -41,6 +42,7 @@ resolve_host() {
     backup|backup01)           echo backup01 ;;
     nextcloud|nextcloud01)     echo nextcloud01 ;;
     portail|portail01)         echo portail01 ;;
+    ia|ia01)                   echo ia01 ;;
     *)                         echo "$1" ;;
   esac
 }

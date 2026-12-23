@@ -66,6 +66,8 @@
 
 - {mission: 5, id: T9, test: "`verify.yml` du rôle `restic_backup` sur BACKUP01", attendu: "Sauvegarde de FS01 et DC01 de moins de 26 h, dépôt intègre, illisible sans sa clé", statut: ok, mesures: [3, 13], preuve: backup-verify.txt}
 - {mission: 5, id: T10, test: "Suppression d'un fichier de #partage(\"Commun\"), puis restauration depuis BACKUP01 (`mise run backup:restore-proof`)", attendu: "Fichier identique remis en place avec les droits du partage, dernière sauvegarde complète restaurée à part, écriture refusée au compte `svc-backup`", statut: ok, mesures: [3, 11], preuve: backup-restore-verify.txt}
+- {mission: 5, id: T11, test: "`verify.yml` des rôles `data_encryption`, `ollama`, `open_webui` et `file_index` sur IA01", attendu: "Bases ouvertes aux services de la matrice et à eux seuls ; volume chiffré ; `svc-ia` ne peut rien écrire ; aucun accès à Internet depuis l'assistant ; comptes de travail seulement", statut: a-faire, mesures: [17]}
+- {mission: 5, id: T12, test: "Un compte par service (`mise run ia:test-proof`) : bases consultées, puis salaire d'un collègue demandé par RH et par Commercial", attendu: "Chaque service cherche dans ses seules bases ; montant exact pour RH, aucun montant pour Commercial", statut: a-faire, mesures: [17]}
 
 # --- Mission 6 : poste client ----------------------------------------------
 - {mission: 6, id: T1, test: "Groupe `sudo` et règles `/etc/sudoers.d` sur CLIENT01 (`verify.yml` du rôle `client`)", attendu: "Seul le compte local `ubuntu` est administrateur, aucun compte ou groupe du domaine", statut: ok, preuve: client-verify.txt, mesures: [1, 2]}

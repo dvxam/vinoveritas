@@ -23,11 +23,12 @@ clients, des tarifs et des données RH, intégrité des RIB fournisseurs.
 - *Segmentation* en cinq zones (ADMIN, SERVEURS, POSTES, SAUVEGARDE, DMZ)
   derrière le pare-feu FW01, avec une matrice de flux minimaux : tout ce qui n'est
   pas autorisé est refusé (#section(<m2-zones>), #section(<m2-flux>)).
-- *Six machines ajoutées* pour traiter des risques, la disponibilité et
+- *Sept machines ajoutées* pour traiter des risques, la disponibilité et
   l'accès distant :
   un poste d'administration dédié (ADMIN01), un serveur de sauvegarde hors
   domaine (BACKUP01), un SIEM (SIEM01), un serveur de supervision
-  (SUPERVISION01) et l'accès distant (PORTAIL01 et NEXTCLOUD01).
+  (SUPERVISION01), l'accès distant (PORTAIL01 et NEXTCLOUD01) et un assistant
+  local (IA01).
 - *Accès distant* : les commerciaux consultent leurs fichiers avec
   Nextcloud, isolé dans une DMZ, avec mot de passe et code à usage unique, en lecture seule
   (#section(<m2-portail>), #section(<m4-mfa>)).

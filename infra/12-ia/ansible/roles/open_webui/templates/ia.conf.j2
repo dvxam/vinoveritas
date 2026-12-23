@@ -1,0 +1,33 @@
+# {{ ansible_managed }}
+map $http_upgrade $connection_upgrade {
+	default upgrade;
+	"" close;
+}
+
+server {
+	listen 443 ssl;
+	server_name ia01.{{ lab_domain }} localhost;
+	server_tokens off;
+
+	ssl_certificate {{ open_webui_tls_cert }};
+	ssl_certificate_key {{ open_webui_tls_key }};
+	ssl_protocols TLSv1.2 TLSv1.3;
+
+	# An answer cannot make the browser call another site: a trapped document could use that to
+	# send out what the assistant has read
+	add_header Content-Security-Policy "img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; frame-src 'self' data: blob:; form-action 'self'" always;
+
+	location / {
+		proxy_pass {{ ia_webui_url }};
+		proxy_http_version 1.1;
+		# $http_host keeps the port of the tunnel
+		proxy_set_header Host $http_host;
+		proxy_set_header X-Forwarded-For $remote_addr;
+		proxy_set_header X-Forwarded-Proto https;
+		proxy_set_header Upgrade $http_upgrade;
+		proxy_set_header Connection $connection_upgrade;
+		# The answer shows word by word, and the first one takes a while
+		proxy_buffering off;
+		proxy_read_timeout 600s;
+	}
+}

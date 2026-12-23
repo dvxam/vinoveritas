@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Index the files of FS01 every {{ file_index_every }}
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec={{ file_index_every }}
+
+[Install]
+WantedBy=timers.target

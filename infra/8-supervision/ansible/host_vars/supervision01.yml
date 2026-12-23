@@ -32,6 +32,9 @@ zabbix_server_hosts:
   - name: NEXTCLOUD01
     units: [apache2, postgresql, redis-server, chrony]
     ports: { HTTPS: 443 }
+  - name: IA01
+    units: [ollama, open-webui, nginx]
+    ports: { HTTPS: 443 }
 
-# Not required to report: a workstation may be off, and the DMZ only comes at step 11
-zabbix_server_optional: [CLIENT01, PORTAIL01, NEXTCLOUD01]
+# Not required to report: a workstation may be off, the DMZ only comes at step 11 and IA01 at step 12
+zabbix_server_optional: [CLIENT01, PORTAIL01, NEXTCLOUD01, IA01]

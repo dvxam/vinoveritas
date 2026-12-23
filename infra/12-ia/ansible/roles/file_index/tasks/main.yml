@@ -1,0 +1,75 @@
+# IA01: mounts the shares of FS01, read-only and encrypted (SMB 3), and keeps one base of documents
+# per share equal to them, with the same readers.
+
+- name: Install the SMB clients (smbclient for the checks)
+  ansible.builtin.apt:
+    name: [cifs-utils, smbclient]
+    cache_valid_time: 3600
+
+- name: Create the configuration directory
+  ansible.builtin.file:
+    path: /etc/ia-index
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the SMB credentials
+  ansible.builtin.copy:
+    dest: /etc/ia-index/smb-credentials
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      username={{ ia_ad_user }}
+      password={{ lookup('ansible.builtin.file', ia_ad_password_file) }}
+      domain={{ lab_netbios }}
+  no_log: true
+
+- name: Write the settings of the script
+  ansible.builtin.template:
+    src: ia-index.json.j2
+    dest: /etc/ia-index/config.json
+    mode: "0644"
+  register: file_index_config
+
+- name: Install the script
+  ansible.builtin.copy:
+    src: ia-index
+    dest: /usr/local/sbin/ia-index
+    owner: root
+    group: root
+    mode: "0755"
+  register: file_index_script
+
+- name: Install the systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: ["{{ file_index_mount_unit }}", ia-index.service, ia-index.timer]
+  register: file_index_units
+
+- name: Enable and start the timer
+  ansible.builtin.systemd_service:
+    name: ia-index.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ file_index_units is changed }}"
+
+- name: Read the state of the last run
+  ansible.builtin.command: systemctl show ia-index.service --property=Result,ExecMainExitTimestampMonotonic
+  register: file_index_last
+  changed_when: false
+  check_mode: false
+
+# Through systemd, which waits for the end and never runs twice at once
+- name: Index the files now
+  ansible.builtin.command: systemctl start ia-index.service
+  when: >-
+    file_index_config is changed or file_index_script is changed or file_index_units is changed
+    or 'Result=success' not in file_index_last.stdout
+    or 'ExecMainExitTimestampMonotonic=0' in file_index_last.stdout
+  changed_when: true

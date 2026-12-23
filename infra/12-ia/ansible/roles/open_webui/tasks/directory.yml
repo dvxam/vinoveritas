@@ -1,0 +1,41 @@
+# On DC01: the account of IA01, to look users up and to mount its hidden share of FS01. Plain domain
+# user, no other right.
+
+- name: Create the missing password of the directory account
+  ansible.builtin.include_role:
+    name: ad_passwords
+  vars:
+    ad_passwords_files: ["{{ ia_ad_password_file }}"]
+
+- name: Read the domain accounts
+  ansible.builtin.command: samba-tool user list
+  register: open_webui_ad_users
+  changed_when: false
+  check_mode: false
+
+- name: Create the directory account
+  ansible.builtin.command:
+    argv:
+      - samba-tool
+      - user
+      - add
+      - --userou=OU=Services
+      - --description=Annuaire et partages lus par IA01
+      - --
+      - "{{ ia_ad_user }}"
+      - "{{ lookup('ansible.builtin.file', ia_ad_password_file) }}"
+  when: ia_ad_user not in open_webui_ad_users.stdout_lines
+  changed_when: true
+  no_log: true
+
+- name: Read the flags of the directory account
+  ansible.builtin.command: samba-tool user show {{ ia_ad_user }} --attributes=userAccountControl
+  register: open_webui_ad_uac
+  changed_when: false
+  check_mode: false
+
+# 0x10000 = DONT_EXPIRE_PASSWORD
+- name: Keep its password from expiring
+  ansible.builtin.command: samba-tool user setexpiry {{ ia_ad_user }} --noexpiry
+  when: open_webui_ad_uac.stdout | regex_search('(?<=userAccountControl. )[0-9]+') | int // 65536 % 2 == 0
+  changed_when: true

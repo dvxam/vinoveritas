@@ -13,10 +13,10 @@ CLOUDSDK_COMPUTE_ZONE = "europe-west9-a"
 # Silence cryptography's DSA deprecation warning triggered by ansible-core's ssh_agent import
 PYTHONWARNINGS = "ignore:DSA is deprecated"
 
-# --- Lab steps (host, network, firewall, admin, dc, files, client, supervision, siem, backup, nextcloud) ---
+# --- Lab steps (host, network, firewall, admin, dc, files, client, supervision, siem, backup, nextcloud, ia) ---
 
 [tasks.plan]
-description = "OpenTofu plan for a step (host|network|firewall|admin|dc|files|client|supervision|siem|backup|nextcloud)"
+description = "OpenTofu plan for a step (host|network|firewall|admin|dc|files|client|supervision|siem|backup|nextcloud|ia)"
 run = "infra/bin/lab plan"
 
 [tasks.apply]
@@ -219,6 +219,34 @@ adb=$(command -v adb || echo "$HOME/Library/Android/sdk/platform-tools/adb")
 echo 'In the Nextcloud app, server address: https://localhost:8445'
 '''
 
+# From IA01 itself: its page only accepts the workstations (F38)
+[tasks."ia:web"]
+description = "Tunnel to the assistant: https://localhost:8446 (Ctrl-C to close)"
+run = [
+  "echo 'Tunnel open: https://localhost:8446 (Ctrl-C to close)'",
+  "infra/bin/lab-ssh -N -L 8446:127.0.0.1:443 -o ExitOnForwardFailure=yes ia01",
+]
+
+[tasks."ia:agents"]
+description = "Install the Zabbix and Wazuh agents on IA01"
+run = '''
+status=0
+(cd infra/8-supervision/ansible && ansible-playbook supervision.yml --limit ia01) || status=$?
+(cd infra/9-siem/ansible && ansible-playbook siem.yml --limit ia01) || status=$?
+exit $status
+'''
+
+[tasks."ia:test-proof"]
+description = "Ask the assistant the test questions and save the report proof"
+env = { ANSIBLE_NOCOLOR = "1" }
+run = '''
+proof={{config_root}}/report/preuves/ia-questions-verify.txt
+status=0
+(cd infra/12-ia/ansible && ANSIBLE_STDOUT_CALLBACK=proof ansible-playbook ia.yml --tags question-test) > "$proof" 2>&1 || status=$?
+cat "$proof"
+exit $status
+'''
+
 # --- Global lab orchestration, tests and lifecycle ---------------------------------
 
 [tasks."lab:up"]
@@ -238,6 +266,8 @@ run = [
   "infra/bin/lab up backup",
   "infra/bin/lab up nextcloud",
   { task = "nextcloud:agents" },
+  "infra/bin/lab up ia",
+  { task = "ia:agents" },
 ]
 
 [tasks."lab:proof"]
@@ -252,6 +282,7 @@ run = [
   "infra/bin/lab proof supervision",
   "infra/bin/lab proof siem",
   "infra/bin/lab proof nextcloud",
+  "infra/bin/lab proof ia",
 ]
 
 [tasks."lab:test"]

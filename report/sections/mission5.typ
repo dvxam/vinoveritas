@@ -319,6 +319,53 @@ quotas]
 
 
 // ------------------------------------------------------------------
+== Assistant local, selon les droits de chacun (IA01) <m5-assistant>
+// ------------------------------------------------------------------
+L'étape~12 (#gh-dossier("infra/12-ia")) ajoute *IA01* : une page où chacun pose
+une question, et un petit modèle de langue (Ministral~3, 3~milliards de
+paramètres) qui répond à partir des documents de l'entreprise, avec ses sources.
+Le modèle tourne sur la machine : ni les documents ni les questions ne partent
+chez un fournisseur.
+
+*Le risque* : un assistant qui chercherait partout pour tout le monde donnerait
+les salaires ou les RIB à qui les demande, malgré la matrice des droits (R17). On
+ne peut pas compter sur le modèle pour garder un secret. Le tri se fait donc
+*avant* lui : chaque partage a sa propre base de documents, ouverte aux seuls
+groupes `GG_` qui peuvent lire ce partage. À chaque question, Open WebUI ne
+cherche que dans les bases de la personne, et le modèle ne reçoit rien d'autre.
+
+#tableau(
+  (auto, 1fr),
+  ([Élément], [Choix]),
+
+  [Droits],           [Tirés de la matrice des partages, sans seconde liste ; groupes relus dans l'annuaire à
+                       chaque connexion, sessions de 8~heures au plus],
+  [Compte],           [`svc-ia`, sans groupe, sur un partage caché en lecture seule, accepté depuis
+                       IA01 seul],
+  [Mise à jour],      [Toutes les 15~minutes : fichiers nouveaux, modifiés et supprimés, et droits],
+  [Chiffrement],      [Copie des documents sur un volume LUKS2 déverrouillé par le TPM, comme sur FS01 (mesure~13)],
+  [Utilisateurs],     [Comptes de travail du domaine (LDAPS), depuis les postes (F38) ; ni envoi de
+                       fichier ni recherche sur Internet],
+  [Sortie],           [Internet interdit par systemd aux deux services de l'assistant ; une réponse ne peut pas
+                       faire appeler un autre site au navigateur],
+  [Traces],           [Qui interroge l'assistant et quand, envoyé au SIEM ; pas le texte des questions],
+)
+
+*Limites :*
+- IA01 contient une copie de tous les partages, et son administrateur local peut
+  tout y lire : elle se protège comme FS01 ;
+- FS01 voit les lectures de `svc-ia`, pas la personne qui pose la question ;
+- un droit retiré ne vaut qu'à la connexion suivante, 8~heures au plus tard, et
+  les réponses déjà reçues restent dans l'historique de la personne ;
+- le modèle peut se tromper : la source citée permet de vérifier ;
+- sans carte graphique, une réponse demande de quelques dizaines de secondes à
+  quelques minutes, surtout pour la Direction, qui lit six partages ; une seule
+  question est traitée à la fois ;
+- le certificat est autosigné ; Ollama et Open WebUI ne sont pas des paquets
+  Debian : leurs mises à jour se font en changeant la version dans le code.
+
+
+// ------------------------------------------------------------------
 == Tests
 // ------------------------------------------------------------------
 // Données : data/tests.yaml (mission 5)

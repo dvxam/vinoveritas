@@ -1,0 +1,32 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Ollama, language models of the assistant
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image={{ ollama_image }}
+Pull=never
+ContainerName=ollama
+# The host network: nftables drops everything forwarded, and only 127.0.0.1 is used
+Network=host
+Volume=/var/lib/ollama:/root/.ollama
+Environment=OLLAMA_HOST=127.0.0.1:11434
+# Loaded for good: loading takes longer than answering. One question at a time.
+Environment=OLLAMA_KEEP_ALIVE=-1
+Environment=OLLAMA_MAX_LOADED_MODELS=2
+Environment=OLLAMA_NUM_PARALLEL=1
+# Room for the extracts of 6 bases, and for the conversation
+Environment=OLLAMA_CONTEXT_LENGTH=8192
+NoNewPrivileges=true
+DropCapability=all
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+# The documents never leave the machine
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

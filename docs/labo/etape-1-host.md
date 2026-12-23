@@ -101,7 +101,7 @@ mise run start   # Redémarre lab-vm-host avant de reprendre
     - **Pas d'adresse publique** : sortie exclusivement via **Cloud NAT**, pare-feu VPC ouvert en entrée uniquement sur `22/tcp` depuis la plage **IAP** (`35.235.240.0/20`).
     - **Compte `debian`** : clé SSH du Mac injectée dans les métadonnées de l'instance (`ssh_public_key_path` personnalisable dans `terraform.tfvars`, OS Login désactivé).
     - **Compte de service dédié** : limité à l'écriture des journaux et métriques GCP.
-    - **Dimensionnement (`n2-highmem-8`, 8 vCPU, 64 Gio de RAM)** : série Intel obligatoire pour la virtualisation imbriquée (validée dans `variables.tf`). Laisse de la marge pour l'ensemble du labo : `SIEM01` (8 Gio), `CLIENT01` (4 Gio, bureau Ubuntu), `SUPERVISION01` (4 Gio, Zabbix), `ADMIN01`/`DC01`/`FS01` (2 Gio chacun), `FW01`/`OVS` (1 Gio chacun) et `BACKUP01`.
+    - **Dimensionnement (`n2-highmem-8`, 8 vCPU, 64 Gio de RAM)** : série Intel obligatoire pour la virtualisation imbriquée (validée dans `variables.tf`). Laisse de la marge pour l'ensemble du labo : `SIEM01` (8 Gio), `CLIENT01` (4 Gio, bureau Ubuntu), `SUPERVISION01` (4 Gio, Zabbix), `ADMIN01`/`DC01`/`FS01` (2 Gio chacun), `FW01`/`OVS` (1 Gio chacun), `BACKUP01` et `IA01` (10 Gio).
     - **Disque système de 250 Go (`pd-balanced`)** : héberge aussi le pool libvirt (images de base et disques des VM). **Attention** : recréer `lab-vm-host` efface tout le labo.
     - **Fichiers** : `apis.tf` (activation des API Compute et IAP), `network.tf` (VPC, sous-réseau `10.10.0.0/24`, Cloud NAT, règle IAP), `host.tf` (VM et compte de service).
     - **État OpenTofu** : stocké dans le bucket GCS privé et versionné `vinoveritas-1312-tofu-state` (un préfixe par étape). Aucun secret n'est versionné dans Git.

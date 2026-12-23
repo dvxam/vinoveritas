@@ -1,0 +1,72 @@
+# Directory account first: IA01 needs it to log users in and to mount the share
+- name: Prepare the directory for the assistant
+  hosts: dc01
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Create the directory account
+      ansible.builtin.include_role:
+        name: open_webui
+        tasks_from: directory
+
+- name: Configure IA01
+  hosts: ia01
+  become: true
+  gather_facts: false
+  pre_tasks:
+    # Right after tofu apply, cloud-init is still creating the SSH keys and the account
+    - name: Wait for IA01 to accept SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Gather facts
+      ansible.builtin.setup:
+  roles:
+    - debian_base
+    - data_encryption
+    - ollama
+    - open_webui
+    - file_index
+
+# Last play: handlers (sshd, nftables, nginx, containers) have run
+- name: Check IA01
+  hosts: ia01
+  become: true
+  tags: [verify]
+  tasks:
+    - name: Check the base of IA01
+      ansible.builtin.include_role:
+        name: debian_base
+        tasks_from: verify
+
+    - name: Check LUKS2 data encryption
+      ansible.builtin.include_role:
+        name: data_encryption
+        tasks_from: verify
+
+    - name: Check the language model
+      ansible.builtin.include_role:
+        name: ollama
+        tasks_from: verify
+
+    - name: Check the assistant
+      ansible.builtin.include_role:
+        name: open_webui
+        tasks_from: verify
+
+    - name: Check the indexed files
+      ansible.builtin.include_role:
+        name: file_index
+        tasks_from: verify
+
+# Optional questions to the assistant (mise run ia:test-proof, measure 17). Slow: no GPU.
+- name: Ask the assistant
+  hosts: ia01
+  become: true
+  gather_facts: false
+  tags: [never, question-test]
+  tasks:
+    - name: Run the question test
+      ansible.builtin.include_role:
+        name: file_index
+        tasks_from: question_test

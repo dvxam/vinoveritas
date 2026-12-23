@@ -14,7 +14,7 @@ Les termes techniques rencontrés dans cette documentation, expliqués en une ph
 :   Annuaire qui traduit un nom lisible (comme `fs01.vinoveritas.local`) en adresse IP.
 
 **Matrice de flux**
-:   Liste fermée de toutes les communications autorisées entre les zones (`F1` à `F29`). Tout ce qui n'y figure pas est bloqué par défaut.
+:   Liste fermée de toutes les communications autorisées entre les zones (`F1` à `F38`). Tout ce qui n'y figure pas est bloqué par défaut.
 
 **NAT**
 :   Mécanisme qui permet aux machines du réseau privé interne de sortir sur Internet en partageant une seule adresse de sortie, sans être joignables depuis l'extérieur.
@@ -33,6 +33,16 @@ Les termes techniques rencontrés dans cette documentation, expliqués en une ph
 
 **VLAN (zone réseau)**
 :   Cloison virtuelle qui sépare le réseau en quartiers étanches (`ADMIN`, `SERVEURS`, `POSTES`, `SAUVEGARDE`, `DMZ`), même s'ils passent par le même commutateur.
+
+---
+
+## Assistant
+
+**Modèle de langue (LLM)**
+:   Programme qui rédige des réponses à partir de textes appris. Celui du labo est petit et tourne sur `IA01`, sans Internet.
+
+**RAG**
+:   Méthode qui cherche d'abord les passages utiles dans les documents, puis les donne au modèle avec la question, pour qu'il réponde à partir d'eux.
 
 ---
 

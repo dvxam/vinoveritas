@@ -72,6 +72,8 @@ firewall_forward_rules:
     match: 'iifname "postes" ip daddr $SIEM01 tcp dport $WAZUH_AGENT'
   - name: F28 Zabbix agent POSTES
     match: 'iifname "postes" ip daddr $SUPERVISION01 tcp dport $ZABBIX_SERVER'
+  - name: F38 HTTPS assistant
+    match: 'iifname "postes" ip daddr $IA01 tcp dport 443'
   # SERVEURS
   - name: F10 Updates SERVEURS
     match: 'iifname "serveurs" oifname "wan" ip daddr != $PRIVATE_NETS tcp dport 443'

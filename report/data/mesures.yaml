@@ -114,3 +114,12 @@
     - accès réservé au service Commercial, en lecture seule
     - ralentissement des essais et alertes dans le SIEM (SIEM01)
   residuel: "Moyen : un code peut encore être volé par phishing en temps réel"
+# Ajoutée avec l'assistant : numérotée à la suite, hors ordre de priorité
+- id: 17
+  risques: [R17]
+  actions:
+    - Modèle de langue local (IA01), sans accès à Internet
+    - une base de documents par partage, ouverte aux seuls groupes de la matrice des droits
+    - copie des documents sur un volume chiffré, lue par le compte `svc-ia` sans pouvoir écrire
+    - connexion avec un compte du domaine, depuis les postes seulement
+  residuel: "Faible : un document rangé dans le mauvais partage serait plus facile à trouver, et IA01 devient aussi sensible que FS01"

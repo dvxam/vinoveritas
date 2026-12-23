@@ -20,7 +20,7 @@ Chaque page d'étape suit la même progression en trois niveaux :
 
 ---
 
-## Ordre des 11 étapes
+## Ordre des 12 étapes
 
 Les étapes s'enchaînent dans l'ordre numérique : chaque brique s'appuie sur la précédente.
 
@@ -34,12 +34,13 @@ flowchart LR
     e6 & e7 --> e8["8. Supervision Zabbix"] --> e9["9. Détection Wazuh"]
     e6 --> e10["10. Sauvegardes BACKUP01"]
     e6 --> e11["11. Accès externe Nextcloud"]
+    e6 --> e12["12. Assistant IA01"]
 ```
 
 | Étape | Page | Ce qu'elle met en place | Commande unique |
 |---:|---|---|---|
 | 1 | [Hôte cloud (GCP)](etape-1-host.md) | VM hôte KVM/libvirt, images Debian/Ubuntu, Cockpit | `mise run up host` |
-| 2 | [Réseau et commutateur (OVS)](etape-2-network.md) | Réseau `nat`, 10 segments isolés, pont Open vSwitch et VLAN | `mise run up network` |
+| 2 | [Réseau et commutateur (OVS)](etape-2-network.md) | Réseau `nat`, 11 segments isolés, pont Open vSwitch et VLAN | `mise run up network` |
 | 3 | [Pare-feu (FW01)](etape-3-firewall.md) | Routage, filtrage nftables, DHCP, DNS, horloge et journaux | `mise run up firewall` |
 | 4 | [Poste d'administration (ADMIN01)](etape-4-admin.md) | Poste d'administration dédié hors domaine et ses outils | `mise run up admin` |
 | 5 | [Annuaire et comptes (DC01)](etape-5-dc.md) | Domaine Active Directory (Samba AD), OU, comptes et groupes | `mise run up dc` |
@@ -49,16 +50,17 @@ flowchart LR
 | 9 | [Détection SIEM (SIEM01)](etape-9-siem.md) | Serveur Wazuh 4.14, agents et règles de détection | `mise run up siem` + `siem:client` |
 | 10 | [Sauvegardes (BACKUP01)](etape-10-backup.md) | Dépôt restic chiffré, sauvegarde de FS01 et de l'annuaire, restauration | `mise run up backup` |
 | 11 | [Accès externe (Nextcloud)](etape-11-nextcloud.md) | DMZ, portail HTTPS et Nextcloud pour les commerciaux itinérants | `mise run up nextcloud` + `nextcloud:agents` |
+| 12 | [Assistant local (IA01)](etape-12-ia.md) | Petit modèle de langue qui répond à partir des documents que chacun a le droit de lire | `mise run up ia` + `ia:agents` |
 
 ---
 
 ## Piloter tout le labo au quotidien
 
 ```bash
-# Déployer les 11 étapes dans l'ordre (s'arrête à la première erreur)
+# Déployer les 12 étapes dans l'ordre (s'arrête à la première erreur)
 mise run lab:up
 
-# Régénérer les preuves de contrôle (étapes 1 à 6, 8, 9 et 11 ; CLIENT01 et BACKUP01 passent par up)
+# Régénérer les preuves de contrôle (étapes 1 à 6, 8, 9, 11 et 12 ; CLIENT01 et BACKUP01 passent par up)
 mise run lab:proof
 
 # Tester le labo entre machines (flux, annuaire, partages)
@@ -71,6 +73,7 @@ mise run supervision:web   # Console Zabbix : https://localhost:8443
 mise run siem:web          # Console Wazuh : https://localhost:8444
 mise run backup:web        # Console Backrest : http://localhost:9898
 mise run nextcloud:web     # Nextcloud, vu de l'extérieur : https://localhost:8445
+mise run ia:web            # Assistant : https://localhost:8446
 
 # Afficher tous les comptes et mots de passe (en local, sans connexion)
 mise run passwords
