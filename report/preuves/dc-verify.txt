@@ -2,7 +2,7 @@
 PROOF : Check DC01
 Source: dc.yml (--tags verify)
 Target: dc01
-Date  : 2026-12-22 18:14:08 UTC
+Date  : 2026-12-23 13:50:20 UTC
 ========================================================================
 
 --- [debian_base] Read the APT sources ---
@@ -59,7 +59,7 @@ table inet filter {
 [OK] Every rule of the host is loaded (3 items)
 
 --- [samba_dc] Read the services ---
-[systemd] read service inventory (220 units)
+[systemd] read service inventory (211 units)
 [OK] The samba-ad-dc service is running
 
 --- [samba_dc] Read the functional level of the domain ---
@@ -161,7 +161,7 @@ Reset account lockout after (mins): 15
 $ chronyc -n sources
 MS Name/IP address         Stratum Poll Reach LastRx Last sample               
 ===============================================================================
-^* 10.50.20.1                    3  10   377    52   -211us[ -273us] +/- 6030us
+^* 10.50.20.1                    2   6    17    40    +81us[ +191us] +/- 5570us
 
 --- [samba_dc] Read the time settings of chrony ---
 $ cat /etc/chrony/conf.d/samba-dc.conf
@@ -187,6 +187,7 @@ OU=Comptabilite,OU=Utilisateurs
 OU=Informatique,OU=Utilisateurs
 OU=Postes
 OU=Groupes
+OU=Services
 OU=Utilisateurs
 OU=Administrateurs
 OU=Domain Controllers
@@ -270,27 +271,27 @@ paul.lefevre
 helene.garnier
 
 $ samba-tool group listmembers GG_RH
-julien.fabre
 sophie.morel
+julien.fabre
 
 $ samba-tool group listmembers GG_Comptabilite
+nicolas.roux
 claire.martin
 emilie.faure
-nicolas.roux
 
 $ samba-tool group listmembers GG_Informatique
-thomas.bernard
 lea.girard
+thomas.bernard
 
 $ samba-tool group listmembers GG_Commercial
 hugo.lambert
-antoine.durand
 camille.petit
+antoine.durand
 
 $ samba-tool group listmembers GG_Logistique
+ines.robin
 marc.blanc
 lucas.chevalier
-ines.robin
 [OK] Each GG_ group holds exactly the accounts of its service (6 items)
 
 --- [ad_directory] Read the members of the DL_ groups ---
@@ -328,16 +329,16 @@ $ samba-tool group listmembers DL_Logistique_RW
 GG_Logistique
 
 $ samba-tool group listmembers DL_Logistique_RO
-GG_Commercial
 GG_Direction
+GG_Commercial
 
 $ samba-tool group listmembers DL_Commun_RW
-GG_Comptabilite
-GG_Logistique
 GG_RH
-GG_Commercial
-GG_Informatique
 GG_Direction
+GG_Logistique
+GG_Informatique
+GG_Commercial
+GG_Comptabilite
 
 $ (command)
 (no output)
@@ -346,8 +347,8 @@ $ (command)
 --- [ad_directory] Read the members of Domain Admins ---
 $ samba-tool group listmembers 'Domain Admins'
 adm-thomas.bernard
-Administrator
 adm-lea.girard
+Administrator
 [OK] Domain Admins holds only Administrator and the adm- accounts (measure 7)
 
 --- [samba_backup] Read the state of the backup timer ---
@@ -364,14 +365,29 @@ $ set -euo pipefail
   latest=$(ls -1t samba-backup-*.tar.bz2 | head -n 1)
   sha256sum -c "${latest}.sha256"
   python3 -m tarfile -l "$latest" | tr -d ' ' | grep -E '^(private/sam\.ldb|etc/smb\.conf|sysvol\.tar\.gz)$' | sort -u
-samba-backup-2026-12-22T17-48-40.191720.tar.bz2: OK
+samba-backup-2026-12-23T13-49-38.610281.tar.bz2: OK
 etc/smb.conf
 private/sam.ldb
 sysvol.tar.gz
 [OK] A valid Samba AD archive exists with sam.ldb and smb.conf (measure 9)
 
+--- [samba_backup] Read the share of the archives ---
+$ testparm -s --section-name 'Sauvegarde$'
+
+[Sauvegarde$]
+	browseable = No
+	force user = root
+	hosts allow = 10.50.40.10
+	path = /var/backups/samba
+	server smb encrypt = required
+	valid users = VINOVERITAS\svc-backup
+Load smb config files from /etc/samba/smb.conf
+Loaded services file OK.
+Weak crypto is allowed by GnuTLS (e.g. NTLM as a compatibility fallback)
+[OK] The archives are shared read-only, encrypted, with BACKUP01 only (F15)
+
 
 ========================================================================
 SUMMARY
-  dc01             PASS  (22 checks, 22 assertions, 0 failed)
+  dc01             PASS  (23 checks, 23 assertions, 0 failed)
 ========================================================================

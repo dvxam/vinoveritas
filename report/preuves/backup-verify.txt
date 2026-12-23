@@ -2,7 +2,7 @@
 PROOF : Check BACKUP01
 Source: backup.yml (--tags verify)
 Target: backup01
-Date  : 2026-12-22 20:04:43 UTC
+Date  : 2026-12-23 14:25:18 UTC
 ========================================================================
 
 --- [debian_base] Read the APT sources ---
@@ -63,9 +63,9 @@ Connection to 10.50.20.10 445 port [tcp/microsoft-ds] succeeded!
 
 --- [restic_backup] M3 T18 — Run apt-get update over HTTPS from BACKUP01 (F17, F19) ---
 $ apt-get update
-Hit:1 https://security.debian.org/debian-security trixie-security InRelease
-Hit:2 https://deb.debian.org/debian trixie InRelease
-Hit:3 https://deb.debian.org/debian trixie-updates InRelease
+Hit:1 https://deb.debian.org/debian trixie InRelease
+Hit:2 https://deb.debian.org/debian trixie-updates InRelease
+Hit:3 https://security.debian.org/debian-security trixie-security InRelease
 Reading package lists...
 [OK] M3 T18 — BACKUP01 updates its package lists (F17, measure 6)
 
@@ -89,20 +89,18 @@ $ stat -c '%a %U %n' /srv/restic /etc/restic /etc/restic/password /etc/restic/sm
 --- [restic_backup] Read the result of the last backup ---
 $ systemctl show restic-backup.service -p Result -p ExecMainStatus -p ExecMainExitTimestamp
 Result=success
-ExecMainExitTimestamp=Tue 2026-12-22 19:59:28 UTC
+ExecMainExitTimestamp=Wed 2026-12-23 14:24:46 UTC
 ExecMainStatus=0
 [OK] The last backup succeeded
 
 --- [restic_backup] List the snapshots ---
 $ /usr/local/sbin/restic-repo snapshots
-ID        Time                 Host        Tags        Paths              Size
------------------------------------------------------------------------------------
-bac75b18  2026-12-22 19:58:29  fs01                    /mnt/sources/fs01  31 B
-6e86d452  2026-12-22 19:58:30  dc01                    /mnt/sources/dc01  5.115 MiB
-a183c81d  2026-12-22 19:59:25  fs01                    /mnt/sources/fs01  105 B
-02522b30  2026-12-22 19:59:25  dc01                    /mnt/sources/dc01  5.115 MiB
------------------------------------------------------------------------------------
-4 snapshots
+ID        Time                 Host        Tags                           Paths              Size
+------------------------------------------------------------------------------------------------------
+c8a4fa6b  2026-12-23 14:24:43  fs01        plan:fs01,created-by:backup01  /mnt/sources/fs01  0 B
+cb93e4b7  2026-12-23 14:24:44  dc01        plan:dc01,created-by:backup01  /mnt/sources/dc01  1.693 MiB
+------------------------------------------------------------------------------------------------------
+2 snapshots
 
 --- [restic_backup] List the recent snapshots ---
 $ set -euo pipefail
@@ -120,12 +118,12 @@ fs01
 
 --- [restic_backup] Check the integrity of the repository ---
 $ /usr/local/sbin/restic-repo check
-using temporary cache in /var/cache/restic/restic-check-cache-2632479351
+using temporary cache in /var/cache/restic/restic-check-cache-3174518699
 create exclusive lock for repository
 load indexes
 check all packs
 check snapshots, trees and blobs
-[0:00] 100.00%  4 / 4 snapshots
+[0:00] 100.00%  2 / 2 snapshots
 no errors were found
 [OK] The repository has no error
 

@@ -2,7 +2,7 @@
 PROOF : Check flows from ADMIN01 (F21 closed)
 Source: recette.yml (--tags pre-f21)
 Target: admin01
-Date  : 2026-12-22 20:00:44 UTC
+Date  : 2026-12-23 14:27:13 UTC
 ========================================================================
 
 --- M3 T13 — Try SSH from ADMIN01 to DC01 and FS01 (F11) ---
@@ -38,7 +38,7 @@ $ dig +time=2 +tries=1 @10.50.10.1 debian.org   # rc=9
 PROOF : Check flows from DC01 (SERVEURS zone)
 Source: recette.yml (--tags pre-f21)
 Target: dc01
-Date  : 2026-12-22 20:00:44 UTC
+Date  : 2026-12-23 14:27:13 UTC
 ========================================================================
 
 --- M3 T9 — Try plain HTTP from DC01 to Internet (X6) ---
@@ -48,9 +48,9 @@ curl: (28) Connection timed out after 5002 milliseconds
 
 --- M3 T10 — Run apt-get update over HTTPS from DC01 (F10) ---
 $ apt-get update
-Hit:1 https://deb.debian.org/debian trixie InRelease
-Hit:2 https://deb.debian.org/debian trixie-updates InRelease
-Hit:3 https://security.debian.org/debian-security trixie-security InRelease
+Hit:1 https://security.debian.org/debian-security trixie-security InRelease
+Hit:2 https://deb.debian.org/debian trixie InRelease
+Hit:3 https://deb.debian.org/debian trixie-updates InRelease
 Hit:4 https://packages.wazuh.com/4.x/apt stable InRelease
 Reading package lists...
 [OK] M3 T10 — DC01 updates package lists over HTTPS (F10, measure 6)
@@ -59,7 +59,7 @@ Reading package lists...
 PROOF : Check flows from FS01 (SERVEURS zone and lateral)
 Source: recette.yml (--tags pre-f21)
 Target: fs01
-Date  : 2026-12-22 20:00:44 UTC
+Date  : 2026-12-23 14:27:13 UTC
 ========================================================================
 
 --- M3 T11 — Try SSH from FS01 to CLIENT01 (X8) ---
@@ -86,7 +86,7 @@ Connection to 10.50.20.10 445 port [tcp/microsoft-ds] succeeded!
 PROOF : Check WAN exposure and removed ADMIN01 temporary link from lab-vm-host
 Source: recette.yml (--tags pre-f21)
 Target: lab-vm-host
-Date  : 2026-12-22 20:00:44 UTC
+Date  : 2026-12-23 14:27:13 UTC
 ========================================================================
 
 --- Read the WAN DHCP lease of FW01 on the nat network ---
@@ -137,7 +137,7 @@ nc: connect to 192.168.206.10 port 22 (tcp) timed out: Operation now in progress
 PROOF : Check directory and file server functional controls (M4 T4/T6, M5 T3-T7)
 Source: recette.yml (--tags pre-f21)
 Target: dc01
-Date  : 2026-12-22 20:00:44 UTC
+Date  : 2026-12-23 14:27:13 UTC
 ========================================================================
 
 --- M4 T4 — Read pwdLastSet of work accounts in Samba AD ---
@@ -171,10 +171,10 @@ ERROR: User has insufficient access rights
 
 --- M5 T3 — Create, list and remove a file in Commercial as camille.petit ---
 $ smbclient -A /run/recette-camille.auth //10.50.20.20/Commercial -c 'put /tmp/recette-m5-canary.txt recette-m5-t3.txt; ls recette-m5-t3.txt; del recette-m5-t3.txt'
-  recette-m5-t3.txt                   A       29  Tue Dec 22 20:01:37 2026
+  recette-m5-t3.txt                   A       29  Wed Dec 23 14:28:03 2026
 
-		10202388 blocks of size 1024. 9660384 blocks available
-putting file /tmp/recette-m5-canary.txt as \recette-m5-t3.txt (4.0 kb/s) (average 4.0 kb/s)
+		10202388 blocks of size 1024. 9657120 blocks available
+putting file /tmp/recette-m5-canary.txt as \recette-m5-t3.txt (9.4 kb/s) (average 9.4 kb/s)
 [OK] M5 T3 — camille.petit can write to Commercial (measure 5)
 
 --- M5 T6 — Inspect SMB traffic captured on OVS for SMB 3 encryption header and absent plaintext ---
@@ -208,10 +208,15 @@ tree connect failed: NT_STATUS_ACCESS_DENIED
 
 --- M5 T5 — Read Comptabilite share as helene.garnier (Direction, read-only) ---
 $ smbclient -A /run/recette-helene.auth //10.50.20.20/Comptabilite -c ls
-  .                                   D        0  Tue Dec 22 17:43:14 2026
-  ..                                  D        0  Tue Dec 22 17:43:14 2026
+  .                                   D        0  Wed Dec 23 14:26:31 2026
+  ..                                  D        0  Wed Dec 23 14:26:31 2026
+  Procédures                         D        0  Wed Dec 23 14:26:18 2026
+  Relances                            D        0  Wed Dec 23 14:26:31 2026
+  Factures clients                    D        0  Wed Dec 23 14:26:20 2026
+  Fournisseurs                        D        0  Wed Dec 23 14:26:17 2026
+  Paie                                D        0  Wed Dec 23 14:26:17 2026
 
-		10202388 blocks of size 1024. 9660392 blocks available
+		10202388 blocks of size 1024. 9657128 blocks available
 
 --- M5 T5 — Try writing to Comptabilite share as helene.garnier (Direction, read-only) ---
 $ smbclient -A /run/recette-helene.auth //10.50.20.20/Comptabilite -c 'put /tmp/recette-m5-canary.txt recette-m5-t5-denied.txt'   # rc=1
@@ -219,17 +224,17 @@ NT_STATUS_ACCESS_DENIED opening remote file \recette-m5-t5-denied.txt
 
 --- M5 T5 — Read Samba full_audit events on FS01 for Comptabilite ---
 $ journalctl -t smbd_audit --since '5 minutes ago' --no-pager
-Dec 22 20:01:40 fs01 smbd_audit[3889]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|connect|ok|Comptabilite
-Dec 22 20:01:40 fs01 smbd_audit[3889]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
-Dec 22 20:01:40 fs01 smbd_audit[3889]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
-Dec 22 20:01:40 fs01 smbd_audit[3889]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
-Dec 22 20:01:40 fs01 smbd_audit[3889]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
-Dec 22 20:01:40 fs01 smbd_audit[3889]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
-Dec 22 20:01:40 fs01 smbd_audit[3889]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
-Dec 22 20:01:40 fs01 smbd_audit[3889]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
-Dec 22 20:01:40 fs01 smbd_audit[3889]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|disconnect|ok|Comptabilite
-Dec 22 20:01:41 fs01 smbd_audit[3890]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|connect|ok|Comptabilite
-... (+4 lines truncated; see full output in annex)
+Dec 23 14:28:06 fs01 smbd_audit[13364]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|connect|ok|Comptabilite
+Dec 23 14:28:06 fs01 smbd_audit[13364]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
+Dec 23 14:28:06 fs01 smbd_audit[13364]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
+Dec 23 14:28:06 fs01 smbd_audit[13364]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
+Dec 23 14:28:06 fs01 smbd_audit[13364]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
+Dec 23 14:28:06 fs01 smbd_audit[13364]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite
+Dec 23 14:28:06 fs01 smbd_audit[13364]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite/Procédures
+Dec 23 14:28:06 fs01 smbd_audit[13364]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite/Relances
+Dec 23 14:28:06 fs01 smbd_audit[13364]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite/Factures clients
+Dec 23 14:28:06 fs01 smbd_audit[13364]: VINOVERITAS\helene.garnier|10.50.20.10|Comptabilite|openat|ok|r|/srv/partages/Comptabilite/Fournisseurs
+... (+9 lines truncated; see full output in annex)
 [OK] M5 T5 — helene.garnier can read Comptabilite, cannot write, and full_audit logs it (measures 5, 8)
 
 
@@ -245,7 +250,7 @@ SUMMARY
 PROOF : Check temporary rule F21 open from ADMIN01
 Source: recette.yml (--tags with-f21)
 Target: admin01
-Date  : 2026-12-22 20:01:53 UTC
+Date  : 2026-12-23 14:28:19 UTC
 ========================================================================
 
 --- M3 T16 — Try SSH from ADMIN01 to CLIENT01 while F21 is open ---
@@ -257,7 +262,7 @@ Connection to 10.50.30.100 22 port [tcp/ssh] succeeded!
 PROOF : Check flows from CLIENT01 (POSTES zone)
 Source: recette.yml (--tags with-f21)
 Target: client01
-Date  : 2026-12-22 20:01:53 UTC
+Date  : 2026-12-23 14:28:19 UTC
 ========================================================================
 
 --- M3 T1 — Resolve dc01.vinoveritas.local from CLIENT01 (F1) ---
@@ -322,7 +327,7 @@ SUMMARY
 PROOF : Check firewall drop logs on FW01
 Source: recette.yml (--tags post-f21)
 Target: fw01
-Date  : 2026-12-22 20:02:17 UTC
+Date  : 2026-12-23 14:28:44 UTC
 ========================================================================
 
 --- Confirm F21 is closed again in nftables ---
@@ -336,27 +341,27 @@ $ nft list ruleset
 
 --- M3 T20 — Read recent firewall drop logs on FW01 ---
 $ journalctl -k --grep 'fw01 drop' --since '10 minutes ago' --no-pager
-Dec 22 19:52:19 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=54115 DF PROTO=TCP SPT=37224 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:21 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=54116 DF PROTO=TCP SPT=37224 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:22 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=7063 DF PROTO=TCP SPT=47982 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:25 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=26328 DF PROTO=TCP SPT=58154 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:25 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=54117 DF PROTO=TCP SPT=37224 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:26 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=26329 DF PROTO=TCP SPT=58154 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:27 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=26330 DF PROTO=TCP SPT=58154 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:27 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=47487 DF PROTO=TCP SPT=36298 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:28 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=26331 DF PROTO=TCP SPT=58154 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:29 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=26332 DF PROTO=TCP SPT=58154 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:30 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=26333 DF PROTO=TCP SPT=58154 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:32 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=26334 DF PROTO=TCP SPT=58154 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:33 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=54118 DF PROTO=TCP SPT=37224 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:36 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=26335 DF PROTO=TCP SPT=58154 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:36 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=35579 DF PROTO=TCP SPT=57526 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:37 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=35580 DF PROTO=TCP SPT=57526 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:38 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=35581 DF PROTO=TCP SPT=57526 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:38 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=7064 DF PROTO=TCP SPT=47982 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:39 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=35582 DF PROTO=TCP SPT=57526 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-Dec 22 19:52:40 fw01 kernel: fw01 drop forward: IN=admin OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=35583 DF PROTO=TCP SPT=57526 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
-... (+312 lines truncated; see full output in annex)
+Dec 23 14:27:19 fw01 kernel: fw01 drop forward: IN=admin OUT=postes MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.30.100 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=45308 DF PROTO=TCP SPT=52124 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 23 14:27:20 fw01 kernel: fw01 drop forward: IN=admin OUT=postes MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.30.100 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=45309 DF PROTO=TCP SPT=52124 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 23 14:27:21 fw01 kernel: fw01 drop forward: IN=admin OUT=postes MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.30.100 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=45310 DF PROTO=TCP SPT=52124 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 23 14:27:22 fw01 kernel: fw01 drop input: IN=admin OUT= MAC=02:50:00:00:00:01:02:50:00:00:10:10:08:00 SRC=10.50.10.10 DST=10.50.10.1 LEN=79 TOS=0x00 PREC=0x00 TTL=64 ID=52626 PROTO=UDP SPT=56919 DPT=53 LEN=59 
+Dec 23 14:27:26 fw01 kernel: fw01 drop forward: IN=serveurs OUT=wan MAC=02:50:00:00:00:01:02:50:00:00:20:10:08:00 SRC=10.50.20.10 DST=199.232.170.132 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=28979 DF PROTO=TCP SPT=41244 DPT=80 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 23 14:27:27 fw01 kernel: fw01 drop forward: IN=serveurs OUT=wan MAC=02:50:00:00:00:01:02:50:00:00:20:10:08:00 SRC=10.50.20.10 DST=199.232.170.132 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=28980 DF PROTO=TCP SPT=41244 DPT=80 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 23 14:27:28 fw01 kernel: fw01 drop forward: IN=serveurs OUT=wan MAC=02:50:00:00:00:01:02:50:00:00:20:10:08:00 SRC=10.50.20.10 DST=199.232.170.132 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=28981 DF PROTO=TCP SPT=41244 DPT=80 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 23 14:27:29 fw01 kernel: fw01 drop forward: IN=serveurs OUT=wan MAC=02:50:00:00:00:01:02:50:00:00:20:10:08:00 SRC=10.50.20.10 DST=199.232.170.132 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=28982 DF PROTO=TCP SPT=41244 DPT=80 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 23 14:27:30 fw01 kernel: fw01 drop forward: IN=serveurs OUT=wan MAC=02:50:00:00:00:01:02:50:00:00:20:10:08:00 SRC=10.50.20.10 DST=199.232.170.132 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=28983 DF PROTO=TCP SPT=41244 DPT=80 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 23 14:27:33 fw01 kernel: fw01 drop forward: IN=serveurs OUT=postes MAC=02:50:00:00:00:01:02:50:00:00:20:20:08:00 SRC=10.50.20.20 DST=10.50.30.100 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=20669 DF PROTO=TCP SPT=46166 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 23 14:27:34 fw01 kernel: fw01 drop forward: IN=serveurs OUT=postes MAC=02:50:00:00:00:01:02:50:00:00:20:20:08:00 SRC=10.50.20.20 DST=10.50.30.100 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=20670 DF PROTO=TCP SPT=46166 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 23 14:27:35 fw01 kernel: fw01 drop forward: IN=serveurs OUT=postes MAC=02:50:00:00:00:01:02:50:00:00:20:20:08:00 SRC=10.50.20.20 DST=10.50.30.100 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=20671 DF PROTO=TCP SPT=46166 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 23 14:27:37 fw01 kernel: fw01 drop forward: IN=serveurs OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:20:20:08:00 SRC=10.50.20.20 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=21782 DF PROTO=TCP SPT=54458 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 23 14:27:38 fw01 kernel: fw01 drop forward: IN=serveurs OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:20:20:08:00 SRC=10.50.20.20 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=21783 DF PROTO=TCP SPT=54458 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 23 14:27:39 fw01 kernel: fw01 drop forward: IN=serveurs OUT=sauvegarde MAC=02:50:00:00:00:01:02:50:00:00:20:20:08:00 SRC=10.50.20.20 DST=10.50.40.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=21784 DF PROTO=TCP SPT=54458 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0 
+Dec 23 14:27:45 fw01 kernel: fw01 drop input: IN=wan OUT= MAC=02:50:00:00:00:00:52:54:00:86:0b:3d:08:00 SRC=192.168.206.1 DST=192.168.206.166 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=42237 DF PROTO=TCP SPT=47448 DPT=53 WINDOW=65320 RES=0x00 SYN URGP=0 
+Dec 23 14:27:45 fw01 kernel: fw01 drop input: IN=wan OUT= MAC=02:50:00:00:00:00:52:54:00:86:0b:3d:08:00 SRC=192.168.206.1 DST=192.168.206.166 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=9023 DF PROTO=TCP SPT=56960 DPT=22 WINDOW=65320 RES=0x00 SYN URGP=0 
+Dec 23 14:27:45 fw01 kernel: fw01 drop input: IN=wan OUT= MAC=02:50:00:00:00:00:52:54:00:86:0b:3d:08:00 SRC=192.168.206.1 DST=192.168.206.166 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=11490 DF PROTO=TCP SPT=49474 DPT=80 WINDOW=65320 RES=0x00 SYN URGP=0 
+Dec 23 14:27:45 fw01 kernel: fw01 drop input: IN=wan OUT= MAC=02:50:00:00:00:00:52:54:00:86:0b:3d:08:00 SRC=192.168.206.1 DST=192.168.206.166 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=36495 DF PROTO=TCP SPT=49266 DPT=88 WINDOW=65320 RES=0x00 SYN URGP=0 
+Dec 23 14:27:45 fw01 kernel: fw01 drop input: IN=wan OUT= MAC=02:50:00:00:00:00:52:54:00:86:0b:3d:08:00 SRC=192.168.206.1 DST=192.168.206.166 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=41885 DF PROTO=TCP SPT=34708 DPT=135 WINDOW=65320 RES=0x00 SYN URGP=0 
+... (+31 lines truncated; see full output in annex)
 [OK] M3 T20 — Refused flows (T5, T6, T7, T9, T11, T19) appear in FW01 kernel logs (measure 10)
 
 ========================================================================

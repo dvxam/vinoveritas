@@ -2,13 +2,13 @@
 PROOF : Check the lab networks
 Source: network.yml (--tags verify)
 Target: lab-vm-host
-Date  : 2026-12-22 18:11:29 UTC
+Date  : 2026-12-23 13:40:38 UTC
 ========================================================================
 
 --- [networks] Read the libvirt networks ---
 $ virsh --connect qemu:///system net-info nat
 Name:           nat
-UUID:           30163037-4258-4987-883e-485b55d5b3b2
+UUID:           8b0b45d1-53f8-4abe-a1ab-725eb5274b9d
 Active:         yes
 Persistent:     yes
 Autostart:      yes
@@ -16,7 +16,7 @@ Bridge:         lab-nat
 
 $ virsh --connect qemu:///system net-info seg-trunk
 Name:           seg-trunk
-UUID:           06aed596-ca69-4aa6-aeac-c4ff8671cfeb
+UUID:           18ae1e9a-c8ad-4b0f-9f37-49f205570804
 Active:         yes
 Persistent:     yes
 Autostart:      yes
@@ -24,7 +24,7 @@ Bridge:         seg-trunk
 
 $ virsh --connect qemu:///system net-info seg-admin
 Name:           seg-admin
-UUID:           40a5bfdc-b6aa-477e-b72f-8d42a8961a1e
+UUID:           562ad1f9-db12-4be4-899e-d287a03c7d94
 Active:         yes
 Persistent:     yes
 Autostart:      yes
@@ -32,7 +32,7 @@ Bridge:         seg-admin
 
 $ virsh --connect qemu:///system net-info seg-dc
 Name:           seg-dc
-UUID:           3a9a1f1e-e4aa-4708-a022-fd3ff3374a7f
+UUID:           28cc67b0-9280-49b9-ac63-07474e0fd11f
 Active:         yes
 Persistent:     yes
 Autostart:      yes
@@ -40,7 +40,7 @@ Bridge:         seg-dc
 
 $ virsh --connect qemu:///system net-info seg-fs
 Name:           seg-fs
-UUID:           b58692bc-db89-4b1c-a8be-87786e0ad918
+UUID:           9417a7a3-47a6-45c1-b0cf-12024e936cb5
 Active:         yes
 Persistent:     yes
 Autostart:      yes
@@ -48,7 +48,7 @@ Bridge:         seg-fs
 
 $ virsh --connect qemu:///system net-info seg-siem
 Name:           seg-siem
-UUID:           1382a239-1c8e-47c4-9dd6-e0b8379c52cf
+UUID:           6b98679e-bd22-493a-87da-370246d76e6d
 Active:         yes
 Persistent:     yes
 Autostart:      yes
@@ -56,7 +56,7 @@ Bridge:         seg-siem
 
 $ virsh --connect qemu:///system net-info seg-supervision
 Name:           seg-supervision
-UUID:           c5beb02e-6f2c-4fd9-8554-fbd096bc90fe
+UUID:           5168bb97-7e95-4fb7-bbfb-b4ac3ae6568e
 Active:         yes
 Persistent:     yes
 Autostart:      yes
@@ -64,7 +64,7 @@ Bridge:         seg-supervision
 
 $ virsh --connect qemu:///system net-info seg-cli
 Name:           seg-cli
-UUID:           2df58aea-c315-4267-bc3d-5c20649cfaee
+UUID:           4eba3b97-992c-4cea-98d0-e3b2288e19f6
 Active:         yes
 Persistent:     yes
 Autostart:      yes
@@ -72,7 +72,7 @@ Bridge:         seg-cli
 
 $ virsh --connect qemu:///system net-info seg-backup
 Name:           seg-backup
-UUID:           83fdf628-ee0c-4c7d-bb18-052dfbbffb9a
+UUID:           adf37be0-01b2-4868-af70-4c501e711dc1
 Active:         yes
 Persistent:     yes
 Autostart:      yes
@@ -107,7 +107,7 @@ seg-backup       UP
 PROOF : Check Open vSwitch
 Source: network.yml (--tags verify)
 Target: ovs
-Date  : 2026-12-22 18:11:29 UTC
+Date  : 2026-12-23 13:40:38 UTC
 ========================================================================
 
 --- [ovs] Read the ports of br0 ---
@@ -170,7 +170,7 @@ internal
 
 --- [ovs] Read the address of the management port ---
 $ ip -brief address show dev mgmt
-mgmt             UNKNOWN        10.50.10.2/24 fe80::443c:b7ff:fe10:476b/64 
+mgmt             UNKNOWN        10.50.10.2/24 fe80::2c79:f1ff:fed3:859/64 
 [OK] The management port has its address
 
 ========================================================================

@@ -2,7 +2,7 @@
 PROOF : Check FS01
 Source: files.yml (--tags verify)
 Target: fs01
-Date  : 2026-12-22 18:15:41 UTC
+Date  : 2026-12-23 14:03:47 UTC
 ========================================================================
 
 --- [debian_base] Read the APT sources ---
@@ -62,7 +62,7 @@ table inet filter {
 
 --- [data_encryption] Read block device metadata of the data disk ---
 $ blkid /dev/vdb
-/dev/vdb: UUID="3e93ced2-6938-4273-b626-0b4e9db10e4d" TYPE="crypto_LUKS"
+/dev/vdb: UUID="1ae877e3-9c11-4867-bd54-ebd64b711c7c" TYPE="crypto_LUKS"
 [OK] Data disk is encrypted with LUKS
 
 --- [data_encryption] Read active LUKS2 mapper status ---
@@ -82,7 +82,7 @@ $ cryptsetup status partages
 --- [data_encryption] Read LUKS2 header (keyslots and vTPM token) ---
 $ cryptsetup luksDump /dev/vdb
 Version:       	2
-UUID:          	3e93ced2-6938-4273-b626-0b4e9db10e4d
+UUID:          	1ae877e3-9c11-4867-bd54-ebd64b711c7c
 Keyslots:
   0: luks2
 	Cipher:     aes-xts-plain64
@@ -107,7 +107,7 @@ $ findmnt -n -o TARGET,SOURCE,FSTYPE,OPTIONS /srv/partages
 --- [data_encryption] Read /etc/crypttab and smbd mount dependency ---
 $ cat /etc/crypttab
 # <target name>	<source device>		<key file>	<options>
-partages UUID=3e93ced2-6938-4273-b626-0b4e9db10e4d none luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
+partages UUID=1ae877e3-9c11-4867-bd54-ebd64b711c7c none luks,tpm2-device=auto,nofail,x-systemd.device-timeout=30s
 
 $ cat /etc/systemd/system/smbd.service.d/10-encrypted-shares.conf
 # Managed by Ansible: wait for LUKS2 vTPM unlock and mount before starting Samba
@@ -124,31 +124,32 @@ Join is OK
 $ chronyc -n sources
 MS Name/IP address         Stratum Poll Reach LastRx Last sample               
 ===============================================================================
-^* 10.50.20.10                   4   7   377    39    -23us[  -31us] +/- 6315us
+^* 10.50.20.10                   3   6   377    15    +18us[  +67us] +/- 5162us
 [OK] The time comes from DC01
 
 --- [file_server] Read the domain accounts seen by winbind ---
 $ wbinfo -u
-ines.robin
-camille.petit
-claire.martin
-emilie.faure
-paul.lefevre
-hugo.lambert
-lea.girard
-helene.garnier
-antoine.durand
 adm-lea.girard
-marc.blanc
-adm-thomas.bernard
+svc-backup
+lucas.chevalier
 julien.fabre
 krbtgt
 sophie.morel
-guest
-administrator
-lucas.chevalier
-thomas.bernard
 nicolas.roux
+marc.blanc
+camille.petit
+paul.lefevre
+lea.girard
+claire.martin
+administrator
+helene.garnier
+ines.robin
+antoine.durand
+emilie.faure
+adm-thomas.bernard
+thomas.bernard
+hugo.lambert
+guest
 [OK] The domain accounts are visible (15 items)
 
 --- [file_server] Resolve the access groups ---
@@ -199,6 +200,15 @@ $ testparm -s
 	printing = bsd
 	server smb encrypt = required
 	vfs objects = acl_xattr
+
+
+[Sauvegarde$]
+	browseable = No
+	comment = Sauvegarde par BACKUP01
+	force user = root
+	hosts allow = 10.50.40.10
+	path = /srv/partages
+	valid users = svc-backup
 
 
 [Direction]
@@ -277,6 +287,7 @@ SUGGESTION: You may want to use 'sync machine password to keytab' parameter inst
 Server role: ROLE_DOMAIN_MEMBER
 [OK] SMB 3 only, encryption required, no anonymous access
 [OK] Each share exists, with access-based enumeration, and the audited ones are logged (7 items)
+[OK] The backup share is read-only, for the backup account from BACKUP01 only (F15)
 
 --- [file_server] Read the ACL of each share ---
 $ getfacl --omit-header --absolute-names /srv/partages/Direction
@@ -399,6 +410,7 @@ LISTEN 0      4096   127.0.0.1:9090 0.0.0.0:*
 
 --- [share_rights] Read the rights in force ---
 $ /usr/local/sbin/share-rights
+Sauvegarde$: ro=[svc-backup]
 Direction: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, helene.garnier, paul.lefevre]
 RH: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, julien.fabre, sophie.morel]
 Comptabilite: rw=[Administrator, adm-lea.girard, adm-thomas.bernard, claire.martin, emilie.faure, nicolas.roux] | ro=[helene.garnier, paul.lefevre]
@@ -421,5 +433,5 @@ users                Accounts                                 /usr/share/cockpit
 
 ========================================================================
 SUMMARY
-  fs01             PASS  (21 checks, 21 assertions, 0 failed)
+  fs01             PASS  (21 checks, 22 assertions, 0 failed)
 ========================================================================
