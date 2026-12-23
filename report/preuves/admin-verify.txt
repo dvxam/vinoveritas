@@ -2,7 +2,7 @@
 PROOF : Check ADMIN01
 Source: admin.yml (--tags verify)
 Target: admin01
-Date  : 2026-12-22 18:12:41 UTC
+Date  : 2026-12-23 13:47:04 UTC
 ========================================================================
 
 --- [admin01] Read IPv4 addresses ---

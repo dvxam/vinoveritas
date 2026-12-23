@@ -2,7 +2,7 @@
 PROOF : Check FW01
 Source: firewall.yml (--tags verify)
 Target: fw01
-Date  : 2026-12-22 18:12:10 UTC
+Date  : 2026-12-23 13:44:25 UTC
 ========================================================================
 
 --- [firewall] Read the WAN interface ---
@@ -11,7 +11,7 @@ $ ip -4 -d address show dev wan
     link/ether 02:50:00:00:00:00 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 68 maxmtu 65535 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 parentbus virtio parentdev virtio0 
     altname enx025000000000
     inet 192.168.206.166/24 metric 100 brd 192.168.206.255 scope global dynamic wan
-       valid_lft 2928sec preferred_lft 2928sec
+       valid_lft 3409sec preferred_lft 3409sec
 [OK] The WAN has an address of the nat network, and its MTU
 
 --- [firewall] Read the default route ---
@@ -21,21 +21,21 @@ default via 192.168.206.1 dev wan proto dhcp src 192.168.206.166 metric 100
 
 --- [firewall] Read the zone interfaces ---
 $ ip -4 -d address show dev admin
-6: admin@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+4: admin@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
     link/ether 02:50:00:00:00:01 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 0 maxmtu 65535 
     vlan protocol 802.1Q id 10 <REORDER_HDR> numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
     inet 10.50.10.1/24 brd 10.50.10.255 scope global admin
        valid_lft forever preferred_lft forever
 
 $ ip -4 -d address show dev serveurs
-5: serveurs@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+6: serveurs@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
     link/ether 02:50:00:00:00:01 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 0 maxmtu 65535 
     vlan protocol 802.1Q id 20 <REORDER_HDR> numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
     inet 10.50.20.1/24 brd 10.50.20.255 scope global serveurs
        valid_lft forever preferred_lft forever
 
 $ ip -4 -d address show dev postes
-4: postes@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+5: postes@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
     link/ether 02:50:00:00:00:01 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 0 maxmtu 65535 
     vlan protocol 802.1Q id 30 <REORDER_HDR> numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
     inet 10.50.30.1/24 brd 10.50.30.255 scope global postes
@@ -69,16 +69,16 @@ table inet filter {
 	set sortie_admin {
 		type ipv4_addr
 		flags timeout
-		elements = { 13.224.230.41 timeout 1d expires 23h59m40s60ms,
-			     13.224.230.60 timeout 1d expires 23h59m40s60ms,
-			     13.224.230.89 timeout 1d expires 23h59m40s60ms,
-			     13.224.230.121 timeout 1d expires 23h59m40s60ms,
-			     140.82.121.3 timeout 1d expires 23h59m40s60ms,
-			     151.101.2.132 timeout 1d expires 23h59m40s60ms,
-			     151.101.66.132 timeout 1d expires 23h59m40s60ms,
-			     151.101.130.132 timeout 1d expires 23h59m40s60ms,
-			     151.101.194.132 timeout 1d expires 23h59m40s60ms,
-			     199.232.170.132 timeout 1d expires 23h59m40s60ms }
+		elements = { 13.224.230.41 timeout 1d expires 23h59m42s980ms,
+			     13.224.230.60 timeout 1d expires 23h59m42s980ms,
+			     13.224.230.89 timeout 1d expires 23h59m42s980ms,
+			     13.224.230.121 timeout 1d expires 23h59m42s980ms,
+			     74.161.57.176 timeout 1d expires 23h59m42s980ms,
+			     151.101.2.132 timeout 1d expires 23h59m42s980ms,
+			     151.101.66.132 timeout 1d expires 23h59m42s980ms,
+			     151.101.130.132 timeout 1d expires 23h59m42s980ms,
+			     151.101.194.132 timeout 1d expires 23h59m42s980ms,
+			     199.232.170.132 timeout 1d expires 23h59m42s980ms }
 	}
 
 	chain input {
@@ -140,29 +140,29 @@ table inet filter {
 	set sortie_admin {
 		type ipv4_addr
 		flags timeout
-		elements = { 13.224.230.41 timeout 1d expires 23h59m39s520ms,
-			     13.224.230.60 timeout 1d expires 23h59m39s520ms,
-			     13.224.230.89 timeout 1d expires 23h59m39s520ms,
-			     13.224.230.121 timeout 1d expires 23h59m39s520ms,
-			     140.82.121.3 timeout 1d expires 23h59m39s520ms,
-			     151.101.2.132 timeout 1d expires 23h59m39s520ms,
-			     151.101.66.132 timeout 1d expires 23h59m39s520ms,
-			     151.101.130.132 timeout 1d expires 23h59m39s520ms,
-			     151.101.194.132 timeout 1d expires 23h59m39s520ms,
-			     199.232.170.132 timeout 1d expires 23h59m39s520ms }
+		elements = { 13.224.230.41 timeout 1d expires 23h59m42s420ms,
+			     13.224.230.60 timeout 1d expires 23h59m42s420ms,
+			     13.224.230.89 timeout 1d expires 23h59m42s420ms,
+			     13.224.230.121 timeout 1d expires 23h59m42s420ms,
+			     74.161.57.176 timeout 1d expires 23h59m42s420ms,
+			     151.101.2.132 timeout 1d expires 23h59m42s420ms,
+			     151.101.66.132 timeout 1d expires 23h59m42s420ms,
+			     151.101.130.132 timeout 1d expires 23h59m42s420ms,
+			     151.101.194.132 timeout 1d expires 23h59m42s420ms,
+			     199.232.170.132 timeout 1d expires 23h59m42s420ms }
 	}
 }
 [OK] The set sortie_admin holds the resolved addresses
 
 --- [firewall] Read the DHCP server configuration ---
 $ runuser -u _kea -- kea-dhcp4 -t /etc/kea/kea-dhcp4.conf
-2026-12-22 18:12:17.114 INFO  [kea-dhcp4.hosts/35834.139682857514944] HOSTS_BACKENDS_REGISTERED the following host backend types are available: mysql postgresql 
-2026-12-22 18:12:17.114 WARN  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_MT_DISABLED_QUEUE_CONTROL disabling dhcp queue control when multi-threading is enabled.
-2026-12-22 18:12:17.114 WARN  [kea-dhcp4.dhcp4/35834.139682857514944] DHCP4_RESERVATIONS_LOOKUP_FIRST_ENABLED Multi-threading is enabled and host reservations lookup is always performed first.
-2026-12-22 18:12:17.114 INFO  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_CFGMGR_NEW_SUBNET4 a new subnet has been added to configuration: 10.50.30.0/24 with params: valid-lifetime=86400
-2026-12-22 18:12:17.115 INFO  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_CFGMGR_SOCKET_TYPE_SELECT using socket type raw
-2026-12-22 18:12:17.115 INFO  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_CFGMGR_ADD_IFACE listening on interface postes
-2026-12-22 18:12:17.115 INFO  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_CFGMGR_SOCKET_TYPE_DEFAULT "dhcp-socket-type" not specified , using default socket type raw
+2026-12-23 13:44:32.494 INFO  [kea-dhcp4.hosts/2860.139727486687168] HOSTS_BACKENDS_REGISTERED the following host backend types are available: mysql postgresql 
+2026-12-23 13:44:32.494 WARN  [kea-dhcp4.dhcpsrv/2860.139727486687168] DHCPSRV_MT_DISABLED_QUEUE_CONTROL disabling dhcp queue control when multi-threading is enabled.
+2026-12-23 13:44:32.494 WARN  [kea-dhcp4.dhcp4/2860.139727486687168] DHCP4_RESERVATIONS_LOOKUP_FIRST_ENABLED Multi-threading is enabled and host reservations lookup is always performed first.
+2026-12-23 13:44:32.494 INFO  [kea-dhcp4.dhcpsrv/2860.139727486687168] DHCPSRV_CFGMGR_NEW_SUBNET4 a new subnet has been added to configuration: 10.50.30.0/24 with params: valid-lifetime=86400
+2026-12-23 13:44:32.494 INFO  [kea-dhcp4.dhcpsrv/2860.139727486687168] DHCPSRV_CFGMGR_SOCKET_TYPE_SELECT using socket type raw
+2026-12-23 13:44:32.495 INFO  [kea-dhcp4.dhcpsrv/2860.139727486687168] DHCPSRV_CFGMGR_ADD_IFACE listening on interface postes
+2026-12-23 13:44:32.495 INFO  [kea-dhcp4.dhcpsrv/2860.139727486687168] DHCPSRV_CFGMGR_SOCKET_TYPE_DEFAULT "dhcp-socket-type" not specified , using default socket type raw
 
 --- [firewall] Read the DHCP server configuration file ---
 [file] /etc/kea/kea-dhcp4.conf

@@ -2,7 +2,7 @@
 PROOF : Check CLIENT01
 Source: client.yml (--tags verify)
 Target: client01
-Date  : 2026-12-22 20:00:29 UTC
+Date  : 2026-12-23 14:10:43 UTC
 ========================================================================
 
 --- [client] Read the IPv4 addresses and the DNS servers ---
@@ -23,13 +23,13 @@ active
 $ chronyc -n sources
 MS Name/IP address         Stratum Poll Reach LastRx Last sample               
 ===============================================================================
-^- 10.50.20.10                   4   7   377     4  -1111ms[-1111ms] +/- 5517us
+^- 10.50.20.10                   3   6    17    16   -659ms[ -659ms] +/- 5336us
 ^? 185.125.190.122               0   6     0     -     +0ns[   +0ns] +/-    0ns
 ^? 185.125.190.123               0   6     0     -     +0ns[   +0ns] +/-    0ns
 ^? 91.189.91.112                 0   6     0     -     +0ns[   +0ns] +/-    0ns
 ^? 91.189.91.113                 0   6     0     -     +0ns[   +0ns] +/-    0ns
-^? 185.125.190.121               0   6     0     -     +0ns[   +0ns] +/-    0ns
 ^? 91.189.91.111                 0   6     0     -     +0ns[   +0ns] +/-    0ns
+^? 185.125.190.121               0   6     0     -     +0ns[   +0ns] +/-    0ns
 [OK] The time comes from DC01 (F6)
 
 --- [client] Read the joined domains ---
@@ -64,7 +64,7 @@ dn: CN=CLIENT01,OU=Postes,DC=vinoveritas,DC=local
 
 --- [client] Read a domain account ---
 $ id camille.petit
-uid=1798001113(camille.petit) gid=1798000513(domain users) groups=1798000513(domain users),1798001124(gg_commercial),1798001135(dl_commun_rw),1798001134(dl_logistique_ro),1798001131(dl_commercial_rw)
+uid=737201113(camille.petit) gid=737200513(domain users) groups=737200513(domain users),737201124(gg_commercial),737201135(dl_commun_rw),737201134(dl_logistique_ro),737201131(dl_commercial_rw)
 [OK] Domain accounts resolve, with their service group
 
 --- [client] Try the logon rights of a work account and of an administration account ---
@@ -75,16 +75,16 @@ service: system-auth
 
 SSSD nss user lookup result:
  - user name: camille.petit
- - user id: 1798001113
- - group id: 1798000513
+ - user id: 737201113
+ - group id: 737200513
  - gecos: Camille Petit
  - home directory: /home/camille.petit
  - shell: /bin/bash
 
 SSSD InfoPipe user lookup result:
  - name: camille.petit
- - uidNumber: 1798001113
- - gidNumber: 1798000513
+ - uidNumber: 737201113
+ - gidNumber: 737200513
  - gecos: Camille Petit
  - homeDirectory: not set
  - loginShell: not set
@@ -102,16 +102,16 @@ service: system-auth
 
 SSSD nss user lookup result:
  - user name: adm-thomas.bernard
- - user id: 1798001118
- - group id: 1798000513
+ - user id: 737201118
+ - group id: 737200513
  - gecos: adm-thomas.bernard
  - home directory: /home/adm-thomas.bernard
  - shell: /bin/bash
 
 SSSD InfoPipe user lookup result:
  - name: adm-thomas.bernard
- - uidNumber: 1798001118
- - gidNumber: 1798000513
+ - uidNumber: 737201118
+ - gidNumber: 737200513
  - gecos: adm-thomas.bernard
  - homeDirectory: not set
  - loginShell: not set

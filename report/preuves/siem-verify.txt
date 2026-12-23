@@ -1,0 +1,1426 @@
+========================================================================
+PROOF : Check the Wazuh agents
+Source: siem.yml (--tags verify)
+Target: admin01, dc01, fs01, ovs, supervision01
+Date  : 2026-12-23 14:30:17 UTC
+========================================================================
+
+--- [wazuh_agent] Read the state of the agent ---
+[admin01]
+[systemd] wazuh-agent: active (running), enabled
+
+[dc01]
+[systemd] wazuh-agent: active (running), enabled
+
+[fs01]
+[systemd] wazuh-agent: active (running), enabled
+
+[ovs]
+[systemd] wazuh-agent: active (running), enabled
+
+[supervision01]
+[systemd] wazuh-agent: active (running), enabled
+[OK] The agent is running (admin01, dc01, fs01, ovs, supervision01)
+
+--- [wazuh_agent] Read the listening ports ---
+[admin01]
+$ ss -Hltunp
+udp UNCONN 0      0         127.0.0.54:53   0.0.0.0:* users:(("systemd-resolve",pid=383,fd=20))
+udp UNCONN 0      0      127.0.0.53%lo:53   0.0.0.0:* users:(("systemd-resolve",pid=383,fd=18))
+udp UNCONN 0      0            0.0.0.0:5355 0.0.0.0:* users:(("systemd-resolve",pid=383,fd=11))
+udp UNCONN 0      0               [::]:5355    [::]:* users:(("systemd-resolve",pid=383,fd=13))
+tcp LISTEN 0      4096   127.0.0.53%lo:53   0.0.0.0:* users:(("systemd-resolve",pid=383,fd=19))
+tcp LISTEN 0      128          0.0.0.0:22   0.0.0.0:* users:(("sshd",pid=746,fd=6))            
+tcp LISTEN 0      4096         0.0.0.0:5355 0.0.0.0:* users:(("systemd-resolve",pid=383,fd=12))
+tcp LISTEN 0      4096      127.0.0.54:53   0.0.0.0:* users:(("systemd-resolve",pid=383,fd=21))
+tcp LISTEN 0      128             [::]:22      [::]:* users:(("sshd",pid=746,fd=7))            
+tcp LISTEN 0      4096            [::]:5355    [::]:* users:(("systemd-resolve",pid=383,fd=14))
+
+[dc01]
+$ ss -Hltunp
+udp UNCONN 0      0           0.0.0.0:53    0.0.0.0:* users:(("dns[master]",pid=5182,fd=51))                                                                                                         
+udp UNCONN 0      0       10.50.20.10:88    0.0.0.0:* users:(("kdc(3",pid=5178,fd=44),("kdc(2",pid=5174,fd=44),("kdc(1",pid=5167,fd=44),("kdc(0",pid=5164,fd=44),("kdc[master]",pid=5159,fd=44))     
+udp UNCONN 0      0           0.0.0.0:88    0.0.0.0:* users:(("kdc(3",pid=5178,fd=41),("kdc(2",pid=5174,fd=41),("kdc(1",pid=5167,fd=41),("kdc(0",pid=5164,fd=41),("kdc[master]",pid=5159,fd=41))     
+udp UNCONN 0      0           0.0.0.0:123   0.0.0.0:* users:(("chronyd",pid=5122,fd=7))                                                                                                              
+udp UNCONN 0      0       10.50.20.10:137   0.0.0.0:* users:(("nbt[master]",pid=5145,fd=30))                                                                                                         
+udp UNCONN 0      0      10.50.20.255:137   0.0.0.0:* users:(("nbt[master]",pid=5145,fd=29))                                                                                                         
+udp UNCONN 0      0           0.0.0.0:137   0.0.0.0:* users:(("nbt[master]",pid=5145,fd=23))                                                                                                         
+udp UNCONN 0      0       10.50.20.10:138   0.0.0.0:* users:(("nbt[master]",pid=5145,fd=32))                                                                                                         
+udp UNCONN 0      0      10.50.20.255:138   0.0.0.0:* users:(("nbt[master]",pid=5145,fd=31))                                                                                                         
+udp UNCONN 0      0           0.0.0.0:138   0.0.0.0:* users:(("nbt[master]",pid=5145,fd=27))                                                                                                         
+udp UNCONN 0      0           0.0.0.0:5355  0.0.0.0:* users:(("systemd-resolve",pid=4189,fd=11))                                                                                                     
+udp UNCONN 0      0         127.0.0.1:323   0.0.0.0:* users:(("chronyd",pid=5122,fd=5))                                                                                                              
+udp UNCONN 0      0       10.50.20.10:389   0.0.0.0:* users:(("cldap[master]",pid=5156,fd=35))                                                                                                       
+udp UNCONN 0      0           0.0.0.0:389   0.0.0.0:* users:(("cldap[master]",pid=5156,fd=33))                                                                                                       
+udp UNCONN 0      0       10.50.20.10:464   0.0.0.0:* users:(("kdc(3",pid=5178,fd=45),("kdc(2",pid=5174,fd=45),("kdc(1",pid=5167,fd=45),("kdc(0",pid=5164,fd=45),("kdc[master]",pid=5159,fd=45))     
+udp UNCONN 0      0           0.0.0.0:464   0.0.0.0:* users:(("kdc(3",pid=5178,fd=43),("kdc(2",pid=5174,fd=43),("kdc(1",pid=5167,fd=43),("kdc(0",pid=5164,fd=43),("kdc[master]",pid=5159,fd=43))     
+udp UNCONN 0      0              [::]:53       [::]:* users:(("dns[master]",pid=5182,fd=49))                                                                                                         
+udp UNCONN 0      0              [::]:88       [::]:* users:(("kdc(3",pid=5178,fd=37),("kdc(2",pid=5174,fd=37),("kdc(1",pid=5167,fd=37),("kdc(0",pid=5164,fd=37),("kdc[master]",pid=5159,fd=37))     
+udp UNCONN 0      0              [::]:5355     [::]:* users:(("systemd-resolve",pid=4189,fd=13))                                                                                                     
+udp UNCONN 0      0             [::1]:323      [::]:* users:(("chronyd",pid=5122,fd=6))                                                                                                              
+udp UNCONN 0      0              [::]:389      [::]:* users:(("cldap[master]",pid=5156,fd=23))                                                                                                       
+udp UNCONN 0      0              [::]:464      [::]:* users:(("kdc(3",pid=5178,fd=39),("kdc(2",pid=5174,fd=39),("kdc(1",pid=5167,fd=39),("kdc(0",pid=5164,fd=39),("kdc[master]",pid=5159,fd=39))     
+tcp LISTEN 0      10          0.0.0.0:464   0.0.0.0:* users:(("kdc(3",pid=5178,fd=42),("kdc(2",pid=5174,fd=42),("kdc(1",pid=5167,fd=42),("kdc(0",pid=5164,fd=42),("kdc[master]",pid=5159,fd=42))     
+tcp LISTEN 0      10          0.0.0.0:389   0.0.0.0:* users:(("ldap(3",pid=5246,fd=36),("ldap(2",pid=5244,fd=36),("ldap(1",pid=5242,fd=36),("ldap(0",pid=5240,fd=36),("ldap[master]",pid=5152,fd=36))
+tcp LISTEN 0      50          0.0.0.0:445   0.0.0.0:* users:(("smbd",pid=5143,fd=39))                                                                                                                
+tcp LISTEN 0      10          0.0.0.0:3268  0.0.0.0:* users:(("ldap(3",pid=5246,fd=38),("ldap(2",pid=5244,fd=38),("ldap(1",pid=5242,fd=38),("ldap(0",pid=5240,fd=38),("ldap[master]",pid=5152,fd=38))
+tcp LISTEN 0      10          0.0.0.0:3269  0.0.0.0:* users:(("ldap(3",pid=5246,fd=39),("ldap(2",pid=5244,fd=39),("ldap(1",pid=5242,fd=39),("ldap(0",pid=5240,fd=39),("ldap[master]",pid=5152,fd=39))
+tcp LISTEN 0      4096        0.0.0.0:5355  0.0.0.0:* users:(("systemd-resolve",pid=4189,fd=12))                                                                                                     
+tcp LISTEN 0      50          0.0.0.0:139   0.0.0.0:* users:(("smbd",pid=5143,fd=40))                                                                                                                
+tcp LISTEN 0      10          0.0.0.0:135   0.0.0.0:* users:(("rpc(0",pid=5146,fd=34))                                                                                                               
+tcp LISTEN 0      10          0.0.0.0:88    0.0.0.0:* users:(("kdc(3",pid=5178,fd=40),("kdc(2",pid=5174,fd=40),("kdc(1",pid=5167,fd=40),("kdc(0",pid=5164,fd=40),("kdc[master]",pid=5159,fd=40))     
+tcp LISTEN 0      10          0.0.0.0:49154 0.0.0.0:* users:(("rpc(0",pid=5146,fd=26))                                                                                                               
+tcp LISTEN 0      10          0.0.0.0:49152 0.0.0.0:* users:(("rpc(3",pid=5160,fd=27),("rpc(2",pid=5154,fd=27),("rpc(1",pid=5150,fd=27),("rpc(0",pid=5146,fd=27),("rpc[master]",pid=5140,fd=27))     
+tcp LISTEN 0      10          0.0.0.0:49153 0.0.0.0:* users:(("rpc(0",pid=5146,fd=15))                                                                                                               
+tcp LISTEN 0      128         0.0.0.0:22    0.0.0.0:* users:(("sshd",pid=763,fd=6))                                                                                                                  
+tcp LISTEN 0      10          0.0.0.0:53    0.0.0.0:* users:(("dns[master]",pid=5182,fd=50))                                                                                                         
+tcp LISTEN 0      10          0.0.0.0:636   0.0.0.0:* users:(("ldap(3",pid=5246,fd=37),("ldap(2",pid=5244,fd=37),("ldap(1",pid=5242,fd=37),("ldap(0",pid=5240,fd=37),("ldap[master]",pid=5152,fd=37))
+tcp LISTEN 0      10             [::]:464      [::]:* users:(("kdc(3",pid=5178,fd=38),("kdc(2",pid=5174,fd=38),("kdc(1",pid=5167,fd=38),("kdc(0",pid=5164,fd=38),("kdc[master]",pid=5159,fd=38))     
+tcp LISTEN 0      10             [::]:389      [::]:* users:(("ldap(3",pid=5246,fd=31),("ldap(2",pid=5244,fd=31),("ldap(1",pid=5242,fd=31),("ldap(0",pid=5240,fd=31),("ldap[master]",pid=5152,fd=31))
+tcp LISTEN 0      50             [::]:445      [::]:* users:(("smbd",pid=5143,fd=37))                                                                                                                
+tcp LISTEN 0      10             [::]:3268     [::]:* users:(("ldap(3",pid=5246,fd=34),("ldap(2",pid=5244,fd=34),("ldap(1",pid=5242,fd=34),("ldap(0",pid=5240,fd=34),("ldap[master]",pid=5152,fd=34))
+tcp LISTEN 0      10             [::]:3269     [::]:* users:(("ldap(3",pid=5246,fd=35),("ldap(2",pid=5244,fd=35),("ldap(1",pid=5242,fd=35),("ldap(0",pid=5240,fd=35),("ldap[master]",pid=5152,fd=35))
+tcp LISTEN 0      4096           [::]:5355     [::]:* users:(("systemd-resolve",pid=4189,fd=14))                                                                                                     
+tcp LISTEN 0      50             [::]:139      [::]:* users:(("smbd",pid=5143,fd=38))                                                                                                                
+tcp LISTEN 0      10             [::]:135      [::]:* users:(("rpc(0",pid=5146,fd=33))                                                                                                               
+tcp LISTEN 0      10             [::]:88       [::]:* users:(("kdc(3",pid=5178,fd=35),("kdc(2",pid=5174,fd=35),("kdc(1",pid=5167,fd=35),("kdc(0",pid=5164,fd=35),("kdc[master]",pid=5159,fd=35))     
+tcp LISTEN 0      10             [::]:49154    [::]:* users:(("rpc(0",pid=5146,fd=20))                                                                                                               
+tcp LISTEN 0      10             [::]:49152    [::]:* users:(("rpc(3",pid=5160,fd=25),("rpc(2",pid=5154,fd=25),("rpc(1",pid=5150,fd=25),("rpc(0",pid=5146,fd=25),("rpc[master]",pid=5140,fd=25))     
+tcp LISTEN 0      10             [::]:49153    [::]:* users:(("rpc(0",pid=5146,fd=14))                                                                                                               
+tcp LISTEN 0      128            [::]:22       [::]:* users:(("sshd",pid=763,fd=7))                                                                                                                  
+tcp LISTEN 0      10             [::]:53       [::]:* users:(("dns[master]",pid=5182,fd=47))                                                                                                         
+tcp LISTEN 0      10             [::]:636      [::]:* users:(("ldap(3",pid=5246,fd=33),("ldap(2",pid=5244,fd=33),("ldap(1",pid=5242,fd=33),("ldap(0",pid=5240,fd=33),("ldap[master]",pid=5152,fd=33))
+
+[fs01]
+$ ss -Hltunp
+udp UNCONN 0      0            0.0.0.0:5355 0.0.0.0:* users:(("systemd-resolve",pid=391,fd=11))                      
+udp UNCONN 0      0          127.0.0.1:323  0.0.0.0:* users:(("chronyd",pid=4241,fd=5))                              
+udp UNCONN 0      0         127.0.0.54:53   0.0.0.0:* users:(("systemd-resolve",pid=391,fd=20))                      
+udp UNCONN 0      0      127.0.0.53%lo:53   0.0.0.0:* users:(("systemd-resolve",pid=391,fd=18))                      
+udp UNCONN 0      0               [::]:5355    [::]:* users:(("systemd-resolve",pid=391,fd=13))                      
+udp UNCONN 0      0              [::1]:323     [::]:* users:(("chronyd",pid=4241,fd=6))                              
+tcp LISTEN 0      4096   127.0.0.53%lo:53   0.0.0.0:* users:(("systemd-resolve",pid=391,fd=19))                      
+tcp LISTEN 0      4096       127.0.0.1:9090 0.0.0.0:* users:(("cockpit-tls",pid=13442,fd=3),("systemd",pid=1,fd=165))
+tcp LISTEN 0      4096      127.0.0.54:53   0.0.0.0:* users:(("systemd-resolve",pid=391,fd=21))                      
+tcp LISTEN 0      4096         0.0.0.0:5355 0.0.0.0:* users:(("systemd-resolve",pid=391,fd=12))                      
+tcp LISTEN 0      128          0.0.0.0:22   0.0.0.0:* users:(("sshd",pid=760,fd=6))                                  
+tcp LISTEN 0      50           0.0.0.0:445  0.0.0.0:* users:(("smbd",pid=4519,fd=29))                                
+tcp LISTEN 0      4096            [::]:5355    [::]:* users:(("systemd-resolve",pid=391,fd=14))                      
+tcp LISTEN 0      128             [::]:22      [::]:* users:(("sshd",pid=760,fd=7))                                  
+tcp LISTEN 0      50              [::]:445     [::]:* users:(("smbd",pid=4519,fd=28))                                
+
+[ovs]
+$ ss -Hltunp
+udp UNCONN 0      0         127.0.0.54:53   0.0.0.0:* users:(("systemd-resolve",pid=330,fd=20))
+udp UNCONN 0      0      127.0.0.53%lo:53   0.0.0.0:* users:(("systemd-resolve",pid=330,fd=18))
+udp UNCONN 0      0            0.0.0.0:5355 0.0.0.0:* users:(("systemd-resolve",pid=330,fd=11))
+udp UNCONN 0      0               [::]:5355    [::]:* users:(("systemd-resolve",pid=330,fd=13))
+tcp LISTEN 0      128          0.0.0.0:22   0.0.0.0:* users:(("sshd",pid=777,fd=6))            
+tcp LISTEN 0      4096   127.0.0.53%lo:53   0.0.0.0:* users:(("systemd-resolve",pid=330,fd=19))
+tcp LISTEN 0      4096         0.0.0.0:5355 0.0.0.0:* users:(("systemd-resolve",pid=330,fd=12))
+tcp LISTEN 0      4096      127.0.0.54:53   0.0.0.0:* users:(("systemd-resolve",pid=330,fd=21))
+tcp LISTEN 0      128             [::]:22      [::]:* users:(("sshd",pid=777,fd=7))            
+tcp LISTEN 0      4096            [::]:5355    [::]:* users:(("systemd-resolve",pid=330,fd=14))
+
+[supervision01]
+$ ss -Hltunp
+udp UNCONN 0      0            0.0.0.0:5355  0.0.0.0:* users:(("systemd-resolve",pid=387,fd=11))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+udp UNCONN 0      0         127.0.0.54:53    0.0.0.0:* users:(("systemd-resolve",pid=387,fd=20))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+udp UNCONN 0      0      127.0.0.53%lo:53    0.0.0.0:* users:(("systemd-resolve",pid=387,fd=18))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+udp UNCONN 0      0          127.0.0.1:161   0.0.0.0:* users:(("snmpd",pid=12419,fd=6))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
+udp UNCONN 0      0          127.0.0.1:323   0.0.0.0:* users:(("chronyd",pid=16103,fd=5))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
+udp UNCONN 0      0               [::]:5355     [::]:* users:(("systemd-resolve",pid=387,fd=13))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+udp UNCONN 0      0              [::1]:161      [::]:* users:(("snmpd",pid=12419,fd=7))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
+udp UNCONN 0      0              [::1]:323      [::]:* users:(("chronyd",pid=16103,fd=6))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
+tcp LISTEN 0      4096      127.0.0.54:53    0.0.0.0:* users:(("systemd-resolve",pid=387,fd=21))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+tcp LISTEN 0      4096         0.0.0.0:10051 0.0.0.0:* users:(("zabbix_server",pid=16208,fd=11),("zabbix_server",pid=16207,fd=11),("zabbix_server",pid=16206,fd=11),("zabbix_server",pid=16202,fd=11),("zabbix_server",pid=16201,fd=11),("zabbix_server",pid=16200,fd=11),("zabbix_server",pid=16199,fd=11),("zabbix_server",pid=16195,fd=11),("zabbix_server",pid=16194,fd=11),("zabbix_server",pid=16193,fd=11),("zabbix_server",pid=16192,fd=11),("zabbix_server",pid=16191,fd=11),("zabbix_server",pid=16190,fd=11),("zabbix_server",pid=16189,fd=11),("zabbix_server",pid=16188,fd=11),("zabbix_server",pid=16186,fd=11),("zabbix_server",pid=16185,fd=11),("zabbix_server",pid=16183,fd=11),("zabbix_server",pid=16182,fd=11),("zabbix_server",pid=16181,fd=11),("zabbix_server",pid=16180,fd=11),("zabbix_server",pid=16178,fd=11),("zabbix_server",pid=16177,fd=11),("zabbix_server",pid=16176,fd=11),("zabbix_server",pid=16168,fd=11),("zabbix_server",pid=16167,fd=11),("zabbix_server",pid=16166,fd=11),("zabbix_server",pid=16165,fd=11),("zabbix_server",pid=16164,fd=11),("zabbix_server",pid=16163,fd=11),("zabbix_server",pid=16162,fd=11),("zabbix_server",pid=16161,fd=11),("zabbix_server",pid=16160,fd=11),("zabbix_server",pid=16159,fd=11),("zabbix_server",pid=16158,fd=11),("zabbix_server",pid=16157,fd=11),("zabbix_server",pid=16156,fd=11),("zabbix_server",pid=16139,fd=11),("zabbix_server",pid=16138,fd=11),("zabbix_server",pid=16137,fd=11),("zabbix_server",pid=16136,fd=11),("zabbix_server",pid=16135,fd=11),("zabbix_server",pid=16134,fd=11),("zabbix_server",pid=16132,fd=11),("zabbix_server",pid=16131,fd=11),("zabbix_server",pid=16130,fd=11),("zabbix_server",pid=16129,fd=11),("zabbix_server",pid=16124,fd=11),("zabbix_server",pid=16123,fd=11),("zabbix_server",pid=16119,fd=11))
+tcp LISTEN 0      200        127.0.0.1:5432  0.0.0.0:* users:(("postgres",pid=15267,fd=7))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
+tcp LISTEN 0      4096   127.0.0.53%lo:53    0.0.0.0:* users:(("systemd-resolve",pid=387,fd=19))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+tcp LISTEN 0      4096         0.0.0.0:5355  0.0.0.0:* users:(("systemd-resolve",pid=387,fd=12))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+tcp LISTEN 0      128          0.0.0.0:22    0.0.0.0:* users:(("sshd",pid=778,fd=6))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+tcp LISTEN 0      4096            [::]:10051    [::]:* users:(("zabbix_server",pid=16208,fd=12),("zabbix_server",pid=16207,fd=12),("zabbix_server",pid=16206,fd=12),("zabbix_server",pid=16202,fd=12),("zabbix_server",pid=16201,fd=12),("zabbix_server",pid=16200,fd=12),("zabbix_server",pid=16199,fd=12),("zabbix_server",pid=16195,fd=12),("zabbix_server",pid=16194,fd=12),("zabbix_server",pid=16193,fd=12),("zabbix_server",pid=16192,fd=12),("zabbix_server",pid=16191,fd=12),("zabbix_server",pid=16190,fd=12),("zabbix_server",pid=16189,fd=12),("zabbix_server",pid=16188,fd=12),("zabbix_server",pid=16186,fd=12),("zabbix_server",pid=16185,fd=12),("zabbix_server",pid=16183,fd=12),("zabbix_server",pid=16182,fd=12),("zabbix_server",pid=16181,fd=12),("zabbix_server",pid=16180,fd=12),("zabbix_server",pid=16178,fd=12),("zabbix_server",pid=16177,fd=12),("zabbix_server",pid=16176,fd=12),("zabbix_server",pid=16168,fd=12),("zabbix_server",pid=16167,fd=12),("zabbix_server",pid=16166,fd=12),("zabbix_server",pid=16165,fd=12),("zabbix_server",pid=16164,fd=12),("zabbix_server",pid=16163,fd=12),("zabbix_server",pid=16162,fd=12),("zabbix_server",pid=16161,fd=12),("zabbix_server",pid=16160,fd=12),("zabbix_server",pid=16159,fd=12),("zabbix_server",pid=16158,fd=12),("zabbix_server",pid=16157,fd=12),("zabbix_server",pid=16156,fd=12),("zabbix_server",pid=16139,fd=12),("zabbix_server",pid=16138,fd=12),("zabbix_server",pid=16137,fd=12),("zabbix_server",pid=16136,fd=12),("zabbix_server",pid=16135,fd=12),("zabbix_server",pid=16134,fd=12),("zabbix_server",pid=16132,fd=12),("zabbix_server",pid=16131,fd=12),("zabbix_server",pid=16130,fd=12),("zabbix_server",pid=16129,fd=12),("zabbix_server",pid=16124,fd=12),("zabbix_server",pid=16123,fd=12),("zabbix_server",pid=16119,fd=12))
+tcp LISTEN 0      200            [::1]:5432     [::]:* users:(("postgres",pid=15267,fd=6))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
+tcp LISTEN 0      4096            [::]:5355     [::]:* users:(("systemd-resolve",pid=387,fd=14))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+tcp LISTEN 0      128             [::]:22       [::]:* users:(("sshd",pid=778,fd=7))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+tcp LISTEN 0      511                *:443         *:* users:(("apache2",pid=21626,fd=4),("apache2",pid=21625,fd=4),("apache2",pid=21624,fd=4),("apache2",pid=21623,fd=4),("apache2",pid=21610,fd=4),("apache2",pid=21582,fd=4),("apache2",pid=21459,fd=4),("apache2",pid=16268,fd=4),("apache2",pid=16253,fd=4),("apache2",pid=16252,fd=4),("apache2",pid=16251,fd=4),("apache2",pid=16250,fd=4),("apache2",pid=16249,fd=4),("apache2",pid=16247,fd=4))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+[OK] The agent listens on no port (admin01, dc01, fs01, ovs, supervision01)
+
+--- [wazuh_agent] Read the permissions of the enrollment password ---
+[admin01]
+[stat] /var/ossec/etc/authd.pass -> file, mode=0640, owner=root:wazuh, size=25 B
+
+[dc01]
+[stat] /var/ossec/etc/authd.pass -> file, mode=0640, owner=root:wazuh, size=25 B
+
+[fs01]
+[stat] /var/ossec/etc/authd.pass -> file, mode=0640, owner=root:wazuh, size=25 B
+
+[ovs]
+[stat] /var/ossec/etc/authd.pass -> file, mode=0640, owner=root:wazuh, size=25 B
+
+[supervision01]
+[stat] /var/ossec/etc/authd.pass -> file, mode=0640, owner=root:wazuh, size=25 B
+[OK] Only root and the agent read authd.pass (admin01, dc01, fs01, ovs, supervision01)
+
+--- [wazuh_agent] Wait for the agent enrollment key ---
+[admin01]
+[stat] /var/ossec/etc/client.keys -> file, mode=0640, owner=wazuh:wazuh, size=81 B
+
+[dc01]
+[stat] /var/ossec/etc/client.keys -> file, mode=0640, owner=wazuh:wazuh, size=78 B
+
+[fs01]
+[stat] /var/ossec/etc/client.keys -> file, mode=0640, owner=wazuh:wazuh, size=78 B
+
+[ovs]
+[stat] /var/ossec/etc/client.keys -> file, mode=0640, owner=wazuh:wazuh, size=77 B
+
+[supervision01]
+[stat] /var/ossec/etc/client.keys -> file, mode=0640, owner=wazuh:wazuh, size=87 B
+[OK] The agent is enrolled with SIEM01 (admin01, dc01, fs01, ovs, supervision01)
+
+--- [wazuh_agent] Read the agent configuration ---
+[admin01]
+[file] /var/ossec/etc/ossec.conf
+<!-- Ansible managed -->
+<ossec_config>
+  <client>
+    <server>
+      <address>10.50.20.30</address>
+      <port>1514</port>
+      <protocol>tcp</protocol>
+    </server>
+    <crypto_method>aes</crypto_method>
+    <notify_time>10</notify_time>
+    <time-reconnect>60</time-reconnect>
+    <auto_restart>yes</auto_restart>
+    <enrollment>
+      <enabled>yes</enabled>
+      <manager_address>10.50.20.30</manager_address>
+      <port>1515</port>
+      <agent_name>ADMIN01</agent_name>
+      <authorization_pass_path>etc/authd.pass</authorization_pass_path>
+    </enrollment>
+  </client>
+
+  <client_buffer>
+    <disabled>no</disabled>
+    <queue_size>5000</queue_size>
+    <events_per_second>500</events_per_second>
+  </client_buffer>
+
+  <rootcheck>
+    <disabled>no</disabled>
+    <check_files>yes</check_files>
+    <check_trojans>yes</check_trojans>
+    <check_dev>yes</check_dev>
+    <check_sys>yes</check_sys>
+    <check_pids>yes</check_pids>
+    <check_ports>yes</check_ports>
+    <check_if>yes</check_if>
+    <frequency>43200</frequency>
+    <rootkit_files>etc/shared/rootkit_files.txt</rootkit_files>
+    <rootkit_trojans>etc/shared/rootkit_trojans.txt</rootkit_trojans>
+    <skip_nfs>yes</skip_nfs>
+  </rootcheck>
+
+  <wodle name="syscollector">
+    <disabled>no</disabled>
+    <interval>1h</interval>
+    <scan_on_start>yes</scan_on_start>
+    <hardware>yes</hardware>
+    <os>yes</os>
+    <network>yes</network>
+    <packages>yes</packages>
+    <ports all="yes">yes</ports>
+    <processes>yes</processes>
+  </wodle>
+
+  <sca>
+    <enabled>yes</enabled>
+    <scan_on_start>yes</scan_on_start>
+    <interval>12h</interval>
+    <skip_nfs>yes</skip_nfs>
+  </sca>
+
+  <syscheck>
+    <disabled>no</disabled>
+    <frequency>43200</frequency>
+    <scan_on_start>yes</scan_on_start>
+    <directories>/etc,/usr/bin,/usr/sbin</directories>
+    <directories>/bin,/sbin,/boot</directories>
+    <ignore>/etc/mtab</ignore>
+    <ignore>/etc/hosts.deny</ignore>
+    <ignore>/etc/mail/statistics</ignore>
+    <ignore>/etc/random-seed</ignore>
+    <ignore>/etc/random.seed</ignore>
+    <ignore>/etc/adjtime</ignore>
+    <ignore>/etc/httpd/logs</ignore>
+    <ignore>/etc/utmpx</ignore>
+    <ignore>/etc/wtmpx</ignore>
+    <ignore>/etc/cups/certs</ignore>
+    <ignore>/etc/dumpdates</ignore>
+    <ignore>/etc/svc/volatile</ignore>
+    <ignore type="sregex">.log$|.swp$</ignore>
+    <nodiff>/etc/ssl/private.key</nodiff>
+    <skip_nfs>yes</skip_nfs>
+    <skip_dev>yes</skip_dev>
+    <skip_proc>yes</skip_proc>
+    <skip_sys>yes</skip_sys>
+    <process_priority>10</process_priority>
+    <max_eps>50</max_eps>
+    <synchronization>
+      <enabled>yes</enabled>
+      <interval>5m</interval>
+      <max_eps>10</max_eps>
+    </synchronization>
+  </syscheck>
+
+  <!-- Native systemd-journald collection (Debian 13 / Ubuntu 26.04): SSH, sudo, PAM,
+       smbd_audit on FS01, local-drop nftables on servers, ufw and SSSD on CLIENT01 -->
+  <localfile>
+    <location>journald</location>
+    <log_format>journald</log_format>
+  </localfile>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/ossec/logs/active-responses.log</location>
+  </localfile>
+
+  <!-- Passive detection only: do not auto-block lab administration addresses -->
+  <active-response>
+    <disabled>yes</disabled>
+  </active-response>
+
+  <logging>
+    <log_format>plain</log_format>
+  </logging>
+</ossec_config>
+
+[dc01]
+[file] /var/ossec/etc/ossec.conf
+<!-- Ansible managed -->
+<ossec_config>
+  <client>
+    <server>
+      <address>10.50.20.30</address>
+      <port>1514</port>
+      <protocol>tcp</protocol>
+    </server>
+    <crypto_method>aes</crypto_method>
+    <notify_time>10</notify_time>
+    <time-reconnect>60</time-reconnect>
+    <auto_restart>yes</auto_restart>
+    <enrollment>
+      <enabled>yes</enabled>
+      <manager_address>10.50.20.30</manager_address>
+      <port>1515</port>
+      <agent_name>DC01</agent_name>
+      <authorization_pass_path>etc/authd.pass</authorization_pass_path>
+    </enrollment>
+  </client>
+
+  <client_buffer>
+    <disabled>no</disabled>
+    <queue_size>5000</queue_size>
+    <events_per_second>500</events_per_second>
+  </client_buffer>
+
+  <rootcheck>
+    <disabled>no</disabled>
+    <check_files>yes</check_files>
+    <check_trojans>yes</check_trojans>
+    <check_dev>yes</check_dev>
+    <check_sys>yes</check_sys>
+    <check_pids>yes</check_pids>
+    <check_ports>yes</check_ports>
+    <check_if>yes</check_if>
+    <frequency>43200</frequency>
+    <rootkit_files>etc/shared/rootkit_files.txt</rootkit_files>
+    <rootkit_trojans>etc/shared/rootkit_trojans.txt</rootkit_trojans>
+    <skip_nfs>yes</skip_nfs>
+  </rootcheck>
+
+  <wodle name="syscollector">
+    <disabled>no</disabled>
+    <interval>1h</interval>
+    <scan_on_start>yes</scan_on_start>
+    <hardware>yes</hardware>
+    <os>yes</os>
+    <network>yes</network>
+    <packages>yes</packages>
+    <ports all="yes">yes</ports>
+    <processes>yes</processes>
+  </wodle>
+
+  <sca>
+    <enabled>yes</enabled>
+    <scan_on_start>yes</scan_on_start>
+    <interval>12h</interval>
+    <skip_nfs>yes</skip_nfs>
+  </sca>
+
+  <syscheck>
+    <disabled>no</disabled>
+    <frequency>43200</frequency>
+    <scan_on_start>yes</scan_on_start>
+    <directories>/etc,/usr/bin,/usr/sbin</directories>
+    <directories>/bin,/sbin,/boot</directories>
+    <ignore>/etc/mtab</ignore>
+    <ignore>/etc/hosts.deny</ignore>
+    <ignore>/etc/mail/statistics</ignore>
+    <ignore>/etc/random-seed</ignore>
+    <ignore>/etc/random.seed</ignore>
+    <ignore>/etc/adjtime</ignore>
+    <ignore>/etc/httpd/logs</ignore>
+    <ignore>/etc/utmpx</ignore>
+    <ignore>/etc/wtmpx</ignore>
+    <ignore>/etc/cups/certs</ignore>
+    <ignore>/etc/dumpdates</ignore>
+    <ignore>/etc/svc/volatile</ignore>
+    <ignore type="sregex">.log$|.swp$</ignore>
+    <nodiff>/etc/ssl/private.key</nodiff>
+    <skip_nfs>yes</skip_nfs>
+    <skip_dev>yes</skip_dev>
+    <skip_proc>yes</skip_proc>
+    <skip_sys>yes</skip_sys>
+    <process_priority>10</process_priority>
+    <max_eps>50</max_eps>
+    <synchronization>
+      <enabled>yes</enabled>
+      <interval>5m</interval>
+      <max_eps>10</max_eps>
+    </synchronization>
+  </syscheck>
+
+  <!-- Native systemd-journald collection (Debian 13 / Ubuntu 26.04): SSH, sudo, PAM,
+       smbd_audit on FS01, local-drop nftables on servers, ufw and SSSD on CLIENT01 -->
+  <localfile>
+    <location>journald</location>
+    <log_format>journald</log_format>
+  </localfile>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/ossec/logs/active-responses.log</location>
+  </localfile>
+
+  <!-- Passive detection only: do not auto-block lab administration addresses -->
+  <active-response>
+    <disabled>yes</disabled>
+  </active-response>
+
+  <logging>
+    <log_format>plain</log_format>
+  </logging>
+</ossec_config>
+
+[fs01]
+[file] /var/ossec/etc/ossec.conf
+<!-- Ansible managed -->
+<ossec_config>
+  <client>
+    <server>
+      <address>10.50.20.30</address>
+      <port>1514</port>
+      <protocol>tcp</protocol>
+    </server>
+    <crypto_method>aes</crypto_method>
+    <notify_time>10</notify_time>
+    <time-reconnect>60</time-reconnect>
+    <auto_restart>yes</auto_restart>
+    <enrollment>
+      <enabled>yes</enabled>
+      <manager_address>10.50.20.30</manager_address>
+      <port>1515</port>
+      <agent_name>FS01</agent_name>
+      <authorization_pass_path>etc/authd.pass</authorization_pass_path>
+    </enrollment>
+  </client>
+
+  <client_buffer>
+    <disabled>no</disabled>
+    <queue_size>5000</queue_size>
+    <events_per_second>500</events_per_second>
+  </client_buffer>
+
+  <rootcheck>
+    <disabled>no</disabled>
+    <check_files>yes</check_files>
+    <check_trojans>yes</check_trojans>
+    <check_dev>yes</check_dev>
+    <check_sys>yes</check_sys>
+    <check_pids>yes</check_pids>
+    <check_ports>yes</check_ports>
+    <check_if>yes</check_if>
+    <frequency>43200</frequency>
+    <rootkit_files>etc/shared/rootkit_files.txt</rootkit_files>
+    <rootkit_trojans>etc/shared/rootkit_trojans.txt</rootkit_trojans>
+    <skip_nfs>yes</skip_nfs>
+  </rootcheck>
+
+  <wodle name="syscollector">
+    <disabled>no</disabled>
+    <interval>1h</interval>
+    <scan_on_start>yes</scan_on_start>
+    <hardware>yes</hardware>
+    <os>yes</os>
+    <network>yes</network>
+    <packages>yes</packages>
+    <ports all="yes">yes</ports>
+    <processes>yes</processes>
+  </wodle>
+
+  <sca>
+    <enabled>yes</enabled>
+    <scan_on_start>yes</scan_on_start>
+    <interval>12h</interval>
+    <skip_nfs>yes</skip_nfs>
+  </sca>
+
+  <syscheck>
+    <disabled>no</disabled>
+    <frequency>43200</frequency>
+    <scan_on_start>yes</scan_on_start>
+    <directories>/etc,/usr/bin,/usr/sbin</directories>
+    <directories>/bin,/sbin,/boot</directories>
+    <ignore>/etc/mtab</ignore>
+    <ignore>/etc/hosts.deny</ignore>
+    <ignore>/etc/mail/statistics</ignore>
+    <ignore>/etc/random-seed</ignore>
+    <ignore>/etc/random.seed</ignore>
+    <ignore>/etc/adjtime</ignore>
+    <ignore>/etc/httpd/logs</ignore>
+    <ignore>/etc/utmpx</ignore>
+    <ignore>/etc/wtmpx</ignore>
+    <ignore>/etc/cups/certs</ignore>
+    <ignore>/etc/dumpdates</ignore>
+    <ignore>/etc/svc/volatile</ignore>
+    <ignore type="sregex">.log$|.swp$</ignore>
+    <nodiff>/etc/ssl/private.key</nodiff>
+    <skip_nfs>yes</skip_nfs>
+    <skip_dev>yes</skip_dev>
+    <skip_proc>yes</skip_proc>
+    <skip_sys>yes</skip_sys>
+    <process_priority>10</process_priority>
+    <max_eps>50</max_eps>
+    <synchronization>
+      <enabled>yes</enabled>
+      <interval>5m</interval>
+      <max_eps>10</max_eps>
+    </synchronization>
+  </syscheck>
+
+  <!-- Native systemd-journald collection (Debian 13 / Ubuntu 26.04): SSH, sudo, PAM,
+       smbd_audit on FS01, local-drop nftables on servers, ufw and SSSD on CLIENT01 -->
+  <localfile>
+    <location>journald</location>
+    <log_format>journald</log_format>
+  </localfile>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/ossec/logs/active-responses.log</location>
+  </localfile>
+
+  <!-- Passive detection only: do not auto-block lab administration addresses -->
+  <active-response>
+    <disabled>yes</disabled>
+  </active-response>
+
+  <logging>
+    <log_format>plain</log_format>
+  </logging>
+</ossec_config>
+
+[ovs]
+[file] /var/ossec/etc/ossec.conf
+<!-- Ansible managed -->
+<ossec_config>
+  <client>
+    <server>
+      <address>10.50.20.30</address>
+      <port>1514</port>
+      <protocol>tcp</protocol>
+    </server>
+    <crypto_method>aes</crypto_method>
+    <notify_time>10</notify_time>
+    <time-reconnect>60</time-reconnect>
+    <auto_restart>yes</auto_restart>
+    <enrollment>
+      <enabled>yes</enabled>
+      <manager_address>10.50.20.30</manager_address>
+      <port>1515</port>
+      <agent_name>OVS</agent_name>
+      <authorization_pass_path>etc/authd.pass</authorization_pass_path>
+    </enrollment>
+  </client>
+
+  <client_buffer>
+    <disabled>no</disabled>
+    <queue_size>5000</queue_size>
+    <events_per_second>500</events_per_second>
+  </client_buffer>
+
+  <rootcheck>
+    <disabled>no</disabled>
+    <check_files>yes</check_files>
+    <check_trojans>yes</check_trojans>
+    <check_dev>yes</check_dev>
+    <check_sys>yes</check_sys>
+    <check_pids>yes</check_pids>
+    <check_ports>yes</check_ports>
+    <check_if>yes</check_if>
+    <frequency>43200</frequency>
+    <rootkit_files>etc/shared/rootkit_files.txt</rootkit_files>
+    <rootkit_trojans>etc/shared/rootkit_trojans.txt</rootkit_trojans>
+    <skip_nfs>yes</skip_nfs>
+  </rootcheck>
+
+  <wodle name="syscollector">
+    <disabled>no</disabled>
+    <interval>1h</interval>
+    <scan_on_start>yes</scan_on_start>
+    <hardware>yes</hardware>
+    <os>yes</os>
+    <network>yes</network>
+    <packages>yes</packages>
+    <ports all="yes">yes</ports>
+    <processes>yes</processes>
+  </wodle>
+
+  <sca>
+    <enabled>yes</enabled>
+    <scan_on_start>yes</scan_on_start>
+    <interval>12h</interval>
+    <skip_nfs>yes</skip_nfs>
+  </sca>
+
+  <syscheck>
+    <disabled>no</disabled>
+    <frequency>43200</frequency>
+    <scan_on_start>yes</scan_on_start>
+    <directories>/etc,/usr/bin,/usr/sbin</directories>
+    <directories>/bin,/sbin,/boot</directories>
+    <ignore>/etc/mtab</ignore>
+    <ignore>/etc/hosts.deny</ignore>
+    <ignore>/etc/mail/statistics</ignore>
+    <ignore>/etc/random-seed</ignore>
+    <ignore>/etc/random.seed</ignore>
+    <ignore>/etc/adjtime</ignore>
+    <ignore>/etc/httpd/logs</ignore>
+    <ignore>/etc/utmpx</ignore>
+    <ignore>/etc/wtmpx</ignore>
+    <ignore>/etc/cups/certs</ignore>
+    <ignore>/etc/dumpdates</ignore>
+    <ignore>/etc/svc/volatile</ignore>
+    <ignore type="sregex">.log$|.swp$</ignore>
+    <nodiff>/etc/ssl/private.key</nodiff>
+    <skip_nfs>yes</skip_nfs>
+    <skip_dev>yes</skip_dev>
+    <skip_proc>yes</skip_proc>
+    <skip_sys>yes</skip_sys>
+    <process_priority>10</process_priority>
+    <max_eps>50</max_eps>
+    <synchronization>
+      <enabled>yes</enabled>
+      <interval>5m</interval>
+      <max_eps>10</max_eps>
+    </synchronization>
+  </syscheck>
+
+  <!-- Native systemd-journald collection (Debian 13 / Ubuntu 26.04): SSH, sudo, PAM,
+       smbd_audit on FS01, local-drop nftables on servers, ufw and SSSD on CLIENT01 -->
+  <localfile>
+    <location>journald</location>
+    <log_format>journald</log_format>
+  </localfile>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/ossec/logs/active-responses.log</location>
+  </localfile>
+
+  <!-- Passive detection only: do not auto-block lab administration addresses -->
+  <active-response>
+    <disabled>yes</disabled>
+  </active-response>
+
+  <logging>
+    <log_format>plain</log_format>
+  </logging>
+</ossec_config>
+
+[supervision01]
+[file] /var/ossec/etc/ossec.conf
+<!-- Ansible managed -->
+<ossec_config>
+  <client>
+    <server>
+      <address>10.50.20.30</address>
+      <port>1514</port>
+      <protocol>tcp</protocol>
+    </server>
+    <crypto_method>aes</crypto_method>
+    <notify_time>10</notify_time>
+    <time-reconnect>60</time-reconnect>
+    <auto_restart>yes</auto_restart>
+    <enrollment>
+      <enabled>yes</enabled>
+      <manager_address>10.50.20.30</manager_address>
+      <port>1515</port>
+      <agent_name>SUPERVISION01</agent_name>
+      <authorization_pass_path>etc/authd.pass</authorization_pass_path>
+    </enrollment>
+  </client>
+
+  <client_buffer>
+    <disabled>no</disabled>
+    <queue_size>5000</queue_size>
+    <events_per_second>500</events_per_second>
+  </client_buffer>
+
+  <rootcheck>
+    <disabled>no</disabled>
+    <check_files>yes</check_files>
+    <check_trojans>yes</check_trojans>
+    <check_dev>yes</check_dev>
+    <check_sys>yes</check_sys>
+    <check_pids>yes</check_pids>
+    <check_ports>yes</check_ports>
+    <check_if>yes</check_if>
+    <frequency>43200</frequency>
+    <rootkit_files>etc/shared/rootkit_files.txt</rootkit_files>
+    <rootkit_trojans>etc/shared/rootkit_trojans.txt</rootkit_trojans>
+    <skip_nfs>yes</skip_nfs>
+  </rootcheck>
+
+  <wodle name="syscollector">
+    <disabled>no</disabled>
+    <interval>1h</interval>
+    <scan_on_start>yes</scan_on_start>
+    <hardware>yes</hardware>
+    <os>yes</os>
+    <network>yes</network>
+    <packages>yes</packages>
+    <ports all="yes">yes</ports>
+    <processes>yes</processes>
+  </wodle>
+
+  <sca>
+    <enabled>yes</enabled>
+    <scan_on_start>yes</scan_on_start>
+    <interval>12h</interval>
+    <skip_nfs>yes</skip_nfs>
+  </sca>
+
+  <syscheck>
+    <disabled>no</disabled>
+    <frequency>43200</frequency>
+    <scan_on_start>yes</scan_on_start>
+    <directories>/etc,/usr/bin,/usr/sbin</directories>
+    <directories>/bin,/sbin,/boot</directories>
+    <ignore>/etc/mtab</ignore>
+    <ignore>/etc/hosts.deny</ignore>
+    <ignore>/etc/mail/statistics</ignore>
+    <ignore>/etc/random-seed</ignore>
+    <ignore>/etc/random.seed</ignore>
+    <ignore>/etc/adjtime</ignore>
+    <ignore>/etc/httpd/logs</ignore>
+    <ignore>/etc/utmpx</ignore>
+    <ignore>/etc/wtmpx</ignore>
+    <ignore>/etc/cups/certs</ignore>
+    <ignore>/etc/dumpdates</ignore>
+    <ignore>/etc/svc/volatile</ignore>
+    <ignore type="sregex">.log$|.swp$</ignore>
+    <nodiff>/etc/ssl/private.key</nodiff>
+    <skip_nfs>yes</skip_nfs>
+    <skip_dev>yes</skip_dev>
+    <skip_proc>yes</skip_proc>
+    <skip_sys>yes</skip_sys>
+    <process_priority>10</process_priority>
+    <max_eps>50</max_eps>
+    <synchronization>
+      <enabled>yes</enabled>
+      <interval>5m</interval>
+      <max_eps>10</max_eps>
+    </synchronization>
+  </syscheck>
+
+  <!-- Native systemd-journald collection (Debian 13 / Ubuntu 26.04): SSH, sudo, PAM,
+       smbd_audit on FS01, local-drop nftables on servers, ufw and SSSD on CLIENT01 -->
+  <localfile>
+    <location>journald</location>
+    <log_format>journald</log_format>
+  </localfile>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/ossec/logs/active-responses.log</location>
+  </localfile>
+
+  <!-- Passive detection only: do not auto-block lab administration addresses -->
+  <active-response>
+    <disabled>yes</disabled>
+  </active-response>
+
+  <logging>
+    <log_format>plain</log_format>
+  </logging>
+</ossec_config>
+[OK] The agent points to SIEM01 and reads journald (admin01, dc01, fs01, ovs, supervision01)
+
+========================================================================
+PROOF : Check SIEM01
+Source: siem.yml (--tags verify)
+Target: siem01
+Date  : 2026-12-23 14:30:17 UTC
+========================================================================
+
+--- [debian_base] Read the APT sources ---
+$ cat /etc/apt/sources.list.d/debian.sources
+Types: deb
+URIs: https://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb
+URIs: https://security.debian.org/debian-security
+Suites: trixie-security
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+[OK] APT sources use HTTPS only
+
+--- [debian_base] Read the automatic update settings ---
+$ apt-config dump APT::Periodic
+APT::Periodic "";
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+[OK] Security updates are installed automatically
+
+--- [debian_base] Read the effective SSH server configuration ---
+$ sshd -T
+port 22
+listenaddress [::]:22
+listenaddress 0.0.0.0:22
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+x11forwarding yes
+# (filtered: 8/103 security directives from sshd -T)
+[OK] SSH accepts keys only, never root
+
+--- [debian_base] Read the loaded firewall rules ---
+$ nft list chain inet filter input
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iif "lo" accept
+		ip saddr 10.50.10.0/24 tcp dport 22 accept comment "F11 SSH from ADMIN"
+		ip saddr 10.50.0.0/16 tcp dport { 1514, 1515 } accept comment "F23-F25 Wazuh agents"
+		ip saddr 10.50.10.0/24 tcp dport 443 accept comment "F25 Wazuh dashboard"
+		ip saddr 10.50.20.1 udp dport 514 accept comment "F26 FW01 syslog"
+		limit rate 10/minute burst 5 packets log prefix "local-drop: " level info
+	}
+}
+[OK] Input is dropped by default and SSH only comes from ADMIN
+[OK] Every rule of the host is loaded (F23-F25 Wazuh agents, F25 Wazuh dashboard, F26 FW01 syslog)
+
+--- [wazuh_server] Read the state of the services ---
+[systemd] wazuh-indexer: active (running), enabled
+[systemd] wazuh-manager: active (running), enabled
+[systemd] filebeat: active (running), enabled
+[systemd] wazuh-dashboard: active (running), enabled
+[systemd] chrony: active (running), enabled
+[OK] The services are running (wazuh-indexer, wazuh-manager, filebeat, wazuh-dashboard, chrony)
+
+--- [wazuh_server] Read the listening ports ---
+$ ss -Hltun
+udp UNCONN 0      0              127.0.0.54:53    0.0.0.0:*
+udp UNCONN 0      0           127.0.0.53%lo:53    0.0.0.0:*
+udp UNCONN 0      0               127.0.0.1:323   0.0.0.0:*
+udp UNCONN 0      0             10.50.20.30:514   0.0.0.0:*
+udp UNCONN 0      0                 0.0.0.0:5355  0.0.0.0:*
+udp UNCONN 0      0                   [::1]:323      [::]:*
+udp UNCONN 0      0                    [::]:5355     [::]:*
+tcp LISTEN 0      4096           127.0.0.54:53    0.0.0.0:*
+tcp LISTEN 0      4096              0.0.0.0:5355  0.0.0.0:*
+tcp LISTEN 0      128               0.0.0.0:1515  0.0.0.0:*
+tcp LISTEN 0      128               0.0.0.0:1514  0.0.0.0:*
+tcp LISTEN 0      2048              0.0.0.0:55000 0.0.0.0:*
+tcp LISTEN 0      128               0.0.0.0:22    0.0.0.0:*
+tcp LISTEN 0      4096        127.0.0.53%lo:53    0.0.0.0:*
+tcp LISTEN 0      511               0.0.0.0:443   0.0.0.0:*
+tcp LISTEN 0      4096   [::ffff:127.0.0.1]:9200        *:*
+tcp LISTEN 0      4096                 [::]:5355     [::]:*
+tcp LISTEN 0      2048                 [::]:55000    [::]:*
+tcp LISTEN 0      128                  [::]:22       [::]:*
+tcp LISTEN 0      4096   [::ffff:127.0.0.1]:9300        *:*
+[OK] The dashboard, agent, syslog and indexer ports match the flow matrix
+
+--- [wazuh_server] Read the sources of chrony ---
+$ chronyc -n sources
+MS Name/IP address         Stratum Poll Reach LastRx Last sample               
+===============================================================================
+^* 10.50.20.10                   3   6   377    42    +37us[  +49us] +/- 5156us
+[OK] SIEM01 takes the time from DC01
+
+--- [wazuh_server] Read the permissions of authd.pass ---
+[stat] /var/ossec/etc/authd.pass -> file, mode=0640, owner=root:wazuh, size=25 B
+
+--- [wazuh_server] Read the manager configuration ---
+[file] /var/ossec/etc/ossec.conf
+<!--
+  Wazuh - Manager - Default configuration for debian 13
+  More info at: https://documentation.wazuh.com
+  Mailing list: https://groups.google.com/forum/#!forum/wazuh
+-->
+
+<ossec_config>
+  <global>
+    <jsonout_output>yes</jsonout_output>
+    <alerts_log>yes</alerts_log>
+    <logall>no</logall>
+    <logall_json>no</logall_json>
+    <email_notification>no</email_notification>
+    <smtp_server>smtp.example.wazuh.com</smtp_server>
+    <email_from>wazuh@example.wazuh.com</email_from>
+    <email_to>recipient@example.wazuh.com</email_to>
+    <email_maxperhour>12</email_maxperhour>
+    <email_log_source>alerts.log</email_log_source>
+    <agents_disconnection_time>15m</agents_disconnection_time>
+    <agents_disconnection_alert_time>0</agents_disconnection_alert_time>
+    <update_check>yes</update_check>
+  </global>
+
+  <alerts>
+    <log_alert_level>3</log_alert_level>
+    <email_alert_level>12</email_alert_level>
+  </alerts>
+
+  <!-- Choose between "plain", "json", or "plain,json" for the format of internal logs -->
+  <logging>
+    <log_format>plain</log_format>
+  </logging>
+
+  <remote>
+    <connection>secure</connection>
+    <port>1514</port>
+    <protocol>tcp</protocol>
+    <queue_size>131072</queue_size>
+  </remote>
+
+  <!-- Policy monitoring -->
+  <rootcheck>
+    <disabled>no</disabled>
+    <check_files>yes</check_files>
+    <check_trojans>yes</check_trojans>
+    <check_dev>yes</check_dev>
+    <check_sys>yes</check_sys>
+    <check_pids>yes</check_pids>
+    <check_ports>yes</check_ports>
+    <check_if>yes</check_if>
+
+    <!-- Frequency that rootcheck is executed - every 12 hours -->
+    <frequency>43200</frequency>
+
+    <rootkit_files>etc/rootcheck/rootkit_files.txt</rootkit_files>
+    <rootkit_trojans>etc/rootcheck/rootkit_trojans.txt</rootkit_trojans>
+
+    <skip_nfs>yes</skip_nfs>
+
+    <ignore>/var/lib/containerd</ignore>
+    <ignore>/var/lib/docker/overlay2</ignore>
+  </rootcheck>
+
+  <wodle name="cis-cat">
+    <disabled>yes</disabled>
+    <timeout>1800</timeout>
+    <interval>1d</interval>
+    <scan-on-start>yes</scan-on-start>
+
+    <java_path>wodles/java</java_path>
+    <ciscat_path>wodles/ciscat</ciscat_path>
+  </wodle>
+
+  <!-- Osquery integration -->
+  <wodle name="osquery">
+    <disabled>yes</disabled>
+    <run_daemon>yes</run_daemon>
+    <log_path>/var/log/osquery/osqueryd.results.log</log_path>
+    <config_path>/etc/osquery/osquery.conf</config_path>
+    <add_labels>yes</add_labels>
+  </wodle>
+
+  <!-- System inventory -->
+  <wodle name="syscollector">
+    <disabled>no</disabled>
+    <interval>1h</interval>
+    <scan_on_start>yes</scan_on_start>
+    <hardware>yes</hardware>
+    <os>yes</os>
+    <network>yes</network>
+    <packages>yes</packages>
+    <ports all="yes">yes</ports>
+    <processes>yes</processes>
+    <users>yes</users>
+    <groups>yes</groups>
+    <services>yes</services>
+    <browser_extensions>yes</browser_extensions>
+
+    <!-- Database synchronization settings -->
+    <synchronization>
+      <max_eps>10</max_eps>
+    </synchronization>
+  </wodle>
+
+  <sca>
+    <enabled>yes</enabled>
+    <scan_on_start>yes</scan_on_start>
+    <interval>12h</interval>
+    <skip_nfs>yes</skip_nfs>
+  </sca>
+
+  <vulnerability-detection>
+    <enabled>yes</enabled>
+    <index-status>yes</index-status>
+    <feed-update-interval>60m</feed-update-interval>
+  </vulnerability-detection>
+
+  <indexer>
+    <enabled>yes</enabled>
+    <hosts>
+      <host>https://127.0.0.1:9200</host>
+    </hosts>
+    <ssl>
+      <certificate_authorities>
+        <ca>/etc/filebeat/certs/root-ca.pem</ca>
+      </certificate_authorities>
+      <certificate>/etc/filebeat/certs/wazuh-server.pem</certificate>
+      <key>/etc/filebeat/certs/wazuh-server-key.pem</key>
+    </ssl>
+  </indexer>
+
+  <!-- File integrity monitoring -->
+  <syscheck>
+    <disabled>no</disabled>
+
+    <!-- Frequency that syscheck is executed default every 12 hours -->
+    <frequency>43200</frequency>
+
+    <scan_on_start>yes</scan_on_start>
+
+    <!-- Generate alert when new file detected -->
+    <alert_new_files>yes</alert_new_files>
+
+    <!-- Don't ignore files that change more than 'frequency' times -->
+    <auto_ignore frequency="10" timeframe="3600">no</auto_ignore>
+
+    <!-- Directories to check  (perform all possible verifications) -->
+    <directories>/etc,/usr/bin,/usr/sbin</directories>
+    <directories>/bin,/sbin,/boot</directories>
+
+    <!-- Files/directories to ignore -->
+    <ignore>/etc/mtab</ignore>
+    <ignore>/etc/hosts.deny</ignore>
+    <ignore>/etc/mail/statistics</ignore>
+    <ignore>/etc/random-seed</ignore>
+    <ignore>/etc/random.seed</ignore>
+    <ignore>/etc/adjtime</ignore>
+    <ignore>/etc/httpd/logs</ignore>
+    <ignore>/etc/utmpx</ignore>
+    <ignore>/etc/wtmpx</ignore>
+    <ignore>/etc/cups/certs</ignore>
+    <ignore>/etc/dumpdates</ignore>
+    <ignore>/etc/svc/volatile</ignore>
+
+    <!-- File types to ignore -->
+    <ignore type="sregex">.log$|.swp$</ignore>
+
+    <!-- Check the file, but never compute the diff -->
+    <nodiff type="sregex">^/etc/ssl/private/|^/etc/pki/tls/private/</nodiff>
+    <nodiff>/etc/shadow</nodiff>
+    <nodiff>/etc/shadow-</nodiff>
+    <nodiff>/etc/gshadow</nodiff>
+    <nodiff>/etc/gshadow-</nodiff>
+
+    <skip_nfs>yes</skip_nfs>
+    <skip_dev>yes</skip_dev>
+    <skip_proc>yes</skip_proc>
+    <skip_sys>yes</skip_sys>
+
+    <!-- Nice value for Syscheck process -->
+    <process_priority>10</process_priority>
+
+    <!-- Maximum output throughput -->
+    <max_eps>50</max_eps>
+
+    <!-- Database synchronization settings -->
+    <synchronization>
+      <enabled>yes</enabled>
+      <interval>5m</interval>
+      <max_eps>10</max_eps>
+    </synchronization>
+  </syscheck>
+
+  <!-- Active response -->
+  <global>
+    <white_list>127.0.0.1</white_list>
+    <white_list>^localhost.localdomain$</white_list>
+    <white_list>127.0.0.53</white_list>
+  </global>
+
+  <command>
+    <name>disable-account</name>
+    <executable>disable-account</executable>
+    <timeout_allowed>yes</timeout_allowed>
+  </command>
+
+  <command>
+    <name>restart-wazuh</name>
+    <executable>restart-wazuh</executable>
+  </command>
+
+  <command>
+    <name>firewall-drop</name>
+    <executable>firewall-drop</executable>
+    <timeout_allowed>yes</timeout_allowed>
+  </command>
+
+  <command>
+    <name>host-deny</name>
+    <executable>host-deny</executable>
+    <timeout_allowed>yes</timeout_allowed>
+  </command>
+
+  <command>
+    <name>route-null</name>
+    <executable>route-null</executable>
+    <timeout_allowed>yes</timeout_allowed>
+  </command>
+
+  <command>
+    <name>win_route-null</name>
+    <executable>route-null.exe</executable>
+    <timeout_allowed>yes</timeout_allowed>
+  </command>
+
+  <command>
+    <name>netsh</name>
+    <executable>netsh.exe</executable>
+    <timeout_allowed>yes</timeout_allowed>
+  </command>
+
+  <!--
+  <active-response>
+    active-response options here
+  </active-response>
+  -->
+
+  <!-- Log analysis -->
+  <localfile>
+    <log_format>full_command</log_format>
+    <command>netstat -tulpn | sed 's/\([[:alnum:]]\+\)\ \+[[:digit:]]\+\ \+[[:digit:]]\+\ \+\(.*\):\([[:digit:]]*\)\ \+\([0-9\.\:\*]\+\).\+\ \([[:digit:]]*\/[[:alnum:]\-]*\).*/\1 \2 == \3 == \4 \5/' | sort -k 4 -g | sed 's/ == \(.*\) ==/:\1/' | sed 1,2d</command>
+    <alias>netstat listening ports</alias>
+    <frequency>360</frequency>
+  </localfile>
+
+  <localfile>
+    <log_format>full_command</log_format>
+    <command>last -n 20</command>
+    <frequency>360</frequency>
+  </localfile>
+
+  <ruleset>
+    <!-- Default ruleset -->
+    <decoder_dir>ruleset/decoders</decoder_dir>
+    <rule_dir>ruleset/rules</rule_dir>
+    <rule_exclude>0215-policy_rules.xml</rule_exclude>
+    <list>etc/lists/audit-keys</list>
+    <list>etc/lists/amazon/aws-eventnames</list>
+    <list>etc/lists/security-eventchannel</list>
+    <list>etc/lists/malicious-ioc/malware-hashes</list>
+    <list>etc/lists/malicious-ioc/malicious-ip</list>
+    <list>etc/lists/malicious-ioc/malicious-domains</list>
+
+    <!-- User-defined ruleset -->
+    <decoder_dir>etc/decoders</decoder_dir>
+    <rule_dir>etc/rules</rule_dir>
+  </ruleset>
+
+  <rule_test>
+    <enabled>yes</enabled>
+    <threads>1</threads>
+    <max_sessions>64</max_sessions>
+    <session_timeout>15m</session_timeout>
+  </rule_test>
+
+  <!-- Configuration for wazuh-authd -->
+  <auth>
+    <disabled>no</disabled>
+    <port>1515</port>
+    <use_source_ip>no</use_source_ip>
+    <purge>yes</purge>
+    <use_password>yes</use_password>
+    <ciphers>HIGH:!ADH:!EXP:!MD5:!RC4:!3DES:!CAMELLIA:!kRSA:@STRENGTH</ciphers>
+    <!-- <ssl_agent_ca></ssl_agent_ca> -->
+    <ssl_verify_host>no</ssl_verify_host>
+    <ssl_manager_cert>etc/sslmanager.cert</ssl_manager_cert>
+    <ssl_manager_key>etc/sslmanager.key</ssl_manager_key>
+    <ssl_auto_negotiate>no</ssl_auto_negotiate>
+  </auth>
+
+  <cluster>
+    <name>wazuh</name>
+    <node_name>node01</node_name>
+    <node_type>master</node_type>
+    <key></key>
+    <port>1516</port>
+    <bind_addr>0.0.0.0</bind_addr>
+    <nodes>
+        <node>NODE_IP</node>
+    </nodes>
+    <hidden>no</hidden>
+    <disabled>yes</disabled>
+  </cluster>
+
+</ossec_config>
+
+<ossec_config>
+  <localfile>
+    <log_format>journald</log_format>
+    <location>journald</location>
+  </localfile>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/ossec/logs/active-responses.log</location>
+  </localfile>
+
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/dpkg.log</location>
+  </localfile>
+
+  <!-- BEGIN ANSIBLE MANAGED SYSLOG F26 -->
+  <remote>
+    <connection>syslog</connection>
+    <port>514</port>
+    <protocol>udp</protocol>
+    <allowed-ips>10.50.20.1</allowed-ips>
+    <local_ip>10.50.20.30</local_ip>
+  </remote>
+  <!-- END ANSIBLE MANAGED SYSLOG F26 -->
+</ossec_config>
+[OK] Agent enrollment requires a password and FW01 syslog is configured
+
+--- [wazuh_server] Try the default $REDACTED$ password against the indexer ---
+[http] GET ? -> HTTP ?
+[OK] The indexer cluster is healthy
+
+--- [wazuh_server] Validate manager configuration, decoders, rules and agent.conf ---
+$ /var/ossec/bin/wazuh-analysisd -t
+2026/12/23 14:30:31 wazuh-analysisd: INFO: Rule tree threshold 'analysisd.rule_tree_memory_warning' set to 65109920 nodes: 25% of 7947 MiB of physical memory, 32 bytes per node.
+
+$ /var/ossec/bin/verify-agent-conf
+
+verify-agent-conf: Verifying [etc/shared/default/agent.conf]
+verify-agent-conf: OK
+
+--- [wazuh_server] Test custom detection rules with wazuh-logtest ---
+$ /var/ossec/bin/wazuh-logtest
+Starting wazuh-logtest v4.14.12
+Type one log per line
+
+**Phase 1: Completed pre-decoding.
+	full event: 'Dec 22 18:00:00 fw01 kernel: [ 123.456] fw01 drop forward: IN=postes OUT=serveurs SRC=10.50.30.100 DST=10.50.20.10 LEN=60 PROTO=TCP SPT=54321 DPT=22 SYN'
+	timestamp: 'Dec 22 18:00:00'
+	hostname: 'fw01'
+	program_name: 'kernel'
+
+**Phase 2: Completed decoding.
+	name: 'kernel'
+	parent: 'kernel'
+	chain: 'forward'
+	dstip: '10.50.20.10'
+	dstport: '22'
+	in_if: 'postes'
+	out_if: 'serveurs'
+	protocol: 'TCP'
+	srcip: '10.50.30.100'
+	srcport: '54321'
+
+**Phase 3: Completed filtering (rules).
+	id: '100110'
+	level: '5'
+	description: 'FW01 blocked packet on forward: 10.50.30.100 -> 10.50.20.10:22 (TCP)'
+	groups: '['vinoveritas', 'firewall', 'nftables', 'firewall_drop', 'r2', 'r7']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+$ /var/ossec/bin/wazuh-logtest
+Starting wazuh-logtest v4.14.12
+Type one log per line
+
+**Phase 1: Completed pre-decoding.
+	full event: 'Dec 22 18:00:00 dc01 kernel: local-drop: IN=enp1s0 OUT= SRC=10.50.20.20 DST=10.50.20.10 LEN=60 PROTO=TCP SPT=54321 DPT=22 SYN'
+	timestamp: 'Dec 22 18:00:00'
+	hostname: 'dc01'
+	program_name: 'kernel'
+
+**Phase 2: Completed decoding.
+	name: 'kernel'
+	parent: 'kernel'
+	action: 'local-drop:'
+	dstip: '10.50.20.10'
+	dstport: '22'
+	protocol: 'TCP'
+	srcip: '10.50.20.20'
+	srcport: '54321'
+
+**Phase 3: Completed filtering (rules).
+	id: '100120'
+	level: '7'
+	description: 'Local firewall blocked intra-VLAN packet: 10.50.20.20 -> 10.50.20.10:22 (TCP)'
+	groups: '['vinoveritas', 'firewall', 'nftables', 'lateral_movement', 'firewall_drop', 'r2']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+$ /var/ossec/bin/wazuh-logtest
+Starting wazuh-logtest v4.14.12
+Type one log per line
+
+**Phase 1: Completed pre-decoding.
+	full event: 'Dec 22 18:00:00 fs01 smbd_audit[1234]: camille.petit|10.50.30.100|RH|connect|fail (NT_STATUS_ACCESS_DENIED)|RH'
+	timestamp: 'Dec 22 18:00:00'
+	hostname: 'fs01'
+	program_name: 'smbd_audit'
+
+**Phase 2: Completed decoding.
+	name: 'smbd'
+	parent: 'smbd'
+	action: 'connect'
+	path: 'RH'
+	share: 'RH'
+	srcip: '10.50.30.100'
+	srcuser: 'camille.petit'
+	status: 'fail (NT_STATUS_ACCESS_DENIED)'
+
+**Phase 3: Completed filtering (rules).
+	id: '100101'
+	level: '6'
+	description: 'Samba full_audit: refused connect on share RH for camille.petit from 10.50.30.100'
+	groups: '['vinoveritas', 'samba', 'smbd_audit', 'access_denied']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+$ /var/ossec/bin/wazuh-logtest
+Starting wazuh-logtest v4.14.12
+Type one log per line
+
+**Phase 1: Completed pre-decoding.
+	full event: 'Dec 22 18:00:00 fs01 smbd_audit[1234]: claire.martin|10.50.30.100|Comptabilite|openat|ok|w|Fournisseurs/RIB.xlsx'
+	timestamp: 'Dec 22 18:00:00'
+	hostname: 'fs01'
+	program_name: 'smbd_audit'
+
+**Phase 2: Completed decoding.
+	name: 'smbd'
+	parent: 'smbd'
+	action: 'openat'
+	path: 'w|Fournisseurs/RIB.xlsx'
+	share: 'Comptabilite'
+	srcip: '10.50.30.100'
+	srcuser: 'claire.martin'
+	status: 'ok'
+
+**Phase 3: Completed filtering (rules).
+	id: '100102'
+	level: '10'
+	description: 'Comptabilite: modification of a supplier or RIB file (w|Fournisseurs/RIB.xlsx) by claire.martin from 10.50.30.100'
+	groups: '['vinoveritas', 'samba', 'smbd_audit', 'rib_fraud', 'r12']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+$ /var/ossec/bin/wazuh-logtest
+Starting wazuh-logtest v4.14.12
+Type one log per line
+
+**Phase 1: Completed pre-decoding.
+	full event: '  {"timestamp": "2026-12-22T18:00:00+0100", "type": "Authentication", "Authentication": {"status": "NT_STATUS_WRONG_PASSWORD", "clientAccount": "sophie.morel", "remoteAddress": "ipv4:10.50.30.100:54321"}}'
+
+**Phase 2: Completed decoding.
+	name: 'samba-json-audit'
+	Authentication.clientAccount: 'sophie.morel'
+	Authentication.remoteAddress: 'ipv4:10.50.30.100:54321'
+	Authentication.status: 'NT_STATUS_WRONG_PASSWORD'
+	timestamp: '2026-12-22T18:00:00+0100'
+	type: 'Authentication'
+
+**Phase 3: Completed filtering (rules).
+	id: '100131'
+	level: '6'
+	description: 'Samba AD authentication failed for sophie.morel: NT_STATUS_WRONG_PASSWORD from ipv4:10.50.30.100:54321'
+	groups: '['vinoveritas', 'samba', 'active_directory', 'authentication_failed', 'r3']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+$ /var/ossec/bin/wazuh-logtest
+Starting wazuh-logtest v4.14.12
+Type one log per line
+
+**Phase 1: Completed pre-decoding.
+	full event: '  {"timestamp": "2026-12-22T18:00:00+0100", "type": "dsdbChange", "dsdbChange": {"operation": "Modify", "dn": "CN=Domain Admins,CN=Users,DC=vinoveritas,DC=local", "status": "Success"}}'
+
+**Phase 2: Completed decoding.
+	name: 'samba-json-audit'
+	dsdbChange.dn: 'CN=Domain Admins,CN=Users,DC=vinoveritas,DC=local'
+	dsdbChange.operation: 'Modify'
+	dsdbChange.status: 'Success'
+	timestamp: '2026-12-22T18:00:00+0100'
+	type: 'dsdbChange'
+
+**Phase 3: Completed filtering (rules).
+	id: '100136'
+	level: '10'
+	description: 'Samba AD: privileged group modified (Modify on CN=Domain Admins,CN=Users,DC=vinoveritas,DC=local)'
+	groups: '['vinoveritas', 'samba', 'active_directory', 'privilege_escalation', 'r5']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+[OK] Every custom detection rule triggers as expected (6 items)
+
+--- [wazuh_server] Wait for the Wazuh agents to connect ---
+$ /var/ossec/bin/agent_control -l
+
+Wazuh agent_control. List of available agents:
+   ID: 000, Name: siem01 (server), IP: 127.0.0.1, Active/Local
+   ID: 001, Name: ADMIN01, IP: any, Active
+   ID: 002, Name: DC01, IP: any, Active
+   ID: 003, Name: OVS, IP: any, Active
+   ID: 004, Name: FS01, IP: any, Active
+   ID: 005, Name: SUPERVISION01, IP: any, Active
+   ID: 006, Name: CLIENT01, IP: any, Active
+
+List of agentless devices:
+[OK] Every expected machine is enrolled and active (OVS, ADMIN01, DC01, FS01, SUPERVISION01, CLIENT01)
+
+========================================================================
+SUMMARY
+  $REDACTED$01          PASS  (5 checks, 5 assertions, 0 failed)
+  dc01             PASS  (5 checks, 5 assertions, 0 failed)
+  fs01             PASS  (5 checks, 5 assertions, 0 failed)
+  ovs              PASS  (5 checks, 5 assertions, 0 failed)
+  siem01           PASS  (13 checks, 12 assertions, 0 failed)
+  supervision01    PASS  (5 checks, 5 assertions, 0 failed)
+========================================================================

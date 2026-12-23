@@ -2,7 +2,7 @@
 PROOF : Check the lab host
 Source: host.yml (--tags verify)
 Target: lab-vm-host
-Date  : 2026-12-22 18:10:49 UTC
+Date  : 2026-12-23 13:38:56 UTC
 ========================================================================
 
 --- [libvirt] Read /dev/kvm ---
@@ -17,8 +17,8 @@ Using API: QEMU 11.3.0
 Running hypervisor: QEMU 10.0.13
 
 --- [images] Read the base images ---
-[stat] /var/lib/libvirt/images/base/debian-13-genericcloud-amd64.qcow2 -> file, mode=0644, owner=libvirt-qemu:libvirt-qemu, size=327.8 MiB
-[stat] /var/lib/libvirt/images/base/ubuntu-26.04-server-cloudimg-amd64.img -> file, mode=0644, owner=libvirt-qemu:libvirt-qemu, size=807.0 MiB
+[stat] /var/lib/libvirt/images/base/debian-13-genericcloud-amd64.qcow2 -> file, mode=0644, owner=root:root, size=326.0 MiB
+[stat] /var/lib/libvirt/images/base/ubuntu-26.04-server-cloudimg-amd64.img -> file, mode=0644, owner=root:root, size=807.0 MiB
 [OK] Every base image is present (debian-13-genericcloud-amd64.qcow2, ubuntu-26.04-server-cloudimg-amd64.img)
 
 --- [cockpit] Read the sockets listening on the Cockpit port ---
