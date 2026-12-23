@@ -1,3 +1,9 @@
+## [1.21.2](https://github.com/dvxam/vinoveritas/compare/v1.21.1...v1.21.2) (2026-12-23)
+
+### Bug Fixes
+
+* **infra:** remove the DMZ and Nextcloud, kept on the future branch ([#49](https://github.com/dvxam/vinoveritas/issues/49)) ([2b8c085](https://github.com/dvxam/vinoveritas/commit/2b8c085f6d38e6ff629f5adc8f8d6859c4e0346c)), closes [#44](https://github.com/dvxam/vinoveritas/issues/44) [#46](https://github.com/dvxam/vinoveritas/issues/46) [#45](https://github.com/dvxam/vinoveritas/issues/45)
+
 ## [1.21.1](https://github.com/dvxam/vinoveritas/compare/v1.21.0...v1.21.1) (2026-12-22)
 
 ### Bug Fixes
