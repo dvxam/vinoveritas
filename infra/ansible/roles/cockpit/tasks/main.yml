@@ -28,12 +28,18 @@
     cache_valid_time: 3600
   when: cockpit_packages | length > 0
 
+# On its own: with default_release, apt refuses a release missing from its lists before updating them
+- name: Refresh the package lists with backports
+  ansible.builtin.apt:
+    update_cache: true
+  changed_when: false
+  when: cockpit_backports_packages | length > 0
+
 - name: Install the Cockpit packages taken from backports
   ansible.builtin.apt:
     name: "{{ cockpit_backports_packages }}"
     default_release: "{{ ansible_facts['distribution_release'] }}-backports"
     install_recommends: false
-    update_cache: true
   when: cockpit_backports_packages | length > 0
 
 - name: Record the metrics history
