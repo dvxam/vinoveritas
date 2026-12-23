@@ -1,6 +1,6 @@
 # FW01 configuration, taken from the report (Mission 2: zones, addressing, flow matrix).
 # cloud-init (../tofu/fw01.tf) already set the cards: wan (DHCP), trunk, one VLAN interface per
-# zone named after it (admin, serveurs, postes, sauvegarde, dmz), with the gateway address.
+# zone named after it (admin, serveurs, postes, sauvegarde), with the gateway address.
 
 # --- DHCP: POSTES only, the servers have fixed addresses (F16) ---------------------
 firewall_dhcp:
@@ -12,12 +12,12 @@ firewall_dhcp:
   reservations:
     - { mac: "{{ client01_mac }}", ip: "{{ client01_ip }}" }
 
-# --- DNS resolver: for DC01 (F9), OVS and BACKUP01 (F19), the DMZ (F35) only, not on POSTES (X5) ---
-firewall_dns_listen: ["{{ zones.admin.gateway }}", "{{ zones.serveurs.gateway }}", "{{ zones.sauvegarde.gateway }}", "{{ zones.dmz.gateway }}"]
-firewall_dns_clients: ["{{ ips.dc01 }}", "{{ ips.ovs }}", "{{ ips.backup01 }}", "{{ ips.portail01 }}", "{{ ips.nextcloud01 }}"]
+# --- DNS resolver: for DC01 (F9), OVS and BACKUP01 (F19) only, not on POSTES (X5) ---
+firewall_dns_listen: ["{{ zones.admin.gateway }}", "{{ zones.serveurs.gateway }}", "{{ zones.sauvegarde.gateway }}"]
+firewall_dns_clients: ["{{ ips.dc01 }}", "{{ ips.ovs }}", "{{ ips.backup01 }}"]
 
-# --- NTP server for DC01 (F9) and the DMZ (F35: TOTP codes need the right time) ------
-firewall_ntp_clients: ["{{ ips.dc01 }}", "{{ ips.portail01 }}", "{{ ips.nextcloud01 }}"]
+# --- NTP server for DC01 (F9) -------------------------------------------------------
+firewall_ntp_clients: ["{{ ips.dc01 }}"]
 
 # --- Logs to SIEM01 (F26) -----------------------------------------------------------
 firewall_syslog_server: "{{ ips.siem01 }}:514"
@@ -28,15 +28,11 @@ firewall_sortie_admin: [deb.debian.org, security.debian.org, github.com, package
 # --- Temporary rules enabled for this run (mise run firewall:open-f21, firewall:close) -
 firewall_enable: []
 
-# --- The only way in from outside (F30): HTTPS of the portal, in the DMZ --------------
-firewall_port_forwards:
-  - { name: F30 HTTPS portal, port: 443, to: "{{ ips.portail01 }}" }
-
 # --- Rules: the allowed flows of the matrix (Mission 2), in nft syntax ---------------
 # Variables ($DC01, $NET_ADMIN, $AD_TCP...) are defined at the top of nftables.conf.
-# Everything else is logged then dropped by the policy: the refused flows (X1 to X9) need no
+# Everything else is logged then dropped by the policy: the refused flows (X1 to X8) need no
 # rule of their own. "Internet" = out through wan, to anything that is not a private network.
-# Not here: F14, F27, F31 (portal to Nextcloud), and SIEM01 and SUPERVISION01 <- DC01/FS01, stay inside one VLAN; F20, F26
+# Not here: F14, F27, and SIEM01 and SUPERVISION01 <- DC01/FS01, stay inside one VLAN; F20, F26
 # and the agent of FW01 (F28) leave FW01 itself
 # (output is not filtered).
 firewall_input_rules:
@@ -52,10 +48,6 @@ firewall_input_rules:
     match: 'iifname "admin" ip saddr $OVS meta l4proto { tcp, udp } th dport 53'
   - name: F19 DNS BACKUP01
     match: 'iifname "sauvegarde" ip saddr $BACKUP01 meta l4proto { tcp, udp } th dport 53'
-  - name: F35 DNS DMZ
-    match: 'iifname "dmz" ip saddr { $PORTAIL01, $NEXTCLOUD01 } meta l4proto { tcp, udp } th dport 53'
-  - name: F35 NTP DMZ
-    match: 'iifname "dmz" ip saddr { $PORTAIL01, $NEXTCLOUD01 } udp dport 123'
 
 # temporary: rendered only when id is in firewall_enable
 firewall_forward_rules:
@@ -105,22 +97,6 @@ firewall_forward_rules:
     match: 'iifname "sauvegarde" ip saddr $BACKUP01 ip daddr $SIEM01 tcp dport $WAZUH_AGENT'
   - name: F28 Zabbix agent BACKUP01
     match: 'iifname "sauvegarde" ip saddr $BACKUP01 ip daddr $SUPERVISION01 tcp dport $ZABBIX_SERVER'
-  # DMZ: apart from the agents (F28, F37), the portal reaches nothing inside and NEXTCLOUD01
-  # only the directory and the files
-  - name: F30 HTTPS portal
-    match: 'iifname "wan" oifname "dmz" ip daddr $PORTAIL01 tcp dport 443 ct status dnat'
-  - name: F32 LDAPS DC01
-    match: 'iifname "dmz" ip saddr $NEXTCLOUD01 ip daddr $DC01 tcp dport 636'
-  - name: F33 SMB FS01
-    match: 'iifname "dmz" ip saddr $NEXTCLOUD01 ip daddr $FS01 tcp dport 445'
-  - name: F34 Updates DMZ
-    match: 'iifname "dmz" ip saddr { $PORTAIL01, $NEXTCLOUD01 } oifname "wan" ip daddr != $PRIVATE_NETS tcp dport 443'
-  - name: F28 Zabbix agents DMZ
-    match: 'iifname "dmz" ip saddr { $PORTAIL01, $NEXTCLOUD01 } ip daddr $SUPERVISION01 tcp dport $ZABBIX_SERVER'
-  - name: F37 Wazuh agents DMZ
-    match: 'iifname "dmz" ip saddr { $PORTAIL01, $NEXTCLOUD01 } ip daddr $SIEM01 tcp dport $WAZUH_AGENT'
-  - name: F36 SSH DMZ
-    match: 'iifname "admin" ip saddr $NET_ADMIN ip daddr $NET_DMZ tcp dport 22'
 
 # Rules loaded on this run
 firewall_active_forward_rules: >-

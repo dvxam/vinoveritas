@@ -16,8 +16,6 @@ zones:
     dhcp_from: 10.50.30.100
     dhcp_to: 10.50.30.199
   sauvegarde: { vlan: 40, network: 10.50.40.0/24, gateway: 10.50.40.1 }
-  # 50 is kept for the VPN zone NOMADES planned by the report (Mission 2)
-  dmz: { vlan: 60, network: 10.50.60.0/24, gateway: 10.50.60.1 }
 
 # Fixed addresses of the infrastructure. Workstations get theirs from FW01's DHCP (POSTES).
 ips:
@@ -29,8 +27,6 @@ ips:
   siem01: 10.50.20.30
   supervision01: 10.50.20.40
   backup01: 10.50.40.10
-  portail01: 10.50.60.10
-  nextcloud01: 10.50.60.20
 
 # CLIENT01 only: a DHCP reservation, so that Ansible knows where to find it before it is in
 # the domain DNS. The rules still target the whole POSTES zone, never this address.
@@ -82,17 +78,6 @@ backup_smb_password_file: "{{ inventory_dir }}/secrets/backup-smb-password"
 backup_restic_password_file: "{{ inventory_dir }}/secrets/backup-restic-password"
 backup_web_password_file: "{{ inventory_dir }}/secrets/backup-web-password"
 
-# --- External access (Nextcloud): portal and server of step 11, in the DMZ ----------
-nextcloud_portal_fqdn: "cloud.{{ lab_domain }}"
-# Services whose accounts may log in from outside, and the only shares they find there
-nextcloud_services: [Commercial]
-# (read-only from outside, whatever the rights at the office)
-nextcloud_shares: [Commercial, FacturesClients, Commun]
-# Domain account that reads the directory over LDAPS
-nextcloud_ldap_user: svc-nextcloud
-nextcloud_ldap_password_file: "{{ inventory_dir }}/secrets/nextcloud-ldap-password"
-nextcloud_db_password_file: "{{ inventory_dir }}/secrets/nextcloud-db-password"
-
 # --- Domain: services, accounts, shares (Mission 4, Mission 5) ----------------------
 # One OU and one global group GG_<service> per service
 ad_services: [Direction, RH, Comptabilite, Informatique, Commercial, Logistique]
@@ -122,8 +107,6 @@ shares:
   - { name: RH, data: "D1, dossiers du personnel, salaires", rw: [RH] }
   - { name: Comptabilite, data: "D2, factures, paie, RIB fournisseurs", rw: [Comptabilite], ro: [Direction] }
   - { name: Informatique, data: "Documentation technique", rw: [Informatique] }
-  # Apart from Comptabilite, which also holds the payroll and the supplier RIBs
-  - { name: FacturesClients, data: "D2, factures émises aux clients", rw: [Comptabilite], ro: [Commercial, Direction] }
   - { name: Commercial, data: "D4, fichier clients, tarifs", rw: [Commercial], ro: [Direction] }
   - { name: Logistique, data: "D5, commandes, stocks, livraisons", rw: [Logistique], ro: [Commercial, Direction] }
   - { name: Commun, data: "D7, documents communs", rw: [Direction, RH, Comptabilite, Informatique, Commercial, Logistique] }

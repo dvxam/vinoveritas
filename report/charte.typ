@@ -42,7 +42,6 @@
       serveurs:   (fond: rgb("#F5F7FA"), bord: accent),
       postes:     (fond: rgb("#F5F7FA"), bord: accent),
       sauvegarde: (fond: rgb("#F5F7FA"), bord: accent),
-      dmz:        (fond: rgb("#F5F7FA"), bord: accent),
     ),
     trait-boite: 0.5pt + marine,
     rayon-boite: 0.05,

@@ -1,5 +1,5 @@
 # {{ ansible_managed }}
-# Answers DC01 (forwarder, F9), OVS and BACKUP01 (F19), the DMZ (F35) only; nothing on POSTES (X5)
+# Answers DC01 (forwarder, F9), OVS and BACKUP01 (F19) only; nothing on POSTES (X5)
 server:
     interface: 127.0.0.1
 {% for address in firewall_dns_listen %}

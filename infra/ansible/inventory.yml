@@ -29,12 +29,6 @@ all:
       # SAUVEGARDE zone: only while the temporary rule F22 is enabled on FW01
       ansible_host: "{{ ips.backup01 }}"
       ansible_user: debian
-    portail01:
-      ansible_host: "{{ ips.portail01 }}"
-      ansible_user: debian
-    nextcloud01:
-      ansible_host: "{{ ips.nextcloud01 }}"
-      ansible_user: debian
     client01:
       # POSTES zone: only while the temporary rule F21 is enabled on FW01
       ansible_host: "{{ client01_ip }}"
@@ -50,8 +44,6 @@ all:
         fs01:
         client01:
         supervision01:
-        portail01:
-        nextcloud01:
     # Machines with a Wazuh agent (step 9). FW01 sends syslog directly (F26); SIEM01 is the manager.
     siem_agents:
       hosts:
@@ -61,5 +53,3 @@ all:
         fs01:
         supervision01:
         client01:
-        portail01:
-        nextcloud01:

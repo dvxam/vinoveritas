@@ -25,21 +25,15 @@ Les termes techniques rencontrés dans cette documentation, expliqués en une ph
 **Pare-feu (`FW01`, nftables)**
 :   Gardien placé entre toutes les zones et vers Internet : il laisse passer les flux autorisés et bloque tout le reste en gardant une trace.
 
-**DMZ**
-:   Zone tampon pour les machines de l'accès externe (`PORTAIL01`, `NEXTCLOUD01`). Si l'une est attaquée, le pare-feu l'empêche d'aller plus loin.
-
 **Trunk (802.1Q)**
 :   Câble unique entre le commutateur (`OVS`) et le pare-feu (`FW01`) qui transporte le trafic de plusieurs VLAN en collant une étiquette sur chaque paquet pour ne pas les mélanger.
 
 **VLAN (zone réseau)**
-:   Cloison virtuelle qui sépare le réseau en quartiers étanches (`ADMIN`, `SERVEURS`, `POSTES`, `SAUVEGARDE`, `DMZ`), même s'ils passent par le même commutateur.
+:   Cloison virtuelle qui sépare le réseau en quartiers étanches (`ADMIN`, `SERVEURS`, `POSTES`, `SAUVEGARDE`), même s'ils passent par le même commutateur.
 
 ---
 
 ## Identités et fichiers
-
-**MFA et TOTP**
-:   Demander deux preuves pour se connecter : le mot de passe, puis un code à six chiffres affiché par une application du téléphone et renouvelé toutes les 30 secondes (TOTP).
 
 **ACL (Access Control List)**
 :   Liste de droits posée directement sur un dossier du serveur de fichiers pour dire quel groupe peut lire ou modifier son contenu.

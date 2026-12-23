@@ -1,4 +1,0 @@
-# Local firewall: HTTPS from outside, already filtered and forwarded by FW01
-debian_base_allowed:
-  - name: F30 HTTPS portal
-    match: tcp dport 443

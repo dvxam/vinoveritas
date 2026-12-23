@@ -90,11 +90,3 @@
   description: Exploitation d'une faille connue non corrigée (Samba, Debian, Ubuntu, FW01)
   v: 3
   i: 4
-# Ajouté avec l'accès distant : l'audit portait sur un réseau sans accès distant. V et I
-# valent pour un accès distant protégé par le seul mot de passe.
-- id: R16
-  menace: M2
-  actifs: A7, D4
-  description: Compte volé utilisé depuis l'extérieur pour lire les fichiers par l'accès distant
-  v: 3
-  i: 3
