@@ -2,7 +2,7 @@
 PROOF : Check the lab networks
 Source: network.yml (--tags verify)
 Target: lab-vm-host
-Date  : 2026-12-22 18:11:29 UTC
+Date  : 2026-12-23 00:40:09 UTC
 ========================================================================
 
 --- [networks] Read the libvirt networks ---
@@ -62,6 +62,14 @@ Persistent:     yes
 Autostart:      yes
 Bridge:         seg-supervision
 
+$ virsh --connect qemu:///system net-info seg-ia
+Name:           seg-ia
+UUID:           d21f38b1-25ad-4f53-b0d6-5af84afcba6f
+Active:         yes
+Persistent:     yes
+Autostart:      yes
+Bridge:         seg-ia
+
 $ virsh --connect qemu:///system net-info seg-cli
 Name:           seg-cli
 UUID:           2df58aea-c315-4267-bc3d-5c20649cfaee
@@ -77,7 +85,23 @@ Active:         yes
 Persistent:     yes
 Autostart:      yes
 Bridge:         seg-backup
-[OK] Every network is active and starts with the host (9 items)
+
+$ virsh --connect qemu:///system net-info seg-portail
+Name:           seg-portail
+UUID:           9a6f4fca-6582-466d-a985-c3c627c8389e
+Active:         yes
+Persistent:     yes
+Autostart:      yes
+Bridge:         seg-portail
+
+$ virsh --connect qemu:///system net-info seg-nextcloud
+Name:           seg-nextcloud
+UUID:           1feb1de0-7192-403d-af3b-bfee2de5e9b3
+Active:         yes
+Persistent:     yes
+Autostart:      yes
+Bridge:         seg-nextcloud
+[OK] Every network is active and starts with the host (12 items)
 
 --- [networks] Read the forward mode of the nat network ---
 $ virsh --connect qemu:///system net-dumpxml nat --xpath /network/forward/@mode
@@ -97,17 +121,23 @@ $ ip -brief address show dev seg-siem
 seg-siem         UP             
 $ ip -brief address show dev seg-supervision
 seg-supervision  UP             
+$ ip -brief address show dev seg-ia
+seg-ia           UP             
 $ ip -brief address show dev seg-cli
 seg-cli          UP             
 $ ip -brief address show dev seg-backup
 seg-backup       UP             
-[OK] The host has no address on the segments (8 items)
+$ ip -brief address show dev seg-portail
+seg-portail      UP             
+$ ip -brief address show dev seg-nextcloud
+seg-nextcloud    UP             
+[OK] The host has no address on the segments (11 items)
 
 ========================================================================
 PROOF : Check Open vSwitch
 Source: network.yml (--tags verify)
 Target: ovs
-Date  : 2026-12-22 18:11:29 UTC
+Date  : 2026-12-23 00:40:09 UTC
 ========================================================================
 
 --- [ovs] Read the ports of br0 ---
@@ -118,10 +148,13 @@ seg-backup
 seg-cli
 seg-dc
 seg-fs
+seg-ia
+seg-nextcloud
+seg-portail
 seg-siem
 seg-supervision
 seg-trunk
-[OK] Every card and the management port are ports of br0 (9 items)
+[OK] Every card and the management port are ports of br0 (12 items)
 
 --- [ovs] Read the VLAN tag of each port ---
 $ ovs-vsctl get Port seg-trunk tag
@@ -136,13 +169,19 @@ $ ovs-vsctl get Port seg-siem tag
 20
 $ ovs-vsctl get Port seg-supervision tag
 20
+$ ovs-vsctl get Port seg-ia tag
+20
 $ ovs-vsctl get Port seg-cli tag
 30
 $ ovs-vsctl get Port seg-backup tag
 40
+$ ovs-vsctl get Port seg-portail tag
+60
+$ ovs-vsctl get Port seg-nextcloud tag
+60
 $ ovs-vsctl get Port mgmt tag
 10
-[OK] Each access port is on its VLAN, and the trunk on none (9 items)
+[OK] Each access port is on its VLAN, and the trunk on none (12 items)
 
 --- [ovs] Read the state of the segment cards ---
 $ cat /sys/class/net/seg-trunk/operstate
@@ -157,11 +196,17 @@ $ cat /sys/class/net/seg-siem/operstate
 up
 $ cat /sys/class/net/seg-supervision/operstate
 up
+$ cat /sys/class/net/seg-ia/operstate
+up
 $ cat /sys/class/net/seg-cli/operstate
 up
 $ cat /sys/class/net/seg-backup/operstate
 up
-[OK] Every segment card is up (8 items)
+$ cat /sys/class/net/seg-portail/operstate
+up
+$ cat /sys/class/net/seg-nextcloud/operstate
+up
+[OK] Every segment card is up (11 items)
 
 --- [ovs] Read the type of the management port ---
 $ ovs-vsctl get Interface mgmt type

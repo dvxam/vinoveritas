@@ -2,7 +2,7 @@
 PROOF : Check FW01
 Source: firewall.yml (--tags verify)
 Target: fw01
-Date  : 2026-12-22 18:12:10 UTC
+Date  : 2026-12-23 00:40:09 UTC
 ========================================================================
 
 --- [firewall] Read the WAN interface ---
@@ -10,44 +10,51 @@ $ ip -4 -d address show dev wan
 2: wan: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1460 qdisc fq_codel state UP group default qlen 1000
     link/ether 02:50:00:00:00:00 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 68 maxmtu 65535 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 parentbus virtio parentdev virtio0 
     altname enx025000000000
-    inet 192.168.206.166/24 metric 100 brd 192.168.206.255 scope global dynamic wan
-       valid_lft 2928sec preferred_lft 2928sec
+    inet 192.168.206.167/24 metric 100 brd 192.168.206.255 scope global dynamic wan
+       valid_lft 2898sec preferred_lft 2898sec
 [OK] The WAN has an address of the nat network, and its MTU
 
 --- [firewall] Read the default route ---
 $ ip -4 route show default
-default via 192.168.206.1 dev wan proto dhcp src 192.168.206.166 metric 100 
+default via 192.168.206.1 dev wan proto dhcp src 192.168.206.167 metric 100 
 [OK] The default route goes through the nat network's gateway, on wan
 
 --- [firewall] Read the zone interfaces ---
 $ ip -4 -d address show dev admin
-6: admin@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+8: admin@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
     link/ether 02:50:00:00:00:01 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 0 maxmtu 65535 
     vlan protocol 802.1Q id 10 <REORDER_HDR> numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
     inet 10.50.10.1/24 brd 10.50.10.255 scope global admin
        valid_lft forever preferred_lft forever
 
 $ ip -4 -d address show dev serveurs
-5: serveurs@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+7: serveurs@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
     link/ether 02:50:00:00:00:01 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 0 maxmtu 65535 
     vlan protocol 802.1Q id 20 <REORDER_HDR> numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
     inet 10.50.20.1/24 brd 10.50.20.255 scope global serveurs
        valid_lft forever preferred_lft forever
 
 $ ip -4 -d address show dev postes
-4: postes@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+6: postes@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
     link/ether 02:50:00:00:00:01 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 0 maxmtu 65535 
     vlan protocol 802.1Q id 30 <REORDER_HDR> numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
     inet 10.50.30.1/24 brd 10.50.30.255 scope global postes
        valid_lft forever preferred_lft forever
 
 $ ip -4 -d address show dev sauvegarde
-7: sauvegarde@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+4: sauvegarde@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
     link/ether 02:50:00:00:00:01 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 0 maxmtu 65535 
     vlan protocol 802.1Q id 40 <REORDER_HDR> numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
     inet 10.50.40.1/24 brd 10.50.40.255 scope global sauvegarde
        valid_lft forever preferred_lft forever
-[OK] Each zone has its gateway address, on its VLAN of the trunk (admin, serveurs, postes, sauvegarde)
+
+$ ip -4 -d address show dev dmz
+5: dmz@trunk: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
+    link/ether 02:50:00:00:00:01 brd ff:ff:ff:ff:ff:ff promiscuity 0 allmulti 0 minmtu 0 maxmtu 65535 
+    vlan protocol 802.1Q id 60 <REORDER_HDR> numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
+    inet 10.50.60.1/24 brd 10.50.60.255 scope global dmz
+       valid_lft forever preferred_lft forever
+[OK] Each zone has its gateway address, on its VLAN of the trunk (admin, serveurs, postes, sauvegarde, dmz)
 
 --- [firewall] Read IP forwarding ---
 $ cat /proc/sys/net/ipv4/ip_forward
@@ -69,16 +76,18 @@ table inet filter {
 	set sortie_admin {
 		type ipv4_addr
 		flags timeout
-		elements = { 13.224.230.41 timeout 1d expires 23h59m40s60ms,
-			     13.224.230.60 timeout 1d expires 23h59m40s60ms,
-			     13.224.230.89 timeout 1d expires 23h59m40s60ms,
-			     13.224.230.121 timeout 1d expires 23h59m40s60ms,
-			     140.82.121.3 timeout 1d expires 23h59m40s60ms,
-			     151.101.2.132 timeout 1d expires 23h59m40s60ms,
-			     151.101.66.132 timeout 1d expires 23h59m40s60ms,
-			     151.101.130.132 timeout 1d expires 23h59m40s60ms,
-			     151.101.194.132 timeout 1d expires 23h59m40s60ms,
-			     199.232.170.132 timeout 1d expires 23h59m40s60ms }
+		elements = { 4.163.8.144 timeout 1d expires 23h44m592ms,
+			     13.224.230.41 timeout 1d expires 23h59m14s580ms,
+			     13.224.230.60 timeout 1d expires 23h59m14s580ms,
+			     13.224.230.89 timeout 1d expires 23h59m14s580ms,
+			     13.224.230.121 timeout 1d expires 23h59m14s580ms,
+			     74.161.79.192 timeout 1d expires 23h59m14s580ms,
+			     140.82.121.4 timeout 1d expires 23h49m5s592ms,
+			     151.101.2.132 timeout 1d expires 23h59m14s580ms,
+			     151.101.66.132 timeout 1d expires 23h59m14s580ms,
+			     151.101.130.132 timeout 1d expires 23h59m14s580ms,
+			     151.101.194.132 timeout 1d expires 23h59m14s580ms,
+			     199.232.170.132 timeout 1d expires 23h59m14s580ms }
 	}
 
 	chain input {
@@ -92,6 +101,8 @@ table inet filter {
 		iifname "serveurs" ip saddr 10.50.20.10 udp dport 123 accept comment "F9 NTP DC01"
 		iifname "admin" ip saddr 10.50.10.2 meta l4proto { tcp, udp } th dport 53 accept comment "F19 DNS OVS"
 		iifname "sauvegarde" ip saddr 10.50.40.10 meta l4proto { tcp, udp } th dport 53 accept comment "F19 DNS BACKUP01"
+		iifname "dmz" ip saddr { 10.50.60.10, 10.50.60.20 } meta l4proto { tcp, udp } th dport 53 accept comment "F35 DNS DMZ"
+		iifname "dmz" ip saddr { 10.50.60.10, 10.50.60.20 } udp dport 123 accept comment "F35 NTP DMZ"
 		log prefix "fw01 drop input: " level info
 	}
 
@@ -105,6 +116,7 @@ table inet filter {
 		iifname "postes" oifname "wan" ip daddr != { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } tcp dport { 80, 443 } accept comment "F8 Web"
 		iifname "postes" ip daddr 10.50.20.30 tcp dport { 1514, 1515 } accept comment "F23 Wazuh agent POSTES"
 		iifname "postes" ip daddr 10.50.20.40 tcp dport 10051 accept comment "F28 Zabbix agent POSTES"
+		iifname "postes" ip daddr 10.50.20.50 tcp dport 443 accept comment "F38 HTTPS assistant"
 		iifname "serveurs" oifname "wan" ip daddr != { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } tcp dport 443 accept comment "F10 Updates SERVEURS"
 		iifname "admin" ip saddr 10.50.10.0/24 ip daddr 10.50.20.0/24 tcp dport 22 accept comment "F11 SSH SERVEURS"
 		iifname "admin" ip saddr 10.50.10.0/24 ip daddr 10.50.20.10 meta l4proto { tcp, udp } th dport 53 accept comment "F12 DNS DC01"
@@ -116,6 +128,13 @@ table inet filter {
 		iifname "sauvegarde" ip saddr 10.50.40.10 oifname "wan" ip daddr != { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } tcp dport 443 accept comment "F17 Updates BACKUP01"
 		iifname "sauvegarde" ip saddr 10.50.40.10 ip daddr 10.50.20.30 tcp dport { 1514, 1515 } accept comment "F24 Wazuh agent BACKUP01"
 		iifname "sauvegarde" ip saddr 10.50.40.10 ip daddr 10.50.20.40 tcp dport 10051 accept comment "F28 Zabbix agent BACKUP01"
+		iifname "wan" oifname "dmz" ip daddr 10.50.60.10 tcp dport 443 ct status dnat accept comment "F30 HTTPS portal"
+		iifname "dmz" ip saddr 10.50.60.20 ip daddr 10.50.20.10 tcp dport 636 accept comment "F32 LDAPS DC01"
+		iifname "dmz" ip saddr 10.50.60.20 ip daddr 10.50.20.20 tcp dport 445 accept comment "F33 SMB FS01"
+		iifname "dmz" ip saddr { 10.50.60.10, 10.50.60.20 } oifname "wan" ip daddr != { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } tcp dport 443 accept comment "F34 Updates DMZ"
+		iifname "dmz" ip saddr { 10.50.60.10, 10.50.60.20 } ip daddr 10.50.20.40 tcp dport 10051 accept comment "F28 Zabbix agents DMZ"
+		iifname "dmz" ip saddr { 10.50.60.10, 10.50.60.20 } ip daddr 10.50.20.30 tcp dport { 1514, 1515 } accept comment "F37 Wazuh agents DMZ"
+		iifname "admin" ip saddr 10.50.10.0/24 ip daddr 10.50.60.0/24 tcp dport 22 accept comment "F36 SSH DMZ"
 		log prefix "fw01 drop forward: " level info
 	}
 
@@ -124,15 +143,20 @@ table inet filter {
 	}
 }
 table ip nat {
+	chain prerouting {
+		type nat hook prerouting priority dstnat; policy accept;
+		iifname "wan" tcp dport 443 dnat to 10.50.60.10:443 comment "F30 HTTPS portal"
+	}
+
 	chain postrouting {
 		type nat hook postrouting priority srcnat; policy accept;
 		oifname "wan" masquerade comment "Outbound NAT"
 	}
 }
-[OK] Every rule of the matrix is loaded (23 items)
+[OK] Every rule of the matrix is loaded (33 items)
 [OK] The temporary rules not enabled on this run are not loaded (F21 SSH POSTES (temporary), F22 SSH BACKUP01 (temporary))
 [OK] Input and forward drop by default, and log first
-[OK] The zones go out through wan with NAT, without port forwarding
+[OK] The zones go out through wan with NAT, and only the portal is forwarded (F30)
 
 --- [firewall] Read the set sortie_admin ---
 $ nft list set inet filter sortie_admin
@@ -140,29 +164,31 @@ table inet filter {
 	set sortie_admin {
 		type ipv4_addr
 		flags timeout
-		elements = { 13.224.230.41 timeout 1d expires 23h59m39s520ms,
-			     13.224.230.60 timeout 1d expires 23h59m39s520ms,
-			     13.224.230.89 timeout 1d expires 23h59m39s520ms,
-			     13.224.230.121 timeout 1d expires 23h59m39s520ms,
-			     140.82.121.3 timeout 1d expires 23h59m39s520ms,
-			     151.101.2.132 timeout 1d expires 23h59m39s520ms,
-			     151.101.66.132 timeout 1d expires 23h59m39s520ms,
-			     151.101.130.132 timeout 1d expires 23h59m39s520ms,
-			     151.101.194.132 timeout 1d expires 23h59m39s520ms,
-			     199.232.170.132 timeout 1d expires 23h59m39s520ms }
+		elements = { 4.163.8.144 timeout 1d expires 23h43m59s756ms,
+			     13.224.230.41 timeout 1d expires 23h59m13s744ms,
+			     13.224.230.60 timeout 1d expires 23h59m13s744ms,
+			     13.224.230.89 timeout 1d expires 23h59m13s744ms,
+			     13.224.230.121 timeout 1d expires 23h59m13s744ms,
+			     74.161.79.192 timeout 1d expires 23h59m13s744ms,
+			     140.82.121.4 timeout 1d expires 23h49m4s756ms,
+			     151.101.2.132 timeout 1d expires 23h59m13s744ms,
+			     151.101.66.132 timeout 1d expires 23h59m13s744ms,
+			     151.101.130.132 timeout 1d expires 23h59m13s744ms,
+			     151.101.194.132 timeout 1d expires 23h59m13s744ms,
+			     199.232.170.132 timeout 1d expires 23h59m13s744ms }
 	}
 }
 [OK] The set sortie_admin holds the resolved addresses
 
 --- [firewall] Read the DHCP server configuration ---
 $ runuser -u _kea -- kea-dhcp4 -t /etc/kea/kea-dhcp4.conf
-2026-12-22 18:12:17.114 INFO  [kea-dhcp4.hosts/35834.139682857514944] HOSTS_BACKENDS_REGISTERED the following host backend types are available: mysql postgresql 
-2026-12-22 18:12:17.114 WARN  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_MT_DISABLED_QUEUE_CONTROL disabling dhcp queue control when multi-threading is enabled.
-2026-12-22 18:12:17.114 WARN  [kea-dhcp4.dhcp4/35834.139682857514944] DHCP4_RESERVATIONS_LOOKUP_FIRST_ENABLED Multi-threading is enabled and host reservations lookup is always performed first.
-2026-12-22 18:12:17.114 INFO  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_CFGMGR_NEW_SUBNET4 a new subnet has been added to configuration: 10.50.30.0/24 with params: valid-lifetime=86400
-2026-12-22 18:12:17.115 INFO  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_CFGMGR_SOCKET_TYPE_SELECT using socket type raw
-2026-12-22 18:12:17.115 INFO  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_CFGMGR_ADD_IFACE listening on interface postes
-2026-12-22 18:12:17.115 INFO  [kea-dhcp4.dhcpsrv/35834.139682857514944] DHCPSRV_CFGMGR_SOCKET_TYPE_DEFAULT "dhcp-socket-type" not specified , using default socket type raw
+2026-12-23 00:40:24.741 INFO  [kea-dhcp4.hosts/14684.140186688731072] HOSTS_BACKENDS_REGISTERED the following host backend types are available: mysql postgresql 
+2026-12-23 00:40:24.742 WARN  [kea-dhcp4.dhcpsrv/14684.140186688731072] DHCPSRV_MT_DISABLED_QUEUE_CONTROL disabling dhcp queue control when multi-threading is enabled.
+2026-12-23 00:40:24.742 WARN  [kea-dhcp4.dhcp4/14684.140186688731072] DHCP4_RESERVATIONS_LOOKUP_FIRST_ENABLED Multi-threading is enabled and host reservations lookup is always performed first.
+2026-12-23 00:40:24.742 INFO  [kea-dhcp4.dhcpsrv/14684.140186688731072] DHCPSRV_CFGMGR_NEW_SUBNET4 a new subnet has been added to configuration: 10.50.30.0/24 with params: valid-lifetime=86400
+2026-12-23 00:40:24.742 INFO  [kea-dhcp4.dhcpsrv/14684.140186688731072] DHCPSRV_CFGMGR_SOCKET_TYPE_SELECT using socket type raw
+2026-12-23 00:40:24.742 INFO  [kea-dhcp4.dhcpsrv/14684.140186688731072] DHCPSRV_CFGMGR_ADD_IFACE listening on interface postes
+2026-12-23 00:40:24.742 INFO  [kea-dhcp4.dhcpsrv/14684.140186688731072] DHCPSRV_CFGMGR_SOCKET_TYPE_DEFAULT "dhcp-socket-type" not specified , using default socket type raw
 
 --- [firewall] Read the DHCP server configuration file ---
 [file] /etc/kea/kea-dhcp4.conf

@@ -2,7 +2,7 @@
 
 - name: Ask the questions
   ansible.builtin.command:
-    cmd: python3 -I -c {{ lookup('ansible.builtin.file', 'ia-ask') | quote }} /etc/ia-index/config.json {{ ia_webui_admin_password_path }}
+    cmd: /usr/local/sbin/ia-ask /etc/ia-index/config.json {{ ia_webui_admin_password_path }}
     stdin: "{{ file_index_test_questions | to_json }}"
   register: file_index_answers
   changed_when: false

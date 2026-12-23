@@ -375,7 +375,11 @@ Playbook #gh-fichier("infra/12-ia/ansible/ia.yml") (`--tags verify`), rôles
 `debian_base`, `data_encryption`, `ollama`, `open_webui` et `file_index`, puis questions de test
 (`mise run ia:test-proof`).
 
-#todo[preuves `ia-verify.txt` et `ia-questions-verify.txt`]
+#preuve("ia-verify.txt", [Contrôles d'IA01 : volume chiffré, modèles, comptes,
+  absence d'accès à Internet, droits de chaque base]) <preuve-ia>
+
+#preuve("ia-questions-verify.txt", [Questions à l'assistant : bases consultées
+  par chaque service, puis salaire demandé par RH et par Commercial])
 
 == Recette transverse (flux, annuaire et partages)
 

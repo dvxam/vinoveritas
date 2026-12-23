@@ -358,8 +358,8 @@ cherche que dans les bases de la personne, et le modèle ne reçoit rien d'autre
 - un droit retiré ne vaut qu'à la connexion suivante, 8~heures au plus tard, et
   les réponses déjà reçues restent dans l'historique de la personne ;
 - le modèle peut se tromper : la source citée permet de vérifier ;
-- sans carte graphique, une réponse demande de quelques dizaines de secondes à
-  quelques minutes, surtout pour la Direction, qui lit six partages ; une seule
+- sans carte graphique, une réponse demande 22 à 52~secondes dans les tests
+  (4 si la question vient d'être posée), et plus encore pour la Direction, qui lit six partages ; une seule
   question est traitée à la fois ;
 - le certificat est autosigné ; Ollama et Open WebUI ne sont pas des paquets
   Debian : leurs mises à jour se font en changeant la version dans le code.

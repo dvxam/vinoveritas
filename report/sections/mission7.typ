@@ -85,9 +85,9 @@ Les contrôles en lecture seule (`verify.yml` des rôles `zabbix_server` et
 #section(<annexe-preuves>)) valident les services de SUPERVISION01, la
 console HTTPS seule, le refus du mot de passe par défaut d'`Admin`,
 l'absence de port d'écoute sur les agents, les droits `0640` de la clé PSK,
-la remontée chiffrée des sept premières machines et l'état sans erreur de leurs
-24~contrôles de services et de ports. PORTAIL01, NEXTCLOUD01 et IA01, ajoutés ensuite,
-restent à relever.
+la remontée chiffrée de huit machines, dont IA01, et l'état sans erreur de leurs
+28~contrôles de services et de ports. PORTAIL01 et NEXTCLOUD01 sont déclarés,
+mais leurs agents restent à installer. Les captures datent d'avant l'ajout d'IA01.
 
 #capture("m7-01-zabbix-tableau-de-bord.png", [Tableau de bord de Zabbix : sept
   machines suivies, un seul problème ouvert, de niveau information, sur FW01])

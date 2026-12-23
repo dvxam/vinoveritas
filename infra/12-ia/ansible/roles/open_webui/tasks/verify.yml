@@ -60,7 +60,10 @@
 # From the machine itself, then from the containers: the first one proves the test is valid
 - name: Try to reach the Internet
   ansible.builtin.command:
-    argv: "{{ item.via + ['timeout', '5', 'bash', '-c', 'exec 3<>/dev/tcp/deb.debian.org/443'] }}"
+    argv: "{{ item.via + ['perl', '-MIO::Socket::INET', '-e', probe] }}"
+  vars:
+    # Its own delay: in a container, timeout may not stop the command it runs
+    probe: 'exit(IO::Socket::INET->new(PeerAddr => "deb.debian.org:443", Timeout => 5) ? 0 : 1)'
   loop:
     - { name: IA01, via: [], open: true }
     - { name: ollama, via: [podman, exec, ollama], open: false }

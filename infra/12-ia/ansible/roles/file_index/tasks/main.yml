@@ -42,6 +42,14 @@
     mode: "0755"
   register: file_index_script
 
+- name: Install the script of the question test
+  ansible.builtin.copy:
+    src: ia-ask
+    dest: /usr/local/sbin/ia-ask
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: Install the systemd units
   ansible.builtin.template:
     src: "{{ item }}.j2"

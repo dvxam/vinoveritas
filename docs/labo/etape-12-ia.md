@@ -90,7 +90,7 @@ mise run ia:test-proof   # Ce que chaque service peut demander, et preuve
 
 Le certificat est autosigné : le navigateur affiche un avertissement.
 
-**Vitesse** : sans carte graphique, une réponse prend de quelques dizaines de secondes à quelques minutes, et les questions sont traitées une par une. Plus un service lit de partages, plus c'est long : la Direction attend le plus. `mise run ia:test-proof` affiche le temps et le nombre de tokens par seconde mesurés sur la VM.
+**Vitesse** : sans carte graphique, une réponse a pris 22 à 52 secondes dans les tests du labo (4 si la question vient d'être posée), et les questions sont traitées une par une. Plus un service lit de partages, plus c'est long : la Direction attend le plus. `mise run ia:test-proof` affiche le temps et le nombre de tokens par seconde mesurés sur la VM.
 
 **Vérifier la réponse** : le modèle peut se tromper. Ouvrir la source citée avant de s'appuyer dessus.
 

@@ -11,6 +11,24 @@
     name: [podman, nginx, openssl]
     cache_valid_time: 3600
 
+# On by default in the Debian image: names resolved by asking the neighbours, whoever answers
+- name: Create the directory of the resolver settings
+  ansible.builtin.file:
+    path: /etc/systemd/resolved.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Only resolve names through DC01
+  ansible.builtin.copy:
+    dest: /etc/systemd/resolved.conf.d/10-no-llmnr.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible
+      [Resolve]
+      LLMNR=no
+      MulticastDNS=no
+  notify: Restart systemd-resolved
+
 - name: Look for the image
   ansible.builtin.command: podman image exists {{ open_webui_image }}
   register: open_webui_image_present

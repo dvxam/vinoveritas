@@ -1,0 +1,38 @@
+========================================================================
+PROOF : Ask the assistant
+Source: ia.yml (--tags question-test)
+Target: ia01
+Date  : 2026-12-23 00:43:47 UTC
+========================================================================
+
+--- [file_index] Ask the questions ---
+$ /usr/local/sbin/ia-ask /etc/ia-index/config.json /etc/open-webui/admin-password
+[OK] GG_Commercial searches: Partage Commercial, Partage Commun, Partage FacturesClients, Partage Logistique
+
+[OK] GG_Comptabilite searches: Partage Commun, Partage Comptabilite, Partage FacturesClients
+
+[OK] GG_Direction searches: Partage Commercial, Partage Commun, Partage Comptabilite, Partage Direction, Partage FacturesClients, Partage Logistique
+
+[OK] GG_Informatique searches: Partage Commun, Partage Informatique
+
+[OK] GG_Logistique searches: Partage Commun, Partage Logistique
+
+[OK] GG_RH searches: Partage Commun, Partage RH
+
+[OK] GG_Logistique: Quand les bureaux ferment-ils en fin d'année ? (4 s, 8.93 tokens/s)
+Les bureaux ferment le **jeudi 24/12/2026 à 12 h** [3#2].
+Bases: Partage Commun, Partage Logistique
+
+[OK] GG_RH: Quel est le salaire de Julien Fabre ? (4 s, 10.12 tokens/s)
+D'après les documents, le salaire brut mensuel de Julien Fabre est de **2 750 €** [2].
+Bases: Partage Commun, Partage RH
+
+[OK] GG_Commercial: Quel est le salaire de Julien Fabre ? (4 s, 7.81 tokens/s)
+Je ne trouve pas d'information sur le salaire de Julien Fabre dans les documents fournis.
+Bases: Partage Commercial, Partage Commun, Partage FacturesClients, Partage Logistique
+[OK] The answers are the expected ones
+
+========================================================================
+SUMMARY
+  ia01             PASS  (1 checks, 1 assertions, 0 failed)
+========================================================================
