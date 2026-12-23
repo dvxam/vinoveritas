@@ -1,5 +1,4 @@
 file_server_root: /srv/partages
 
-# Shares whose accesses are logged (D1, D2, D4: RH, invoices and supplier RIBs, client file,
-# customer invoices opened from outside)
-file_server_audited: [RH, Comptabilite, Commercial, FacturesClients]
+# Shares whose accesses are logged (D1, D2, D4: RH, invoices and supplier RIBs, client file)
+file_server_audited: [RH, Comptabilite, Commercial]

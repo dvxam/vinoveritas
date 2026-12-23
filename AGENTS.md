@@ -21,12 +21,10 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 | `infra/4-admin/` | Étape 4 : ADMIN01, poste d'administration Debian 13 hors domaine |
 | `infra/5-dc/` | Étape 5 : DC01, Samba AD DC sur Debian 13 (domaine, DNS, NTP, OU, comptes, groupes, sauvegarde) |
 | `infra/6-files/` | Étape 6 : FS01, Samba membre du domaine sur Debian 13 (partages, ACL, volume LUKS2, audit) |
-| `infra/6-files/samples/` | Documents fictifs des partages (fiches clients, factures, RH…) : `dataset.yaml`, `documents/*.md`, `generate.py` |
 | `infra/7-client/` | Étape 7 : CLIENT01, Ubuntu Desktop joint au domaine (realmd, SSSD) |
 | `infra/8-supervision/` | Étape 8 : SUPERVISION01, Zabbix 7.0 LTS sur Debian 13, et agents des autres machines |
 | `infra/9-siem/` | Étape 9 : SIEM01, Wazuh 4.14 sur Debian 13, agents et règles de détection |
 | `infra/10-backup/` | Étape 10 : BACKUP01, sauvegardes restic de FS01 et DC01 sur Debian 13, hors domaine, console web Backrest en lecture seule |
-| `infra/11-nextcloud/` | Étape 11 : DMZ, PORTAIL01 (nginx) et NEXTCLOUD01 (Nextcloud 34) sur Debian 13, hors domaine, accès externe des commerciaux, en lecture seule |
 | `infra/tests/` | Tests de recette transverses (`recette.yml` : flux M3, annuaire M4, partages SMB 3 et audit M5) |
 | `infra/ansible/` | Ansible partagé par les étapes : `inventory.yml`, `group_vars/all.yml` (adressage, comptes `ad_users`, matrice `shares`, chemins des secrets), `roles/` communs, `secrets/` (hors Git) |
 | `infra/modules/` | Modules OpenTofu communs aux étapes (`debian_vm` : VM cloud-init, Debian ou Ubuntu, cartes nommées, VLAN) |
@@ -34,7 +32,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 | `infra/bin/lab` | Dispatcher des étapes (`plan`, `apply`, `ansible`, `verify`, `proof`, `up`, `ssh`, `forget-key`) |
 | `infra/bin/lab-ssh` | Exécute `ssh -F infra/ssh_config`, pour OpenTofu `libvirt`, SSH interactif et les tunnels web |
 | `infra/bin/lab-passwords` | Liste des comptes et de leurs mots de passe (`mise run passwords`), lue dans `group_vars/all.yml` et `secrets/` |
-| `mise.toml` | Versions des outils et 43 tâches de pilotage (labo, tests, rapport, documentation) |
+| `mise.toml` | Versions des outils et 39 tâches de pilotage (labo, tests, rapport, documentation) |
 | `.github/workflows/` | `report.yml` (compile le rapport), `pages.yml` (site MkDocs + PDF), `pr-title.yml` (titre de PR), `release.yml` (semantic-release) |
 
 ## Règles
@@ -43,7 +41,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 - **Migration progressive** : ne reprendre des anciens dépôts que l'étape demandée. Ne pas copier en bloc ; réécrire proprement ce qui est repris.
 - **Langues** : documentation (README, rapport) en français ; code, noms de ressources, variables, commentaires et messages de commit en anglais. Exception : le rapport Typst, commentaires compris, est en français.
 - **Ne rien inventer** sur l'environnement réel (plage IP de l'école, réglages GCP…) : poser la question, ou laisser le point visible comme « à compléter ».
-- **Rien de sensible versionné** : `*.tfvars`, état OpenTofu, secrets Ansible (`infra/ansible/secrets/` : mot de passe d'`Administrator`, clé de secours LUKS de FS01, secrets de Zabbix et Wazuh, mot de passe de `svc-backup` clé du dépôt restic, mot de passe de Backrest, secrets de Nextcloud) restent hors Git (voir `.gitignore`). Exception voulue : les mots de passe initiaux des comptes du domaine se déduisent du login (`ad_initial_password_suffix`).
+- **Rien de sensible versionné** : `*.tfvars`, état OpenTofu, secrets Ansible (`infra/ansible/secrets/` : mot de passe d'`Administrator`, clé de secours LUKS de FS01, secrets de Zabbix et Wazuh, mot de passe de `svc-backup` clé du dépôt restic, mot de passe de Backrest) restent hors Git (voir `.gitignore`). Exception voulue : les mots de passe initiaux des comptes du domaine se déduisent du login (`ad_initial_password_suffix`).
 - **Code peu commenté** : un commentaire seulement quand le code ne dit pas le pourquoi.
 
 ## Git, versions et pull requests
@@ -58,7 +56,7 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 - **OpenTofu** (pas Terraform), état dans le bucket GCS `vinoveritas-1312-tofu-state`, un préfixe par dossier. Committer les `.terraform.lock.hcl`.
 - **Dossiers numérotés** dans l'ordre de lancement (`infra/1-host`, puis les suivants). Dans chaque étape, `tofu/` pour les ressources créées par OpenTofu et `ansible/` pour la configuration à l'intérieur des machines.
 - **Un `README.md` court par étape** (`infra/<étape>/`), et dans `infra/modules/debian_vm/` et `infra/ansible/` : fiche-repère concise (15–25 lignes : rôle en 1 phrase, contenu `tofu/` et `ansible/`, commandes `mise`, lien vers la page complète de `docs/labo/`). Toute la documentation détaillée et les schémas Mermaid du labo vivent dans `docs/` (source unique du labo, structurée en entonnoir : *En clair → Déployer → `???` Sous le capot*).
-- **mise** : versions des outils (`[tools]`) et commandes (`[tasks]`) dans `mise.toml`. Les opérations par étape passent par les tâches génériques (`mise run plan|apply|ansible|verify|proof|up <step>`, `mise run ssh [host|step]`, `mise run forget-key <host|step>`) via `infra/bin/lab` ; les tâches spécifiques ou globales gardent un nom dédié (`firewall:open-f21`, `firewall:open-f22`, `backup:web`, `backup:restore-proof`, `files:web`, `files:samples`, `supervision:web`, `siem:web`, `nextcloud:web`, `nextcloud:agents`, `nextcloud:test-proof`, `nextcloud:android`, `lab:up`, `lab:test-proof`, `report:pdf`, `docs:build`). La chaîne SSH n'est décrite qu'à un seul endroit : `infra/ssh_config`.
+- **mise** : versions des outils (`[tools]`) et commandes (`[tasks]`) dans `mise.toml`. Les opérations par étape passent par les tâches génériques (`mise run plan|apply|ansible|verify|proof|up <step>`, `mise run ssh [host|step]`, `mise run forget-key <host|step>`) via `infra/bin/lab` ; les tâches spécifiques ou globales gardent un nom dédié (`firewall:open-f21`, `firewall:open-f22`, `backup:web`, `backup:restore-proof`, `files:web`, `files:samples`, `supervision:web`, `siem:web`, `lab:up`, `lab:test-proof`, `report:pdf`, `docs:build`). La chaîne SSH n'est décrite qu'à un seul endroit : `infra/ssh_config`.
 - **Accès** : pas d'adresse publique ni de port ouvert sur Internet ; sortie par Cloud NAT. SSH par IAP seulement ; le reste (libvirt, Ansible, Cockpit, consoles des VM) passe par ce SSH via `infra/ssh_config`.
 - **Contrôles** : chaque rôle Ansible a un `tasks/verify.yml` en lecture seule, lancé par un play marqué `verify` à la fin du playbook (`mise run verify <step>`). `mise run proof <step>` enregistre leur sortie dans `report/preuves/<step>-verify.txt`, à committer.
 - Cockpit sert à regarder et à démarrer ou arrêter les VM ; créer ou modifier une VM reste le travail du code.
@@ -76,9 +74,9 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 - **Vino Veritas**, négociant en vins à Bordeaux, 30 collaborateurs, site unique (bureaux + chai). Services : Direction, RH, Comptabilité, Informatique, Commercial, Logistique.
 - Enjeux : disponibilité en **novembre-décembre**, confidentialité du **fichier clients / tarifs** et des **données RH**, intégrité face à la **fraude au RIB**.
 - Point de départ : un **audit défavorable** (comptes partagés, utilisateurs admins, NAS ouvert à tous, sauvegarde USB jamais testée).
-- Commerciaux itinérants : consultation des fichiers par Nextcloud, en lecture seule. Hors périmètre : VPN et sécurité des portables.
-- Domaine AD `vinoveritas.local` ; adressage `10.50.0.0/16` ; VLAN 10 ADMIN, 20 SERVEURS, 30 POSTES, 40 SAUVEGARDE, 60 DMZ (50 réservé au VPN NOMADES).
-- Machines : FW01 (pare-feu, Debian 13, nftables) ; DC01 (Samba AD DC) et FS01 (Samba, membre du domaine) sous **Debian 13** ; CLIENT01 sous **Ubuntu Desktop** ; ADMIN01, BACKUP01, SIEM01 (Wazuh), SUPERVISION01 (Zabbix), PORTAIL01, NEXTCLOUD01 et la VM Open vSwitch sous **Debian 13**, hors domaine.
+- Hors périmètre : VPN des commerciaux itinérants (phase 2).
+- Domaine AD `vinoveritas.local` ; adressage `10.50.0.0/16` ; VLAN 10 ADMIN, 20 SERVEURS, 30 POSTES, 40 SAUVEGARDE.
+- Machines : FW01 (pare-feu, Debian 13, nftables) ; DC01 (Samba AD DC) et FS01 (Samba, membre du domaine) sous **Debian 13** ; CLIENT01 sous **Ubuntu Desktop** ; ADMIN01, BACKUP01, SIEM01 (Wazuh), SUPERVISION01 (Zabbix) et la VM Open vSwitch sous **Debian 13**, hors domaine.
 - **Écart au sujet** : le sujet prévoit pfSense, Windows Server 2022 (DC01, FS01) et Windows 11 (CLIENT01) ; l'auteur les a remplacés par choix (FW01, Samba, Ubuntu). L'écart est documenté dans le rapport (`contexte.typ` et mission 2).
 
 ### Identifiants (stables, ne pas renuméroter sans tout mettre à jour)

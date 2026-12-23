@@ -30,7 +30,7 @@ relevé des écarts.
 // ------------------------------------------------------------------
 Les réseaux virtuels (hôte GCP en #section(<m2-hote>), câblage et VLAN en
 #section(<m2-cablage>)) sont créés par OpenTofu avant les VM : le réseau
-`nat` (`192.168.206.0/24`, passerelle `.1` et DHCP sur l'hôte) et les dix
+`nat` (`192.168.206.0/24`, passerelle `.1` et DHCP sur l'hôte) et les huit
 segments isolés. Le réseau `default` de libvirt reste inactif.
 
 - *Adresses MAC fixes* (`02:50:00:00:<VLAN>:<machine>`, ex. `:20:10` pour
@@ -38,8 +38,7 @@ segments isolés. Le réseau `default` de libvirt reste inactif.
   cartes d'OVS et de FW01.
 - *Ordre de déploiement* : réseaux et VM OVS (`mise run up network`), puis
   FW01 (`firewall`), ADMIN01 (`admin`), DC01 (`dc`), FS01 (`files`),
-  CLIENT01 (`client`), SUPERVISION01 (`supervision`), SIEM01 (`siem`),
-  BACKUP01 (`backup`), puis PORTAIL01 et NEXTCLOUD01 (`nextcloud`). Toutes les VM partent d'une image
+  CLIENT01 (`client`), SUPERVISION01 (`supervision`) et SIEM01 (`siem`). Toutes les VM partent d'une image
   cloud (Debian~13, Ubuntu 26.04 pour CLIENT01) configurée par cloud-init,
   puis par Ansible depuis le poste d'administration, en passant par
   l'interface `mgmt` d'OVS dans la zone ADMIN.
@@ -86,16 +85,15 @@ segments isolés. Le réseau `default` de libvirt reste inactif.
 FW01 est une VM Debian~13 (2 vCPU, 1~Go) à deux cartes, nommées par
 cloud-init à partir de leur adresse MAC : `wan` sur le réseau `nat` (DHCP
 de l'« école ») et `trunk` sur `seg-trunk`. Cloud-init crée aussi les
-cinq interfaces VLAN du trunk, nommées d'après leur zone et portant la
-passerelle `.1` de chacune (`admin`, `serveurs`, `postes`, `sauvegarde`,
-`dmz`). FW01 est donc joignable dès le premier démarrage depuis la zone ADMIN,
+quatre interfaces VLAN du trunk, nommées d'après leur zone et portant la
+passerelle `.1` de chacune (`admin`, `serveurs`, `postes`, `sauvegarde`).
+FW01 est donc joignable dès le premier démarrage depuis la zone ADMIN,
 sans installation à la console.
 
 Le rôle Ansible `firewall` déploie ensuite le reste, à partir du plan
 d'adressage unique (#section(<m2-ip>)) :
 - *Routage* entre les zones (`net.ipv4.ip_forward`) et *NAT sortant*
-  (`masquerade`) sur `wan`, avec une seule redirection de port, 443 vers
-  PORTAIL01 (F30) ;
+  (`masquerade`) sur `wan`, sans redirection de port (X1) ;
 - *DHCP* (Kea) sur POSTES uniquement (`.100`–`.199`, DNS = DC01, domaine
   `vinoveritas.local`), avec une seule réservation, celle de CLIENT01
   (#section(<m2-ip>)) ;
@@ -119,7 +117,7 @@ La matrice de la mission~2 (#section(<m2-flux>)) est traduite directement en
 règles nftables (table `inet filter`) selon quatre principes :
 - *refus par défaut journalisé* : les chaînes `input` et `forward` ont la
   politique `drop` et finissent par une règle `log` (préfixe `fw01 drop`) ;
-  les flux X1–X9 n'ont pas de règle dédiée ;
+  les flux X1–X8 n'ont pas de règle dédiée ;
 - *une règle = un flux autorisé*, posée sur l'interface d'entrée et
   commentée avec son identifiant (`F7 SMB FS01`…) : `nft list ruleset` se
   lit avec la matrice à côté ;
@@ -134,7 +132,7 @@ règles nftables (table `inet filter`) selon quatre principes :
   ([Variable ou ensemble], [Contenu], [Utilisé par]),
   taille: petit,
 
-  [`$DC01`, `$FS01`, `$SIEM01`, `$SUPERVISION01`, `$ADMIN01`, `$OVS`, `$BACKUP01`, `$PORTAIL01`, `$NEXTCLOUD01`],
+  [`$DC01`, `$FS01`, `$SIEM01`, `$SUPERVISION01`, `$ADMIN01`, `$OVS`, `$BACKUP01`],
   [Adresse de chaque machine],                                   [Toutes les zones],
   [`$NET_ADMIN`, `$NET_SERVEURS`, `$NET_POSTES`, `$NET_SAUVEGARDE`],
   [Réseau de chaque zone],                                       [F11, F21…],
@@ -145,7 +143,7 @@ règles nftables (table `inet filter`) selon quatre principes :
    `packages.wazuh.com`, relevées chaque minute],      [F18],
   [`$AD_TCP`],         [53, 88, 464, 389, 3268, 445],            [F1–F4],
   [`$AD_UDP`],         [53, 88, 464, 389, 123],                  [F1–F3, F6],
-  [`$WAZUH_AGENT`],    [1514, 1515],                             [F23, F24, F37],
+  [`$WAZUH_AGENT`],    [1514, 1515],                             [F23, F24],
   [`$SIEM_ADMIN`],     [443, 22, 1514, 1515],                    [F25],
   [`$ZABBIX_SERVER`],  [10051],                                  [F28],
 )
@@ -160,9 +158,8 @@ Unbound garde ses réponses au moins 5~minutes.
 
 Points particuliers de la mise en œuvre (détail dans la matrice
 #section(<m2-flux>)) :
-- *WAN* : aucune règle d'entrée vers FW01 lui-même ; en dehors du trafic de
-  retour (`ct state established,related`), seul le port 443 passe, vers
-  PORTAIL01, et seulement par la redirection (`ct status dnat`, F30) (X1, X2). F20 et F26, émis par
+- *WAN* : aucune règle d'entrée ; seul le trafic de retour
+  (`ct state established,related`) passe (X1, X2). F20 et F26, émis par
   FW01 lui-même, sortent par la chaîne `output`, ouverte.
 - *POSTES* : le DHCP (F16) est ouvert dans la chaîne `input` ; X5 (DNS
   externe) est doublement bloqué (pas de règle vers 53 hors DC01, Unbound

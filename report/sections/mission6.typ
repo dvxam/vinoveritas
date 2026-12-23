@@ -161,6 +161,5 @@ jour automatiques. La remontée de l'agent Zabbix est vérifiée dans
 
   [Disque du poste non chiffré],
   [Enjeu limité pour des postes fixes sur site unique],
-  [À prévoir pour les portables des commerciaux itinérants ; l'accès distant
-   (#section(<m2-portail>)) leur évite de copier les partages],
+  [Prévu en phase~2 pour les portables des commerciaux itinérants],
 )

@@ -63,7 +63,7 @@
 - name: Log in
   ansible.builtin.include_tasks: login.yml
 
-# The first contact of an agent takes up to
+# CLIENT01 is a workstation: it may be switched off. The first contact of an agent takes up to
 # two minutes.
 - name: Wait for the agents to report
   ansible.builtin.uri:
@@ -75,7 +75,7 @@
     ca_path: "{{ zabbix_server_tls_cert }}"
   register: zabbix_server_machines
   until: >-
-    zabbix_server_machines.json.result | default([]) | rejectattr('host', 'in', zabbix_server_optional)
+    zabbix_server_machines.json.result | default([]) | rejectattr('host', 'eq', 'CLIENT01')
     | rejectattr('active_available', 'eq', '1') | list | length == 0
   retries: 18
   delay: 10
@@ -87,7 +87,7 @@
     that:
       - machine.status | default('') == '0'
       - machine.tls_accept | default('') == '2'
-      - machine.active_available | default('') == '1' or item.name in zabbix_server_optional
+      - machine.active_available | default('') == '1' or item.name == 'CLIENT01'
     fail_msg: "{{ item.name }}: {{ machine | default('not declared', true) }}"
     quiet: true
   vars:

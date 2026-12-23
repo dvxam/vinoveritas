@@ -25,10 +25,6 @@ Host siem01
     HostName 10.50.20.30
 Host supervision01
     HostName 10.50.20.40
-Host portail01
-    HostName 10.50.60.10
-Host nextcloud01
-    HostName 10.50.60.20
 # F22 only accepts ADMIN01: one more hop, set before the general ProxyJump below
 Host backup01 10.50.40.10
     HostName 10.50.40.10
@@ -37,7 +33,7 @@ Host client01 10.50.30.100
     HostName 10.50.30.100
     User ubuntu
 
-Host fw01 admin01 dc01 fs01 siem01 supervision01 portail01 nextcloud01 backup01 client01 10.50.*
+Host fw01 admin01 dc01 fs01 siem01 supervision01 backup01 client01 10.50.*
     User debian
     ProxyJump ovs
 

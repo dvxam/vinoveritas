@@ -139,12 +139,6 @@
     - name: DC01 Samba AD Domain Admins change (R5)
       rule: "100136"
       log: '  {"timestamp": "2026-12-22T18:00:00+0100", "type": "dsdbChange", "dsdbChange": {"operation": "Modify", "dn": "CN=Domain Admins,CN=Users,DC=vinoveritas,DC=local", "status": "Success"}}'
-    - name: NEXTCLOUD01 wrong password (R16)
-      rule: "100141"
-      log: 'Dec 22 18:00:00 nextcloud01 acces-externe[1234]: {"reqId":"a","level":2,"time":"2026-12-22T17:00:00+00:00","remoteAddr":"192.168.206.1","user":"--","app":"core","method":"POST","url":"/index.php/login","message":"Login failed: camille.petit (Remote IP: 192.168.206.1)"}'
-    - name: NEXTCLOUD01 wrong six-digit code (R16)
-      rule: "100142"
-      log: 'Dec 22 18:00:00 nextcloud01 acces-externe[1234]: {"reqId":"b","level":2,"time":"2026-12-22T17:00:00+00:00","remoteAddr":"192.168.206.1","user":"camille.petit","app":"core","method":"POST","url":"/index.php/login/challenge/totp","message":"Two-factor challenge failed: camille.petit (Remote IP: 192.168.206.1)"}'
   loop_control:
     label: "{{ item.name }}"
   register: wazuh_server_logtest
@@ -160,12 +154,12 @@
   loop_control:
     label: "{{ item.item.name }} -> rule {{ item.item.rule }}"
 
-# Newly enrolled agents take a few seconds.
+# CLIENT01 is a workstation: it may be switched off. Newly enrolled agents take a few seconds.
 - name: Wait for the Wazuh agents to connect
   ansible.builtin.command: /var/ossec/bin/agent_control -l
   register: wazuh_server_agents
   until: >-
-    (wazuh_server_expected_agents | reject('in', wazuh_server_optional_agents)
+    (wazuh_server_expected_agents | reject('equalto', 'CLIENT01')
      | map('regex_replace', '^(.*)$', 'Name: \\1,')
      | reject('in', wazuh_server_agents.stdout_lines | select('search', 'Active') | join('\n'))
      | list | length) == 0
@@ -181,7 +175,7 @@
        | select('search', 'Name: ' ~ item ~ ',')
        | select('search', 'Active')
        | list | length > 0)
-      or item in wazuh_server_optional_agents
+      or item == 'CLIENT01'
     fail_msg: "{{ item }} not active in:\n{{ wazuh_server_agents.stdout }}"
     quiet: true
   loop: "{{ wazuh_server_expected_agents }}"

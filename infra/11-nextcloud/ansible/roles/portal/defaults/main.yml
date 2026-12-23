@@ -1,5 +1,0 @@
-portal_backend_fqdn: "nextcloud01.{{ lab_domain }}"
-portal_backend_cert: /etc/nginx/nextcloud01.crt
-portal_tls_cert: /etc/ssl/certs/portal.crt
-portal_tls_key: /etc/ssl/private/portal.key
-portal_upload_max: 1g

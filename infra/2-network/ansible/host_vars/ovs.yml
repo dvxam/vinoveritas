@@ -9,8 +9,6 @@ ovs_cards:
   - { link: seg-supervision, mac: "02:50:00:00:01:23", vlan: 20 }
   - { link: seg-cli, mac: "02:50:00:00:01:30", vlan: 30 }
   - { link: seg-backup, mac: "02:50:00:00:01:40", vlan: 40 }
-  - { link: seg-portail, mac: "02:50:00:00:01:60", vlan: 60 }
-  - { link: seg-nextcloud, mac: "02:50:00:00:01:61", vlan: 60 }
 
 # Internal port of the bridge, to administer OVS from the ADMIN zone (flow F14)
 ovs_mgmt:

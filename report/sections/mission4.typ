@@ -238,58 +238,7 @@ SYSVOL.
 // ------------------------------------------------------------------
 == Étude MFA <m4-mfa>
 // ------------------------------------------------------------------
-Un mot de passe volé par phishing (R3) suffit à ouvrir un compte. Un second
-facteur demande en plus un objet que l'attaquant n'a pas. Où l'exiger ?
-
-#tableau(
-  (3.4cm, auto, 1fr),
-  ([Accès], [MFA], [Raison]),
-  taille: petit,
-
-  [Accès distant (NEXTCLOUD01)], [*Oui, imposée à tous*],
-  [Joignable de l'extérieur : le mot de passe serait la seule barrière (R16)],
-  [Poste d'administration (ADMIN01)], [Prévue, *non réalisée*],
-  [Ouvre toute l'infrastructure (R5). Aujourd'hui : SSH par clé seulement,
-   depuis la zone ADMIN],
-  [Postes du domaine (CLIENT01)], [Non],
-  [Kerberos et SSSD n'offrent pas de code à usage unique avec Samba AD ;
-   l'accès suppose d'être dans les locaux],
-)
-
-*Méthode retenue : le code à usage unique (TOTP)*, six chiffres recalculés
-toutes les 30~secondes par une application du téléphone (Aegis, Google ou
-Microsoft Authenticator). La norme est ouverte (RFC~6238), gratuite, et marche
-sans réseau. Le SMS est payant et détournable ; une clé FIDO2 résiste mieux au
-phishing, mais il faut en acheter une par personne.
-
-*Parcours* (`user_ldap` et `twofactor_totp` de Nextcloud) :
-+ le commercial saisit son identifiant et son mot de passe du domaine, que
-  DC01 vérifie en LDAPS (F32) ;
-+ à la première connexion, un QR code s'affiche : il le scanne, puis confirme
-  avec un premier code ;
-+ ensuite, le code est demandé à chaque connexion, et ne sert qu'une fois.
-
-#capture("m4-07-nextcloud-qr.png", [Nextcloud : enregistrement du téléphone par
-  QR code])
-#capture("m4-08-nextcloud-code.png", [Nextcloud : demande du code à six chiffres])
-#capture("m4-09-nextcloud-fichiers.png", [Nextcloud : partages ouverts au service
-  Commercial, en lecture seule])
-
-*Pas de contournement* : le mot de passe seul est refusé partout, y compris par
-WebDAV. L'application mobile passe par la même page, puis garde un jeton propre
-à l'appareil, révocable. Nextcloud n'a aucun compte administrateur : tout se
-règle par Ansible, en SSH (F36).
-
-*Limites :*
-- un faux site qui relaie mot de passe et code en temps réel passe encore :
-  la sensibilisation reste nécessaire (mesure~4) ;
-- tant qu'un compte n'a pas de téléphone, qui connaît son mot de passe peut
-  enregistrer le sien : *l'enregistrement se fait devant l'informatique*, à la
-  remise du compte ;
-- le mot de passe initial doit d'abord être changé sur un poste : Nextcloud
-  refuse un compte qui doit encore le faire ;
-- téléphone perdu : l'informatique retire l'ancien enregistrement
-  (`occ twofactorauth:disable`).
+#todo[étude MFA]
 
 
 // ------------------------------------------------------------------

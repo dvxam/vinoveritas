@@ -194,8 +194,7 @@
                     s.close()
             with concurrent.futures.ThreadPoolExecutor(max_workers=len(ports)) as ex:
                 results = list(ex.map(probe, ports))
-            # 443: HTTPS of the portal in the DMZ, the only way in (F30)
-            open_ports = [p for p, ok in results if ok and p != 443]
+            open_ports = [p for p, ok in results if ok]
             for port, ok in results:
                 print(f"{ip}:{port}/tcp {'OPEN' if ok else 'filtered/closed'}")
             sys.exit(1 if open_ports else 0)
@@ -204,10 +203,11 @@
       changed_when: false
       failed_when: false
 
-    - name: M3 T19 — No TCP port but the portal (443, F30) is open on FW01 WAN (X1, X2, measures 1, 6)
+    - name: M3 T19 — No TCP port is open on FW01 WAN (X1, X2, measures 1, 6)
       ansible.builtin.assert:
         that:
           - recette_m3_t19.rc == 0
+          - "'OPEN' not in recette_m3_t19.stdout"
         fail_msg: "{{ recette_m3_t19.stdout }}"
         quiet: true
 

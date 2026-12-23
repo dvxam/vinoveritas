@@ -57,8 +57,6 @@ système.
   [D4 — fichier clients, tarifs],          [Commercial],
   partage("Logistique"),   [`/srv/partages/Logistique`],
   [D5 — commandes, stocks, livraisons],    [Logistique],
-  partage("FacturesClients"), [`/srv/partages/FacturesClients`],
-  [Factures émises aux clients],           [Comptabilité],
   partage("Commun"),       [`/srv/partages/Commun`],
   [D7 — documents communs],                [Tous],
 )
@@ -143,8 +141,6 @@ chaque partage.
   [Fichier clients et tarifs confidentiels (`D4`)],
   partage("Logistique"),   [`GG_Logistique`],   [`GG_Commercial`, `GG_Direction`],
   [Consultation des stocks et plannings de livraison (`D5`)],
-  partage("FacturesClients"), [`GG_Comptabilite`], [`GG_Commercial`, `GG_Direction`],
-  [Suivi des clients, sans ouvrir la paie ni les RIB de #partage("Comptabilite")],
   partage("Commun"),       [Tous les `GG_` (6 services)], [—],
   [Documents partagés non sensibles (`D7`)],
 )
@@ -198,7 +194,7 @@ Un commercial qui parcourt `\\FS01` ne voit même pas le partage RH.
 == Traçabilité
 // ------------------------------------------------------------------
 Le module `full_audit` de Samba journalise, sur les partages RH,
-Comptabilite, Commercial et FacturesClients, les connexions, ouvertures, créations,
+Comptabilite et Commercial, les connexions, ouvertures, créations,
 renommages et suppressions, avec le compte et l'adresse du client
 (échecs de connexion et d'ouverture compris). Les entrées vont dans
 le journal système de FS01 (`syslog`), d'où l'agent Wazuh les envoie à

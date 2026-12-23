@@ -1,6 +1,6 @@
 # Étape 3 — Le pare-feu (FW01)
 
-Crée et configure `FW01` (Debian 13), pare-feu et routeur entre les cinq zones : filtrage `nftables`, DHCP (`Kea`), résolveur DNS (`Unbound`), horloge (`chrony`) et transfert des journaux (`rsyslog`).
+Crée et configure `FW01` (Debian 13), pare-feu et routeur entre les quatre zones : filtrage `nftables`, DHCP (`Kea`), résolveur DNS (`Unbound`), horloge (`chrony`) et transfert des journaux (`rsyslog`).
 
 **Documentation complète et schémas** : [docs/labo/etape-3-firewall.md](../../docs/labo/etape-3-firewall.md) · [lire en ligne](https://dvxam.github.io/vinoveritas/labo/etape-3-firewall/)
 

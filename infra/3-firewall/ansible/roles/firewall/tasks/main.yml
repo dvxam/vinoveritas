@@ -43,7 +43,7 @@
     mode: "0644"
   notify: Restart unbound
 
-- name: NTP server for DC01 and the DMZ
+- name: NTP server for DC01
   ansible.builtin.copy:
     dest: /etc/chrony/conf.d/fw01.conf
     mode: "0644"

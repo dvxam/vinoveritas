@@ -105,12 +105,3 @@
   acceptee: true
   actions: []
   residuel: Moyen
-# Ajoutée avec l'accès distant : numérotée à la suite, hors ordre de priorité
-- id: 16
-  risques: [R16]
-  actions:
-    - Nextcloud (NEXTCLOUD01) derrière un portail (PORTAIL01) dans une DMZ, seule entrée depuis le WAN
-    - mot de passe du domaine puis code à usage unique (MFA) pour tous
-    - accès réservé au service Commercial, en lecture seule
-    - ralentissement des essais et alertes dans le SIEM (SIEM01)
-  residuel: "Moyen : un code peut encore être volé par phishing en temps réel"
