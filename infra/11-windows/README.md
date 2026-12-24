@@ -9,11 +9,12 @@ Crée `WIN01`, une VM **vide** conforme aux exigences de Windows 11 (zone `POSTE
 | Emplacement | Rôle |
 |---|---|
 | `tofu/windows.tf` | VM `win01` sur `seg-cli` (DHCP réservé `10.50.30.110`, module `windows_vm`) |
-| `tofu/variables.tf` | Chemin de l'ISO sur l'hôte, à y copier avant le premier `apply` |
+| `tofu/variables.tf` | Chemin de l'ISO sur l'hôte, téléchargée par l'étape 1 (rôle `images`) |
 
 ## Commandes
 
 ```bash
+mise run ansible host       # Télécharge l'ISO sur l'hôte
 mise run ansible firewall   # Réservation DHCP de WIN01 sur FW01
 mise run plan windows       # Ne doit que créer des ressources
 mise run apply windows      # Crée la VM, puis installer Windows dans Cockpit

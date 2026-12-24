@@ -7,31 +7,18 @@ C'est la seule machine du labo que le code ne configure pas : OpenTofu crée une
 !!! abstract "En bref"
     - **Rôle** : poste Windows 11, hors domaine, pour le projet SIEM.
     - **Emplacement** : zone `POSTES` (VLAN 30, adresse réservée par DHCP : `10.50.30.110`).
-    - **Déployer** : copier l'ISO, `mise run ansible firewall`, `mise run apply windows`, puis installer Windows.
+    - **Déployer** : `mise run ansible host` (ISO), `mise run ansible firewall`, `mise run apply windows`, puis installer Windows.
     - **Facultatif** : `mise run lab:up` ne lance pas cette étape.
 
-## 1. Copier l'ISO sur l'hôte
+## 1. Télécharger l'ISO sur l'hôte
 
 **Prérequis** : les étapes 1 à 3 et `DC01` (étape 5, DNS des postes) doivent être en place.
 
-Télécharger **Windows 11 Enterprise, édition d'évaluation, 64 bits** depuis le [Microsoft Evaluation Center](https://www.microsoft.com/evalcenter/evaluate-windows-11-enterprise), et aucune autre source. Le téléchargement passe par le navigateur : il n'est donc pas automatisé avec les autres images de l'étape 1.
-
-Depuis la racine du dépôt, en adaptant le nom du fichier téléchargé :
-
 ```bash
-iso=~/Downloads/windows-11-eval.iso
-base=/var/lib/libvirt/images/base
-
-infra/bin/lab-ssh lab-vm-host df -h /var/lib/libvirt/images   # place libre sur l'hôte
-infra/bin/lab-ssh lab-vm-host "sudo tee $base/windows-11-eval.iso.part > /dev/null" < "$iso"
-
-# Les deux empreintes doivent être identiques
-shasum -a 256 "$iso"
-infra/bin/lab-ssh lab-vm-host sudo sha256sum $base/windows-11-eval.iso.part
-
-# Seulement si elles le sont
-infra/bin/lab-ssh lab-vm-host sudo mv $base/windows-11-eval.iso.part $base/windows-11-eval.iso
+mise run ansible host       # Télécharge les images manquantes, dont l'ISO (environ 8 Go)
 ```
+
+L'ISO est **Windows 11 Enterprise, édition d'évaluation, 64 bits, en français**, prise directement chez Microsoft ([Evaluation Center](https://www.microsoft.com/evalcenter/evaluate-windows-11-enterprise)). Comme les images Debian et Ubuntu, elle est téléchargée une seule fois par le rôle `images` de l'étape 1, qui contrôle son empreinte SHA-256.
 
 ## 2. Créer la VM
 
@@ -71,4 +58,5 @@ mise run apply windows
 ??? note "Code source"
     - Dossier IaC : `infra/11-windows/tofu/`
     - Module : `infra/modules/windows_vm/`
+    - ISO : `infra/1-host/ansible/roles/images/defaults/main.yml`
     - Réservation DHCP : `infra/3-firewall/ansible/host_vars/fw01.yml`
