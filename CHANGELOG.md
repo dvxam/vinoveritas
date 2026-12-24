@@ -1,3 +1,9 @@
+## [1.22.0](https://github.com/dvxam/vinoveritas/compare/v1.21.2...v1.22.0) (2026-12-24)
+
+### Features
+
+* **windows:** add the WIN01 virtual machine ([#51](https://github.com/dvxam/vinoveritas/issues/51)) ([db915a2](https://github.com/dvxam/vinoveritas/commit/db915a2d5db0e08771a6da8d9fc767b089cb1e1a))
+
 ## [1.21.2](https://github.com/dvxam/vinoveritas/compare/v1.21.1...v1.21.2) (2026-12-23)
 
 ### Bug Fixes
