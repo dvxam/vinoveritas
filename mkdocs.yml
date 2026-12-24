@@ -87,6 +87,7 @@ nav:
       - 8. Supervision (SUPERVISION01): labo/etape-8-supervision.md
       - 9. Détection SIEM (SIEM01): labo/etape-9-siem.md
       - 10. Sauvegardes (BACKUP01): labo/etape-10-backup.md
+      - 11. Poste Windows (WIN01): labo/etape-11-windows.md
       - Mots de passe et accès: labo/mots-de-passe.md
   - Rapport du TP:
       - Synthèse: rapport/index.md

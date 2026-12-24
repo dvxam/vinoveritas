@@ -33,6 +33,7 @@ infra/
   bin/lab-passwords  Liste des comptes et mots de passe (mise run passwords)
   ansible/           Inventaire, variables partagées (adressage, comptes, partages) et rôles communs
   modules/debian_vm/ Module OpenTofu partagé (VM cloud-init Debian/Ubuntu)
+  modules/windows_vm/ Module OpenTofu de WIN01 (VM vide, UEFI, Secure Boot, TPM 2.0)
   1-host/            Étape 1 : VM hôte KVM/libvirt sur Google Cloud
   2-network/         Étape 2 : réseaux libvirt isolés et commutateur Open vSwitch
   3-firewall/        Étape 3 : FW01, pare-feu et routeur (nftables, Kea, Unbound)
@@ -43,6 +44,7 @@ infra/
   8-supervision/     Étape 8 : SUPERVISION01, supervision Zabbix et agents
   9-siem/            Étape 9 : SIEM01, SIEM Wazuh 4.14, agents et règles de détection
   10-backup/         Étape 10 : BACKUP01, sauvegardes restic chiffrées
+  11-windows/        Étape 11 : WIN01, poste Windows 11 installé à la main (projet SIEM)
   tests/             Recette transverse (flux M3, annuaire M4, partages M5) et idempotence
 mise.toml            Versions des outils et 39 tâches de pilotage
 ```

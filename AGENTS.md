@@ -25,9 +25,10 @@ Dépôt unique du TP « Sécurisation d'une infrastructure Windows » (IRIS, mod
 | `infra/8-supervision/` | Étape 8 : SUPERVISION01, Zabbix 7.0 LTS sur Debian 13, et agents des autres machines |
 | `infra/9-siem/` | Étape 9 : SIEM01, Wazuh 4.14 sur Debian 13, agents et règles de détection |
 | `infra/10-backup/` | Étape 10 : BACKUP01, sauvegardes restic de FS01 et DC01 sur Debian 13, hors domaine, console web Backrest en lecture seule |
+| `infra/11-windows/` | Étape 11 : WIN01, VM Windows 11 du projet SIEM, installée à la main (`plan` et `apply` seulement, pas d'`ansible/`, hors `lab:up`) |
 | `infra/tests/` | Tests de recette transverses (`recette.yml` : flux M3, annuaire M4, partages SMB 3 et audit M5) |
 | `infra/ansible/` | Ansible partagé par les étapes : `inventory.yml`, `group_vars/all.yml` (adressage, comptes `ad_users`, matrice `shares`, chemins des secrets), `roles/` communs, `secrets/` (hors Git) |
-| `infra/modules/` | Modules OpenTofu communs aux étapes (`debian_vm` : VM cloud-init, Debian ou Ubuntu, cartes nommées, VLAN) |
+| `infra/modules/` | Modules OpenTofu communs aux étapes (`debian_vm` : VM cloud-init, Debian ou Ubuntu, cartes nommées, VLAN ; `windows_vm` : VM vide pour Windows 11, UEFI, Secure Boot, TPM) |
 | `infra/ssh_config` | Chaîne SSH unique (`Mac → IAP → lab-vm-host → ovs → VM 10.50.*`, plus un rebond par `admin01` pour BACKUP01), utilisée par `lab-ssh` et Ansible |
 | `infra/bin/lab` | Dispatcher des étapes (`plan`, `apply`, `ansible`, `verify`, `proof`, `up`, `ssh`, `forget-key`) |
 | `infra/bin/lab-ssh` | Exécute `ssh -F infra/ssh_config`, pour OpenTofu `libvirt`, SSH interactif et les tunnels web |
@@ -98,7 +99,7 @@ Quand un identifiant change dans une mission, vérifier les autres sections et l
 
 ## Points de vigilance
 
-- **Debian partout sauf CLIENT01 (Ubuntu Desktop)**. L'administration se fait en SSH depuis ADMIN01 ; l'annuaire s'administre avec `samba-tool` sur DC01.
+- **Debian partout sauf CLIENT01 (Ubuntu Desktop) et WIN01 (Windows 11)**. WIN01 est une exception pour le projet SIEM : installé à la main, il n'est ni dans l'inventaire Ansible, ni dans `lab:up`, ni dans les machines attendues par Wazuh. L'administration se fait en SSH depuis ADMIN01 ; l'annuaire s'administre avec `samba-tool` sur DC01.
 - **Noms de machines explicites** (ADMIN01, BACKUP01), pas d'abréviations comme ADM ou BKP.
 - **Le labo tourne sur KVM/libvirt dans une VM Google Cloud (virtualisation imbriquée), pas sous VMware** : le sujet parle de VMware, la mission 2 explique l'équivalence (réseaux libvirt isolés à la place des LAN Segments).
 - **L'hôte KVM est la maquette du TP, pas un actif** de l'entreprise : ne pas l'inventorier ni raisonner sur des risques propres à la VM. Open vSwitch, lui, représente un vrai commutateur et reste un actif.

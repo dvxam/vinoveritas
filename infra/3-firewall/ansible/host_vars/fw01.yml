@@ -11,6 +11,7 @@ firewall_dhcp:
   dns: ["{{ ips.dc01 }}"] # workstations resolve through the domain only (X5)
   reservations:
     - { mac: "{{ client01_mac }}", ip: "{{ client01_ip }}" }
+    - { mac: "{{ win01_mac }}", ip: "{{ win01_ip }}" }
 
 # --- DNS resolver: for DC01 (F9), OVS and BACKUP01 (F19) only, not on POSTES (X5) ---
 firewall_dns_listen: ["{{ zones.admin.gateway }}", "{{ zones.serveurs.gateway }}", "{{ zones.sauvegarde.gateway }}"]

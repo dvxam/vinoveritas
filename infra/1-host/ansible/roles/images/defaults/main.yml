@@ -7,3 +7,8 @@ images_list:
   - name: ubuntu-26.04-server-cloudimg-amd64.img
     url: https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img
     checksum: sha256:https://cloud-images.ubuntu.com/releases/26.04/release/SHA256SUMS
+  # WIN01 (step 11): installer from the Microsoft Evaluation Center. Microsoft publishes no checksum
+  # next to it: this one was computed from the official download.
+  - name: windows-11-eval.iso
+    url: https://software-static.download.prss.microsoft.com/dbazure/26300.9457.260913-1737.26h2_ge_release_svc_refresh_CLIENTENTERPRISEEVAL_OEMRET_x64FRE_fr-fr.iso
+    checksum: sha256:4614fb8cdd960bc9ecf1b8ab9bc708335cf7b350b152c045ff6259ec5ff4fc01

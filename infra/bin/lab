@@ -4,6 +4,7 @@ set -eu
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 STEPS="host network firewall admin dc files client supervision siem backup"
+TOFU_STEPS="$STEPS windows" # windows: installed by hand, nothing for Ansible
 
 resolve_step() {
   step_limit=""
@@ -19,8 +20,9 @@ resolve_step() {
     supervision) step_dir="8-supervision"; step_playbook="supervision.yml"; step_limit="!client01" ;;
     siem)        step_dir="9-siem";        step_playbook="siem.yml";        step_limit="!client01" ;;
     backup)      step_dir="10-backup";     step_playbook="backup.yml"; step_rule="F22" ;;
+    windows)     step_dir="11-windows";    step_playbook="" ;;
     *)
-      echo "Unknown step: '$1'. Expected one of: $STEPS" >&2
+      echo "Unknown step: '$1'. Expected one of: $TOFU_STEPS" >&2
       exit 2
       ;;
   esac
@@ -42,6 +44,13 @@ resolve_host() {
   esac
 }
 
+require_playbook() {
+  [ -n "$step_playbook" ] || {
+    echo "Step '$1' has no Ansible: Windows is installed by hand (docs/labo/etape-11-windows.md). Only plan and apply exist." >&2
+    exit 2
+  }
+}
+
 fw_rules() {
   (cd "$root/infra/3-firewall/ansible" && ansible-playbook firewall.yml --tags rules "$@")
 }
@@ -58,14 +67,14 @@ run_playbook() {
 }
 
 cmd_plan() {
-  [ $# -ge 1 ] || { echo "Usage: lab plan <step> [tofu-args...] ($STEPS)" >&2; exit 2; }
+  [ $# -ge 1 ] || { echo "Usage: lab plan <step> [tofu-args...] ($TOFU_STEPS)" >&2; exit 2; }
   resolve_step "$1"
   shift
   (cd "$root/infra/$step_dir/tofu" && tofu init -input=false && tofu plan "$@")
 }
 
 cmd_apply() {
-  [ $# -ge 1 ] || { echo "Usage: lab apply <step> [tofu-args...] ($STEPS)" >&2; exit 2; }
+  [ $# -ge 1 ] || { echo "Usage: lab apply <step> [tofu-args...] ($TOFU_STEPS)" >&2; exit 2; }
   resolve_step "$1"
   shift
   (cd "$root/infra/$step_dir/tofu" && tofu init -input=false && tofu apply "$@")
@@ -74,6 +83,7 @@ cmd_apply() {
 cmd_ansible() {
   [ $# -ge 1 ] || { echo "Usage: lab ansible <step> [ansible-args...] ($STEPS)" >&2; exit 2; }
   resolve_step "$1"
+  require_playbook "$1"
   shift
   run_playbook "$@"
 }
@@ -81,6 +91,7 @@ cmd_ansible() {
 cmd_verify() {
   [ $# -ge 1 ] || { echo "Usage: lab verify <step> [ansible-args...] ($STEPS)" >&2; exit 2; }
   resolve_step "$1"
+  require_playbook "$1"
   shift
   run_playbook --tags verify "$@"
 }
@@ -90,6 +101,7 @@ cmd_proof() {
   step=$1
   shift
   resolve_step "$step"
+  require_playbook "$step"
   proof="$root/report/preuves/${step}-verify.txt"
   status=0
   (
@@ -104,6 +116,7 @@ cmd_up() {
   [ $# -ge 1 ] || { echo "Usage: lab up <step> ($STEPS)" >&2; exit 2; }
   step=$1
   resolve_step "$step"
+  require_playbook "$step"
 
   if [ -n "$step_rule" ]; then
     # CLIENT01 (F21) and BACKUP01 (F22): the rule is always closed again afterward.
