@@ -76,7 +76,7 @@ Six services travaillent ensemble : **Direction**, **RH**, **Comptabilité**, **
 
     ---
 
-    Les commandes du quotidien et la référence complète des 39 tâches pour piloter le labo, le rapport et la documentation.
+    Les commandes du quotidien et la référence complète des 41 tâches pour piloter le labo, le rapport et la documentation.
 
     [Consulter les commandes →](commandes.md)
 
@@ -133,5 +133,5 @@ mise run docs:serve   # Prévisualise cette documentation en local
       11-windows/                Étape 11 : WIN01, poste Windows 11 installé à la main
       tests/                     Recette transverse (flux, annuaire, partages)
     docs/                        Sources Markdown de cette documentation (MkDocs Material)
-    mise.toml                    Versions des outils et 39 tâches de pilotage
+    mise.toml                    Versions des outils et 41 tâches de pilotage
     ```

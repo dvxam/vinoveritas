@@ -1,0 +1,58 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Powers off the lab host after {{ idle_shutdown_minutes }} minutes without SSH, the only way in.
+# Usage: idle-shutdown check|on|off
+set -eu
+
+limit=$(({{ idle_shutdown_minutes }} * 60))
+# In /run: a reboot restarts the countdown and ends a suspension
+state=/run/idle-shutdown
+last=$state/last-activity
+hold=$state/hold
+
+mkdir -p "$state"
+
+case "${1:-}" in
+  off)
+    touch "$hold"
+    echo "Idle shutdown suspended until the next boot, or: mise run idle:on"
+    ;;
+  on)
+    rm -f "$hold"
+    touch "$last"
+    echo "Idle shutdown active: power off after {{ idle_shutdown_minutes }} minutes without SSH"
+    ;;
+  check)
+    if [ -e "$hold" ] || [ ! -e "$last" ]; then
+      touch "$last"
+      exit 0
+    fi
+
+    # A failing command stops the script (set -e): never power off on missing data
+    sessions=$(ss --no-header --tcp --numeric state established 'sport = :22')
+    if [ -n "$sessions" ]; then
+      touch "$last"
+      exit 0
+    fi
+
+    # Connections opened and closed between two checks
+    since=$(stat --format=%Y "$last")
+    logins=$(journalctl --quiet --no-pager --output=short-unix --since="@$since" \
+      --identifier=sshd --identifier=sshd-session)
+    login=$(printf '%s\n' "$logins" | awk '/: Accepted / { t = int($1) } END { print t }')
+    if [ -n "$login" ] && [ "$login" -gt "$since" ]; then
+      touch --date="@$login" "$last"
+      since=$login
+    fi
+
+    idle=$(($(date +%s) - since))
+    if [ "$idle" -ge "$limit" ]; then
+      echo "No SSH connection for $((idle / 60)) minutes: powering off"
+      systemctl poweroff --no-block
+    fi
+    ;;
+  *)
+    echo "Usage: idle-shutdown check|on|off" >&2
+    exit 2
+    ;;
+esac

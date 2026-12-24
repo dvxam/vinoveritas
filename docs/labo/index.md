@@ -76,7 +76,7 @@ mise run passwords
 
 ### Maîtriser les coûts Google Cloud
 
-La VM hôte est facturée tant qu'elle reste allumée (le disque reste facturé en permanence, et Cloud NAT au volume sortant). Penser à l'arrêter en fin de session :
+La VM hôte est facturée tant qu'elle reste allumée (le disque reste facturé en permanence, et Cloud NAT au volume sortant). Elle s'éteint seule après [60 minutes sans connexion SSH](etape-1-host.md#arret-automatique) ; l'arrêter en fin de session évite de payer cette attente :
 
 ```bash
 mise run stop    # Arrête lab-vm-host en fin de séance

@@ -1,0 +1,40 @@
+- name: Read the state of the idle timer and of libvirt-guests
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+  loop: [idle-shutdown.timer, libvirt-guests.service]
+  register: idle_shutdown_state
+
+- name: The idle timer runs, and the lab VMs are shut down with the host
+  ansible.builtin.assert:
+    that:
+      - item.status.ActiveState == 'active'
+      - item.status.UnitFileState == 'enabled'
+    fail_msg: "{{ item.item }}: {{ item.status.ActiveState }} / {{ item.status.UnitFileState }}"
+    quiet: true
+  loop: "{{ idle_shutdown_state.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the result of the last idle check
+  ansible.builtin.command: systemctl show idle-shutdown.service -p Result
+  register: idle_shutdown_last
+  changed_when: false
+
+- name: The last idle check succeeded
+  ansible.builtin.assert:
+    that: "'Result=success' in idle_shutdown_last.stdout_lines"
+    fail_msg: "{{ idle_shutdown_last.stdout }}"
+    quiet: true
+
+- name: Read the effective sshd configuration
+  ansible.builtin.command: /usr/sbin/sshd -T
+  become: true
+  register: idle_shutdown_sshd
+  changed_when: false
+
+- name: Dead SSH connections are dropped
+  ansible.builtin.assert:
+    that:
+      - "'clientaliveinterval 60' in idle_shutdown_sshd.stdout_lines"
+      - "'clientalivecountmax 5' in idle_shutdown_sshd.stdout_lines"
+    quiet: true

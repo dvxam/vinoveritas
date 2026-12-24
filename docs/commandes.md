@@ -3,7 +3,7 @@
 Toutes les commandes du projet (infrastructure, accès SSH, tunnels web, recette, rapport Typst et documentation) sont regroupées dans `mise.toml` et s'exécutent depuis n'importe quel dossier du dépôt.
 
 ```bash
-# Afficher la liste interactive des 39 tâches avec leur description
+# Afficher la liste interactive des 41 tâches avec leur description
 mise tasks
 ```
 
@@ -15,6 +15,7 @@ mise tasks
 |---|---|
 | Installer tous les outils du projet | `mise install` |
 | Démarrer / arrêter la VM hôte GCP | `mise run start` / `mise run stop` |
+| Garder la VM hôte allumée sans SSH / rétablir l'arrêt automatique | `mise run idle:off` / `mise run idle:on` |
 | Déployer tout le labo dans l'ordre (étapes 1 à 10) | `mise run lab:up` |
 | Déployer une seule étape (ex. pare-feu) | `mise run up firewall` |
 | Se connecter en SSH à une machine (ex. DC01) | `mise run ssh dc01` |
@@ -99,6 +100,8 @@ mise run proof dc                      # Régénérer report/preuves/dc-verify.t
 | `mise run passwords` | Liste en clair les comptes et mots de passe (domaine, Zabbix, Wazuh, sauvegardes, Cockpit), en lecture locale |
 | `mise run start` | Démarre la VM hôte GCP (`lab-vm-host`) |
 | `mise run stop` | Arrête la VM hôte GCP *(le disque reste facturé)* |
+| `mise run idle:off` | Suspend l'arrêt automatique de la VM hôte, jusqu'à `idle:on` ou au prochain démarrage |
+| `mise run idle:on` | Rétablit l'arrêt automatique (60 minutes sans connexion SSH) |
 
 ---
 

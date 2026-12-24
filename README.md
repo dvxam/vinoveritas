@@ -46,7 +46,7 @@ infra/
   10-backup/         Étape 10 : BACKUP01, sauvegardes restic chiffrées
   11-windows/        Étape 11 : WIN01, poste Windows 11 installé à la main (projet SIEM)
   tests/             Recette transverse (flux M3, annuaire M4, partages M5) et idempotence
-mise.toml            Versions des outils et 39 tâches de pilotage
+mise.toml            Versions des outils et 41 tâches de pilotage
 ```
 
 ## Où lire la suite

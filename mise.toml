@@ -345,6 +345,14 @@ run = "gcloud compute instances start lab-vm-host"
 description = "Stop the host VM (the disk is still billed)"
 run = "gcloud compute instances stop lab-vm-host"
 
+[tasks."idle:off"]
+description = "Keep the host VM on without SSH, until idle:on or the next boot"
+run = "infra/bin/lab-ssh lab-vm-host sudo idle-shutdown off"
+
+[tasks."idle:on"]
+description = "Power off the host VM again when nobody uses it (60 min without SSH)"
+run = "infra/bin/lab-ssh lab-vm-host sudo idle-shutdown on"
+
 # --- Report (Typst) ----------------------------------------------------------------
 
 # Typst cannot test whether a file exists: list report/captures and report/preuves

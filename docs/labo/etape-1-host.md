@@ -85,13 +85,26 @@ mise run stop    # Arrête lab-vm-host en fin de séance
 mise run start   # Redémarre lab-vm-host avant de reprendre
 ```
 
+#### Arrêt automatique en cas d'oubli { #arret-automatique }
+
+Après **60 minutes sans aucune connexion SSH**, `lab-vm-host` arrête les VM du labo puis s'éteint. SSH est la seule porte d'entrée : terminal, Ansible, OpenTofu et tunnels web comptent tous comme une utilisation. Au prochain `mise run start`, les VM redémarrent avec l'hôte.
+
+- Un terminal ou un tunnel **oublié mais ouvert** garde la machine allumée.
+- Un traitement lancé **sans connexion SSH ouverte** serait interrompu. Pour laisser tourner le labo sans connexion (sauvegarde de nuit, par exemple) :
+
+```bash
+mise run idle:off   # Suspend l'arrêt automatique, jusqu'à idle:on ou au prochain démarrage
+mise run idle:on    # Le rétablit, et le délai repart de zéro
+```
+
 ### Ce qui est vérifié automatiquement
 
 `mise run verify host` (et `mise run proof host`, enregistrée en [Annexe B](../rapport/annexe-b.md)) contrôle en lecture seule :
 
 - la présence de la virtualisation matérielle KVM et l'accès à `virsh` sans `sudo` ;
 - la présence des images cloud de base (**Debian 13** et **Ubuntu 26.04**) et de l'ISO de **Windows 11** ;
-- l'écoute de Cockpit uniquement sur l'interface locale (`127.0.0.1:9090`) et sa réponse HTTP.
+- l'écoute de Cockpit uniquement sur l'interface locale (`127.0.0.1:9090`) et sa réponse HTTP ;
+- l'arrêt automatique (timer actif, dernier contrôle réussi), l'arrêt des VM avec l'hôte et la coupure des connexions SSH mortes.
 
 ---
 
@@ -114,17 +127,19 @@ mise run start   # Redémarre lab-vm-host avant de reprendre
         libvirt["1. libvirt<br/>KVM, QEMU, UEFI, TPM"]
         images["2. images<br/>Debian 13, Ubuntu 26.04, ISO Windows 11"]
         cockpit["3. cockpit<br/>127.0.0.1:9090"]
-        verify["4. verify<br/>contrôles lecture seule"]
+        idle["4. idle_shutdown<br/>arrêt sans SSH"]
+        verify["5. verify<br/>contrôles lecture seule"]
 
-        libvirt --> images --> cockpit --> verify
+        libvirt --> images --> cockpit --> idle --> verify
     ```
 
     - **`libvirt`** : installe QEMU, libvirt, UEFI (`ovmf`), TPM 2.0 émulé (`swtpm-tools`, déverrouille le volume LUKS de `FS01`), `xorriso` et `nftables` (NAT du réseau `nat` à l'étape 2) ; ajoute `debian` aux groupes `libvirt` et `kvm`.
     - **`images`** : télécharge les images cloud et l'ISO de Windows 11 (étape 11) directement depuis l'hôte (sans passer par le tunnel IAP) dans `/var/lib/libvirt/images/base/` avec contrôle d'empreinte (SHA-512 pour Debian 13, SHA-256 pour Ubuntu 26.04 et Windows 11). Téléchargées une seule fois : les disques qcow2 des VM s'appuient dessus comme *backing file*.
     - **`cockpit`** : installé depuis les backports Debian sans paquets recommandés (évite NetworkManager), lié strictement à `127.0.0.1:9090`.
+    - **`idle_shutdown`** : un timer systemd cherche toutes les 5 minutes une connexion SSH ouverte (`ss`) ou acceptée depuis le dernier contrôle (journal de `sshd`) ; après `idle_shutdown_minutes` (60) sans activité, il éteint l'hôte. CPU et réseau ne servent pas de critère : Zabbix et Wazuh ne sont jamais au repos. `libvirt-guests` arrête les VM avant l'hôte, et `sshd` coupe en 5 minutes environ les connexions mortes (Mac en veille).
     - **Clé SSH** : `infra/ssh_config` utilise `StrictHostKeyChecking accept-new` (accepte la clé d'une nouvelle VM tout en bloquant un changement inattendu).
 
 ??? note "Code source et correspondance dans le rapport"
-    - Dossier IaC : `infra/1-host/` (`tofu/`, `ansible/host.yml`, rôles `libvirt` et `images`)
+    - Dossier IaC : `infra/1-host/` (`tofu/`, `ansible/host.yml`, rôles `libvirt`, `images` et `idle_shutdown`)
     - Rôle partagé : `infra/ansible/roles/cockpit/`
     - Rapport : [Mission 2 — Choix de l'hôte](../rapport/mission-2.md#m2-hote) · [Annexe A](../rapport/annexe-a.md) · [Annexe B](../rapport/annexe-b.md)
