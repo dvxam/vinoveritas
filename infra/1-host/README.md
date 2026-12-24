@@ -1,6 +1,6 @@
 # Étape 1 — L'hôte cloud (GCP)
 
-Provisionne la VM hôte `lab-vm-host` sur Google Cloud (sans adresse publique, accès SSH via IAP) et y installe KVM/libvirt, les images cloud de base (Debian 13 et Ubuntu 26.04) et Cockpit.
+Provisionne la VM hôte `lab-vm-host` sur Google Cloud (sans adresse publique, accès SSH via IAP) et y installe KVM/libvirt, les images de base (Debian 13, Ubuntu 26.04, ISO de Windows 11) et Cockpit.
 
 **Documentation complète et schémas** : [docs/labo/etape-1-host.md](../../docs/labo/etape-1-host.md) · [lire en ligne](https://dvxam.github.io/vinoveritas/labo/etape-1-host/)
 

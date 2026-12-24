@@ -118,6 +118,7 @@ mise run docs:serve   # Prévisualise cette documentation en local
       bin/lab-ssh                Client SSH basé sur infra/ssh_config
       bin/lab-passwords          Affiche les comptes et mots de passe du labo
       modules/debian_vm/         Module OpenTofu partagé (VM cloud-init Debian/Ubuntu)
+      modules/windows_vm/        Module OpenTofu de WIN01 (VM vide, UEFI, Secure Boot, TPM 2.0)
       ansible/                   Inventaire, variables partagées (adressage, comptes, partages) et rôles communs
       1-host/                    Étape 1 : VM hôte KVM sur Google Cloud
       2-network/                 Étape 2 : réseaux libvirt isolés et commutateur Open vSwitch
@@ -129,6 +130,7 @@ mise run docs:serve   # Prévisualise cette documentation en local
       8-supervision/             Étape 8 : SUPERVISION01, serveur Zabbix et agents
       9-siem/                    Étape 9 : SIEM01, serveur Wazuh, agents et règles de détection
       10-backup/                 Étape 10 : BACKUP01, sauvegardes restic chiffrées
+      11-windows/                Étape 11 : WIN01, poste Windows 11 installé à la main
       tests/                     Recette transverse (flux, annuaire, partages)
     docs/                        Sources Markdown de cette documentation (MkDocs Material)
     mise.toml                    Versions des outils et 41 tâches de pilotage

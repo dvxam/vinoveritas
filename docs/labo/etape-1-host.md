@@ -102,7 +102,7 @@ mise run idle:on    # Le rétablit, et le délai repart de zéro
 `mise run verify host` (et `mise run proof host`, enregistrée en [Annexe B](../rapport/annexe-b.md)) contrôle en lecture seule :
 
 - la présence de la virtualisation matérielle KVM et l'accès à `virsh` sans `sudo` ;
-- la présence des images cloud de base (**Debian 13** et **Ubuntu 26.04**) ;
+- la présence des images cloud de base (**Debian 13** et **Ubuntu 26.04**) et de l'ISO de **Windows 11** ;
 - l'écoute de Cockpit uniquement sur l'interface locale (`127.0.0.1:9090`) et sa réponse HTTP ;
 - l'arrêt automatique (timer actif, dernier contrôle réussi), l'arrêt des VM avec l'hôte et la coupure des connexions SSH mortes.
 
@@ -125,7 +125,7 @@ mise run idle:on    # Le rétablit, et le délai repart de zéro
     ```mermaid
     flowchart LR
         libvirt["1. libvirt<br/>KVM, QEMU, UEFI, TPM"]
-        images["2. images<br/>Debian 13 & Ubuntu 26.04"]
+        images["2. images<br/>Debian 13, Ubuntu 26.04, ISO Windows 11"]
         cockpit["3. cockpit<br/>127.0.0.1:9090"]
         idle["4. idle_shutdown<br/>arrêt sans SSH"]
         verify["5. verify<br/>contrôles lecture seule"]
@@ -134,7 +134,7 @@ mise run idle:on    # Le rétablit, et le délai repart de zéro
     ```
 
     - **`libvirt`** : installe QEMU, libvirt, UEFI (`ovmf`), TPM 2.0 émulé (`swtpm-tools`, déverrouille le volume LUKS de `FS01`), `xorriso` et `nftables` (NAT du réseau `nat` à l'étape 2) ; ajoute `debian` aux groupes `libvirt` et `kvm`.
-    - **`images`** : télécharge les images cloud directement depuis l'hôte (sans passer par le tunnel IAP) dans `/var/lib/libvirt/images/base/` avec contrôle d'empreinte (SHA-512 pour Debian 13, SHA-256 pour Ubuntu 26.04). Téléchargées une seule fois : les disques qcow2 des VM s'appuient dessus comme *backing file*.
+    - **`images`** : télécharge les images cloud et l'ISO de Windows 11 (étape 11) directement depuis l'hôte (sans passer par le tunnel IAP) dans `/var/lib/libvirt/images/base/` avec contrôle d'empreinte (SHA-512 pour Debian 13, SHA-256 pour Ubuntu 26.04 et Windows 11). Téléchargées une seule fois : les disques qcow2 des VM s'appuient dessus comme *backing file*.
     - **`cockpit`** : installé depuis les backports Debian sans paquets recommandés (évite NetworkManager), lié strictement à `127.0.0.1:9090`.
     - **`idle_shutdown`** : un timer systemd cherche toutes les 5 minutes une connexion SSH ouverte (`ss`) ou acceptée depuis le dernier contrôle (journal de `sshd`) ; après `idle_shutdown_minutes` (60) sans activité, il éteint l'hôte. CPU et réseau ne servent pas de critère : Zabbix et Wazuh ne sont jamais au repos. `libvirt-guests` arrête les VM avant l'hôte, et `sshd` coupe en 5 minutes environ les connexions mortes (Mac en veille).
     - **Clé SSH** : `infra/ssh_config` utilise `StrictHostKeyChecking accept-new` (accepte la clé d'une nouvelle VM tout en bloquant un changement inattendu).

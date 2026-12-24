@@ -34,6 +34,7 @@ Huit tâches génériques pilotent n'importe quelle étape via le script `infra/
 |---|---|
 | `mise run plan <step>` | OpenTofu : affiche les changements prévus sans rien modifier |
 | `mise run apply <step>` | OpenTofu : crée ou met à jour les ressources de l'étape |
+| `mise run plan windows`, `mise run apply windows` | Seules commandes de l'étape [WIN01](labo/etape-11-windows.md) : Windows est installé à la main |
 | `mise run ansible <step> [args...]` | Ansible : configure la machine (`supervision` et `siem` excluent automatiquement `client01`) |
 | `mise run verify <step> [args...]` | Ansible : exécute les contrôles en lecture seule (`--tags verify`) |
 | `mise run proof <step>` | Ansible : lance les contrôles et enregistre `report/preuves/<step>-verify.txt` |

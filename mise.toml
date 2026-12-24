@@ -16,11 +16,11 @@ PYTHONWARNINGS = "ignore:DSA is deprecated"
 # --- Lab steps (host, network, firewall, admin, dc, files, client, supervision, siem, backup) ---
 
 [tasks.plan]
-description = "OpenTofu plan for a step (host|network|firewall|admin|dc|files|client|supervision|siem|backup)"
+description = "OpenTofu plan for a step (host|network|firewall|admin|dc|files|client|supervision|siem|backup|windows)"
 run = "infra/bin/lab plan"
 
 [tasks.apply]
-description = "OpenTofu apply for a step"
+description = "OpenTofu apply for a step (same steps as plan)"
 run = "infra/bin/lab apply"
 
 [tasks.ansible]

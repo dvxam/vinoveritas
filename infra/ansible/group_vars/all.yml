@@ -28,10 +28,15 @@ ips:
   supervision01: 10.50.20.40
   backup01: 10.50.40.10
 
-# CLIENT01 only: a DHCP reservation, so that Ansible knows where to find it before it is in
+# CLIENT01: a DHCP reservation, so that Ansible knows where to find it before it is in
 # the domain DNS. The rules still target the whole POSTES zone, never this address.
 client01_mac: "02:50:00:00:30:10"
 client01_ip: 10.50.30.100
+
+# WIN01 (step 11): same reservation, for a stable address in the logs of the SIEM. Installed by
+# hand and not managed by Ansible, so it is not in the inventory.
+win01_mac: "02:50:00:00:30:11"
+win01_ip: 10.50.30.110
 
 # The nat network (the school network): FW01's WAN takes an address from its DHCP
 nat_network: 192.168.206.0/24
