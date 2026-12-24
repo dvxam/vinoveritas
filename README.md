@@ -44,7 +44,7 @@ infra/
   9-siem/            Étape 9 : SIEM01, SIEM Wazuh 4.14, agents et règles de détection
   10-backup/         Étape 10 : BACKUP01, sauvegardes restic chiffrées
   tests/             Recette transverse (flux M3, annuaire M4, partages M5) et idempotence
-mise.toml            Versions des outils et 39 tâches de pilotage
+mise.toml            Versions des outils et 41 tâches de pilotage
 ```
 
 ## Où lire la suite

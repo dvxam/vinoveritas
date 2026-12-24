@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Power off the lab host when nobody uses it
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/idle-shutdown check

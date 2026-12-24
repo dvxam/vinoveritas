@@ -10,7 +10,7 @@ Provisionne la VM hôte `lab-vm-host` sur Google Cloud (sans adresse publique, a
 |---|---|
 | `tofu/apis.tf`, `network.tf`, `host.tf` | APIs GCP, VPC, Cloud NAT, règle IAP et VM `lab-vm-host` |
 | `ansible/host.yml` | Playbook de configuration et contrôles (`verify`) |
-| `ansible/roles/libvirt/`, `images/` | Hyperviseur KVM/libvirt et téléchargement des images de base *(+ rôle partagé `cockpit`)* |
+| `ansible/roles/libvirt/`, `images/`, `idle_shutdown/` | Hyperviseur KVM/libvirt, téléchargement des images de base et arrêt automatique après 60 min sans SSH *(+ rôle partagé `cockpit`)* |
 
 ## Commandes
 
@@ -19,4 +19,5 @@ mise run up host       # OpenTofu, Ansible, contrôles et preuve
 mise run verify host   # Contrôles en lecture seule
 mise run cockpit       # Interface web : https://localhost:9090
 mise run start         # / mise run stop : démarre ou arrête la VM hôte
+mise run idle:off      # / mise run idle:on : suspend ou rétablit l'arrêt automatique
 ```
